@@ -8,7 +8,7 @@ arranged it for the Amiga and wrote the player. Amiga music players know the for
 |---|---|
 | Player code | `$D284`–`$D5D3`, called every frame (50 Hz) from `MusicTick` |
 | Song data | `$D5D4`–`$187C7` |
-| Source | `src/main.s`, annotated through `tools/main_ann.py`. `src/music/ik_music.s` is the same code and data as structured, commented source |
+| Source | `src/game/music_player.s` and `music_data.s`, annotated through `tools/main_ann.py`. `src/music/ik_music.s` is the same code and data as structured, commented source |
 | Python model | `tools/ikmusic.py` lists, renders and exports instruments |
 | Playable module | `data/assets/audio/dl.IK+`, built from `ik_music.s` |
 

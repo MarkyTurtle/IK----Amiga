@@ -19,7 +19,18 @@ import ikmusic as M
 B = 0x600; START = 0xd284; CODE_END = 0xd5d4; END = 0x187c8
 INSTR_TABLE = (0xf886, 0xf964); UNUSED_WAVE = (0xf964, 0xf9d6)
 SILENCE = (0xf9d6, 0xfa06); ENVELOPES = (0xfa06, 0xfaf4); DUMMY = (0xfaf4, 0xfb74)
-img = open(sys.argv[1], 'rb').read(); src = open(sys.argv[2]).read().splitlines()
+img = open(sys.argv[1], 'rb').read()
+def read_source(path):
+    """main.s with its include lines expanded (paths are relative to the repo root)"""
+    root = os.path.dirname(os.path.dirname(os.path.abspath(path)))
+    lines = []
+    for ln in open(path).read().splitlines():
+        q = re.match(r'\s+include\s+"([^"]+)"', ln)
+        if q: lines += read_source_file(os.path.join(root, q.group(1)))
+        else: lines.append(ln)
+    return lines
+def read_source_file(path): return open(path).read().splitlines()[5:]   # skip the section banner
+src = read_source(sys.argv[2])
 m = M.Img(sys.argv[1])
 W = lambda a: struct.unpack_from('>H', img, a - B)[0]
 L = lambda a: struct.unpack_from('>I', img, a - B)[0]

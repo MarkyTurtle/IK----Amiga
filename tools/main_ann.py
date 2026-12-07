@@ -374,3 +374,131 @@ LINE.update({
     0x0d5ba: '(no effect)', 0x0d5bc: 'back to the start of the order list',
     0x0d5c6: 'advance past the first entry', 0x0d5ca: 'a1 = first pattern',
 })
+
+#=============================================================================
+# Game states, rounds and the variables they use
+#=============================================================================
+NAMES.update({
+    0x01e4a: 'GS1_Fight', 0x05d12: 'GS3_BoutOver', 0x0a110: 'GS4_HallOfFame',
+    0x0b706: 'GS5_BonusBalls', 0x05b42: 'GS6_NewBout', 0x0c5ac: 'GS7_BonusBombs',
+    0x024ac: 'GS8_Attract',
+    0x06200: 'BoutContinues', 0x0623c: 'ResetBout', 0x065a6: 'WaitFrame',
+    0x077aa: 'StartGame', 0x077c6: 'ClearGameVariables',
+    0x0060f: 'GameSpeed', 0x0082e: 'FramesElapsed', 0x00638: 'ScreenBack',
+    0x0067a: 'CurrentFighter', 0x007d2: 'FighterPoints', 0x007cf: 'RoundNumber',
+    0x007df: 'RoundClock', 0x0083f: 'ClockFrames', 0x0084d: 'BoutsToBonus',
+    0x006a4: 'BonusToggle', 0x00850: 'Joy1State', 0x00851: 'Joy0State',
+    0x0312c: 'WorkBuffers', 0x065a0: 'GameSpeedTable',
+})
+BLOCK.update({
+    0x00b38: _box('MainLoop - foreground dispatcher on GameState ($678)',
+                  '  1 GS1_Fight        a fight between the three karateka',
+                  '  3 GS3_BoutOver     rank the fighters when a bout ends',
+                  '  4 GS4_HallOfFame   high-score table / name entry',
+                  '  5 GS5_BonusBalls   bonus round: deflect bouncing balls with the shield',
+                  '  6 GS6_NewBout      set the fighters up for the next bout',
+                  '  7 GS7_BonusBombs   bonus round: kick the bombs away',
+                  '  8 GS8_Attract      title sequence and attract mode',
+                  'States 4, 5 and 7 are followed by ResetBout. Most per-frame work',
+                  '(display, sound, input, clock) happens in the VBlank interrupt.'),
+    0x01e4a: _box('GS1_Fight - one frame of a bout',
+                  'BoutContinues = 0 (time up, or a fighter has 6 points) -> state 3.',
+                  'Otherwise: fighter logic, drawing (or the demo/pause path when $952 is',
+                  'set), WaitFrame, sounds from the animation, then L_0615a decides',
+                  'whether the bout has been stopped (-> state 6).'),
+    0x024ac: _box('GS8_Attract - title sequence and attract mode (entered at start-up',
+                  'and after a game): screen buffers, clears the points, title steps.'),
+    0x05b42: _box('GS6_NewBout - put the three fighters back in their start positions',
+                  'and reset their per-bout state, then back to state 1.'),
+    0x05d12: _box('GS3_BoutOver - compare the fighters\' points pair by pair (pairs in',
+                  'the tables at $5cca/$5ccd), decide the placings, then go on to the',
+                  'next bout, a bonus round, the hall of fame or the title (state 8).'),
+    0x06200: _box('BoutContinues - d0 = 1 while the bout goes on, 0 when the round',
+                  'clock has run out or any fighter has 6 points (FighterPoints).'),
+    0x0623c: _box('ResetBout - clear every fighter\'s points and per-bout state'),
+    0x06308: _box('Round bookkeeping: clock back to 30 (BCD), round number +1 (BCD, to',
+                  '99). Every third round is a bonus round: balls (state 5) or bombs',
+                  '(state 7), alternating with BonusToggle.'),
+    0x065a6: _box('WaitFrame - frame pacing: wait until FramesElapsed reaches the entry',
+                  'for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the',
+                  'F6-F10 speed keys change.'),
+    0x077aa: _box('StartGame - silence sound effects, clear the game variables, and',
+                  'start the fight (state 1).'),
+    0x0a110: _box('GS4_HallOfFame - the "POS NAME BELT SCORE" table and name entry'),
+    0x0b706: _box('GS5_BonusBalls - bonus round: the player\'s fighter holds a shield',
+                  'and deflects balls bouncing in from both sides'),
+    0x0c5ac: _box('GS7_BonusBombs - bonus round: kick the bombs off screen before',
+                  'they explode'),
+    0x0312c: _box('WorkBuffers - $1cf4 bytes of zeros on disk: run-time buffers'),
+})
+LINE.update({
+    0x01e54: 'bout over -> GS3_BoutOver', 0x01e9a: 'bout stopped -> GS6_NewBout',
+    0x011dc: 'one second gone?', 0x011f0: 'RoundClock - 1 (BCD)', 0x011f6: '50 frames to the next second',
+    0x06310: 'clock = 30 seconds (BCD)', 0x06328: 'round + 1 (BCD)',
+    0x06334: 'every third round...', 0x06346: '...is a bonus round: balls',
+    0x06352: 'or bombs', 0x06378: 'alternate balls / bombs',
+})
+
+#=============================================================================
+# Source files: main.s includes one file per section, in address order.
+# (start address, file under src/game/, description)
+#=============================================================================
+SECTIONS = [
+    (0x00600, 'vars.s',          'Entry jump and game variables'),
+    (0x00ac0, 'mainloop.s',      'Start, soft restart, exception vectors, main loop'),
+    (0x00bf0, 'display.s',       'Copper lists, display set-up, VBlank, title VBlank'),
+    (0x01228, 'sound.s',         'Copper and audio interrupts, sound effects, music tick'),
+    (0x016f2, 'init.s',          'Default high scores, Init, interrupt installation'),
+    (0x01a48, 'input.s',         'Keyboard and joysticks'),
+    (0x01bca, 'gfxsetup.s',      'ST picture conversion, mirrored fighter frames'),
+    (0x01e4a, 'fight.s',         'State 1: the fight'),
+    (0x024ac, 'attract.s',       'State 8: title sequence and attract mode; work buffers'),
+    (0x05b42, 'rounds.s',        'States 6 and 3: new bout, bout over, scoring, rounds, frame pacing'),
+    (0x06ad8, 'gamelogic.s',     'Game logic: fighters, moves, computer opponents (mostly unnamed)'),
+    (0x08324, 'text.s',          'Text: messages, text renderer, colours, font'),
+    (0x09366, 'fighters.s',      'Fighter drawing and animation'),
+    (0x0a110, 'halloffame.s',    'State 4: hall of fame'),
+    (0x0adae, 'effects.s',       'Shadows and screen effects used during play'),
+    (0x0b706, 'bonus_balls.s',   'State 5: bonus round - balls'),
+    (0x0c5ac, 'bonus_bombs.s',   'State 7: bonus round - bombs'),
+    (0x0d284, 'music_player.s',  'Music player (see docs/MUSIC.md)'),
+    (0x0d5d4, 'music_data.s',    'Music data and samples (structured version: src/music/ik_music.s)'),
+    (0x187c8, 'module2.s',       'Second code block: sprite-sheet items and effects; German text'),
+    (0x1c18e, 'gfx_data.s',      'Graphics data: tables and the three pictures'),
+    (0x342ca, 'sfx_data.s',      'Sound effect tables and samples'),
+    (0x48220, 'fighter_data.s',  'Fighter frame table, shadows and frames'),
+    (0x57810, 'leftover.s',      'Leftover memory from the development machine'),
+]
+# Large binary blobs written as incbin files (data/bin/), (start, end, file)
+BINARIES = [
+    (0x1ca5c, 0x2475c, 'sprite_sheet_st.bin'),
+    (0x248ca, 0x2c5ca, 'title_st.bin'),
+    (0x2c5ca, 0x342ca, 'arena_st.bin'),
+    (0x343ca, 0x481f8, 'sfx_samples.bin'),
+    (0x483a0, 0x4a1a0, 'shadows.bin'),
+    (0x4a1a0, 0x57810, 'fighter_frames.bin'),
+    (0x57810, 0x58e00, 'leftover.bin'),
+]
+NAMES.update({0x4a1a0: 'FighterFrameData', 0x57810: 'LeftoverMemory'})
+
+#=============================================================================
+# Text
+#=============================================================================
+NAMES.update({
+    0x08a2e: 'ShowMessage', 0x08c2a: 'DrawChar', 0x09376: 'DrawCurrentFighter',
+    0x00692: 'MessageNumber', 0x00632: 'Language', 0x08926: 'MessageTableEnglish',
+    0x1b86e: 'MessageTableGerman', 0x089ce: 'MessageColours', 0x0833c: 'TextRowTable',
+    0x00885: 'TextRow', 0x00886: 'TextColumn', 0x0092c: 'TextColour', 0x00884: 'TextDoubleHeight',
+})
+BLOCK.update({
+    0x08a2e: _box('ShowMessage - print message MessageNumber (0-39) in its colour',
+                  '(MessageColours). Language = 0 uses MessageTableEnglish, otherwise',
+                  'MessageTableGerman (the German text lives in the second code block).',
+                  'Characters go through DrawChar.'),
+    0x08c2a: _box('DrawChar - d0 = character code ($30-$5f, see Font): draw it at',
+                  'TextRow (screen offset from TextRowTable) / TextColumn (bytes; moves',
+                  'on by one) in TextColour (plane masks from TextColourTable), twice as',
+                  'tall when TextDoubleHeight is set.'),
+    0x09376: _box('DrawCurrentFighter - call the draw routine for CurrentFighter',
+                  'through DrawFighterTable (white, red, blue), then shadows/effects'),
+})

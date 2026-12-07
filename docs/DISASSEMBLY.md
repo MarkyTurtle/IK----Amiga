@@ -15,10 +15,10 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s`, generated and byte-identical: 362,496 bytes, 9,880 instructions, 1,892 labels |
-| Named so far | 122 labels, 55 comment blocks, 120 commented lines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font, sound effects, music player and song |
-| Not yet | game logic (moves, AI, hits, scoring), bonus round, hall of fame, title-sequence steps, the second code block's internals |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,880 instructions, 1,894 labels |
+| Named so far | 163 labels, 71 comment blocks, 131 commented lines; automatic "called from" headers on 194 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection |
+| Not yet | the inside of the fight (moves, AI, hit detection, scoring), the two bonus rounds, hall of fame, title-sequence steps, the second code block's internals |
 | Assets | all pictures, fighter frames (×3 colours), shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -32,7 +32,9 @@ data/disk/residue.*         disk sectors no source can generate (see README)
 data/assets/gfx, audio      extracted assets
 src/bootblock.s             boot block              (hand-maintained)
 src/loader.s                stage 2 + RN_DiskIO     (hand-maintained)
-src/main.s                  the game                (GENERATED - do not edit)
+src/main.s                  the game: header + one include per section  (GENERATED)
+src/game/*.s                the 24 sections of the game                 (GENERATED)
+data/bin/*.bin              pictures, samples and fighter frames, pulled in with incbin
 src/music/ik_music.s        music player + song     (GENERATED - do not edit)
 tools/                      everything that decodes, generates, extracts and builds
 docs/                       this guide and the format documents
@@ -61,7 +63,7 @@ extraction, code trace, source generation, asset extraction, and residue. Then i
 ```
 data/main_0600.bin ──> tools/trace_main.py ──> build/trace.json  (which bytes are code)
                                 │
-tools/main_ann.py ──────────────┼──> tools/gen_main.py ──> src/main.s
+tools/main_ann.py ──────────────┼──> tools/gen_main.py ──> src/main.s + src/game/*.s + data/bin/*
 (names, block and line comments)│
 ```
 
@@ -86,7 +88,55 @@ tools/main_ann.py ──────────────┼──> tools/gen
    - `NAMES`: address → label;
    - `BLOCK`: a comment box placed before an address;
    - `LINE`: a comment at the end of the instruction at an address;
-   - `HEADER`: the memory map at the top of `main.s`.
+   - `HEADER`: the memory map at the top of `main.s`;
+   - `SECTIONS`: where the source is split into files;
+   - `BINARIES`: which large blobs become `incbin` files.
+
+   Addresses in `BLOCK` and `LINE` must be the start of an instruction or data item;
+   anything else is dropped.
+
+The generator also does some work of its own to keep the source readable:
+- **Caller headers.** Every called routine that has no comment box gets a one-line header,
+  such as `; --- L_01ea2: called from GS1_Fight, L_0656c`.
+- **Zero runs.** Runs of 32 or more zero bytes become `dcb.b n,0`.
+- **Labels inside blobs.** A label that falls inside an `incbin` blob is defined with `equ`
+  relative to the blob's own label.
+
+### The source files
+
+`main.s` holds the memory map, `org $600` and one `include` per section. vasm is run from
+the repo root, so `include`/`incbin` paths are relative to it.
+
+| file | from | contents |
+|---|---|---|
+| `vars.s` | `$00600` | entry jump and game variables |
+| `mainloop.s` | `$00AC0` | start, soft restart, exception vectors, main loop |
+| `display.s` | `$00BF0` | copper lists, display set-up, VBlank |
+| `sound.s` | `$01228` | copper and audio interrupts, sound effects, music tick |
+| `init.s` | `$016F2` | default high scores, Init, interrupt installation |
+| `input.s` | `$01A48` | keyboard and joysticks |
+| `gfxsetup.s` | `$01BCA` | ST picture conversion, mirrored fighter frames |
+| `fight.s` | `$01E4A` | state 1: the fight |
+| `attract.s` | `$024AC` | state 8: title sequence and attract mode; work buffers |
+| `rounds.s` | `$05B42` | states 6 and 3, scoring, rounds, bonus selection, frame pacing |
+| `gamelogic.s` | `$06AD8` | fighters, moves, computer opponents (mostly unnamed) |
+| `text.s` | `$08324` | messages, `ShowMessage`, `DrawChar`, colours, font |
+| `fighters.s` | `$09366` | fighter drawing and animation |
+| `halloffame.s` | `$0A110` | state 4: hall of fame |
+| `effects.s` | `$0ADAE` | shadows and screen effects used during play |
+| `bonus_balls.s` | `$0B706` | state 5: bonus round, balls |
+| `bonus_bombs.s` | `$0C5AC` | state 7: bonus round, bombs |
+| `music_player.s` | `$0D284` | music player |
+| `music_data.s` | `$0D5D4` | music data (structured version: `src/music/ik_music.s`) |
+| `module2.s` | `$187C8` | second code block; German text |
+| `gfx_data.s` | `$1C18E` | graphics tables; the three pictures (`incbin`) |
+| `sfx_data.s` | `$342CA` | sound-effect tables; samples (`incbin`) |
+| `fighter_data.s` | `$48220` | fighter frame table; shadows and frames (`incbin`) |
+| `leftover.s` | `$57810` | leftover memory from the development machine (`incbin`) |
+
+The split follows the code's structure only roughly. The boundaries are where one part of
+the game hands over to the next, and a file can still hold helpers used elsewhere: the
+caller headers show who uses what.
 
 **To annotate, add to `main_ann.py`, then regenerate and run `build.sh`:**
 
@@ -97,7 +147,7 @@ python3 tools/gen_music.py  data/main_0600.bin src/main.s src/music/ik_music.s
 ./build.sh
 ```
 
-`gen_music.py` copies the player code, with its names and comments, from `main.s`, so
+`gen_music.py` copies the player code, with its names and comments, from `main.s` and the files it includes, so
 annotations to the music player show up in both files.
 
 ### Conventions
@@ -159,6 +209,7 @@ puts it back. The foreground freezes mid-instruction-stream with no cooperation 
 | range | contents |
 |---|---|
 | `$00600`–`$00ABF` | entry jump, game variables |
+| `$0312C`–`$04E1F` | `WorkBuffers`: run-time buffers, zeros on disk |
 | `$00AC0`–`$0D283` | main code: start-up, display, interrupts, input, title sequence, game logic, fighter drawing, text, sound effects |
 | `$0D284`–`$0D5D3` | music player |
 | `$0D5D4`–`$187C7` | music data and instrument samples |
@@ -243,28 +294,51 @@ puts it back. The foreground freezes mid-instruction-stream with no cooperation 
 
 **Music:** `MusicTick` (`$0133C`), `MusicPlayer` (`$0D284`) and its helpers. See `MUSIC.md`.
 
+**Text**
+
+| routine | address |
+|---|---|
+| `ShowMessage` | `$08A2E` |
+| `DrawChar` | `$08C2A` |
+| `MessageTableEnglish` / `German` | `$08926` / `$1B86E` |
+| `MessageColours` | `$089CE` |
+
+`Language` (`$632`) picks English or German. Messages are numbered by `MessageNumber`.
+
 **Variables:** `FrameCounter`, `MusicEnabled`, `SfxEnabled`, `MusicSlowFlag`, `MusicVolume`,
-`ScreenFront`, `PausedPC`, `WarmStartMagic`, `GameState`, `PauseFlag`, `SfxBusy`.
+`ScreenFront`, `ScreenBack`, `PausedPC`, `WarmStartMagic`, `GameState`, `PauseFlag`,
+`SfxBusy`, `GameSpeed`, `FramesElapsed`, `CurrentFighter`, `FighterPoints`, `RoundNumber`,
+`RoundClock`, `ClockFrames`, `BoutsToBonus`, `BonusToggle`, `Joy0State`, `Joy1State`,
+`Language`, `MessageNumber`, `TextRow`, `TextColumn`, `TextColour`, `TextDoubleHeight`.
 
-### Game states: the next layer to work on
+### Game states
 
-`MainLoop` calls one routine per value of `GameState`. Several are followed by a common
-routine `L_0623C` and frame counters (`D_008E8` / `D_008E9`, taken modulo 8).
+`MainLoop` calls one routine per value of `GameState`. States 4, 5 and 7 are followed by
+`ResetBout`.
 
-| state | routine(s) | likely role, to be confirmed |
-|---|---|---|
-| 1 | `L_01E4A` | |
-| 3 | `L_05D12` | |
-| 4 | `L_0A110`, `L_0623C` | |
-| 5 | `L_0B706`, `L_0623C` | |
-| 6 | `L_05B42` | |
-| 7 | `L_0C5AC`, `L_0623C` | |
-| 8 | `L_024AC` | |
+| state | routine | role | how it was identified |
+|---|---|---|---|
+| 1 | `GS1_Fight` | a bout | per-frame loop; goes to 3 when `BoutContinues` says time is up or someone has 6 points, and to 6 when the bout is stopped |
+| 3 | `GS3_BoutOver` | rank the fighters | compares the fighters' points pair by pair |
+| 4 | `GS4_HallOfFame` | high-score table / name entry | prints "POS NAME BELT SCORE"; entered from `L_0615A`, returns to 8 |
+| 5 | `GS5_BonusBalls` | bonus round: balls | chosen every third round when `BonusToggle` is 0 |
+| 6 | `GS6_NewBout` | set up the next bout | resets all three fighters, returns to 1 |
+| 7 | `GS7_BonusBombs` | bonus round: bombs | chosen when `BonusToggle` is 1. The toggle flips each time, so balls and bombs alternate, starting with balls |
+| 8 | `GS8_Attract` | title and attract mode | set by `Init`; uses the title picture; prints "DEMO" |
 
-The title, demo, fight, bonus round and hall of fame are the obvious candidates. Working
-out which state is which, then naming the routines each calls, is the natural next step. The
-fighters' animation data (moves, frame sequences, hit boxes) and the computer opponent's
-decision code will hang off the fight state.
+The round logic is named too:
+- **The clock.** `RoundClock` is a 30-second BCD clock, counted down by `VBlank` every 50
+  frames using `ClockFrames`.
+- **Rounds.** `RoundNumber` counts in BCD, and `BoutsToBonus` makes every third round a
+  bonus round.
+- **Pacing.** `WaitFrame` paces the game to `GameSpeedTable[GameSpeed]`; that is what the
+  F6–F10 speed keys change.
+- **Fighters.** `CurrentFighter` (0–2) selects the fighter that per-fighter routines work
+  on, and `FighterPoints` holds the three scores.
+
+**Next layer.** The inside of `GS1_Fight` is next: `L_0777E`, `L_0648C`, `L_07666` and
+`L_0615A` in `gamelogic.s` and `rounds.s`. The fighters' animation data (moves, frame
+sequences, hit boxes) and the computer opponent's decision code hang off these.
 
 ## Oddities worth knowing
 
