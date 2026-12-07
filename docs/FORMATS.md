@@ -117,6 +117,9 @@ The text uses this character mapping:
 
 ## Music
 
+The full description is in **`MUSIC.md`**. This section is a summary.
+
+
 There is one song. Rob Hubbard composed it (for the C64 original), and Dave Lowe
 (Uncle Art) arranged it for the Amiga and wrote the player. The title screen credits only
 Dave Lowe. `MusicPlayer` (`$D284`) runs from the VBlank. `MusicSlowFlag` makes it skip 1
