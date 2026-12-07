@@ -185,12 +185,41 @@ dc.l Init, Play, End, SubsongWord, SampleInfo, SampleInfoEnd, Init2, InitPlayer,
 - **The header.** `tools/gen_music_header.s` supplies it, with an Init that saves the four
   channel blocks the first time and restores them on every later start. The game never
   restarts the tune.
-- **Sample table.** It also supplies a 14-byte-per-sample table for the player's sample list.
+- **Sample table.** It also supplies `DL_SampleInfo`, the list of samples EaglePlayer
+  shows (see below).
 - **Building.** `build.sh` assembles `ik_music.s` twice:
   - with `-DORIGINAL -Fbin`, compared against the game bytes;
   - with `-Fhunkexe -kick1hunks` → `build/dl.IK+`.
 - **Verified.** In UADE, which runs the real EaglePlayer "Dave Lowe" replayer, the module
   plays and matches `tools/ikmusic.py`.
+
+### `DL_SampleInfo`: the module's sample list
+
+The header's fifth and sixth pointers mark the start and end of this table. EaglePlayer uses
+it only for its sample list (ModuleInfo and SampleInfo, where samples can be played or
+saved). It plays no part in playback.
+
+Each record is 14 bytes, laid out like the game's type-1 instrument record:
+
+| offset | size | field | read by the replayer? |
+|---|---|---|---|
+| `+$00` | w | type | no (0 here) |
+| `+$02` | l | sample start (0 = empty entry, shown with length 0) | **yes** |
+| `+$06` | w | length in words (shown as ×2 bytes) | **yes** |
+| `+$08` | l | loop start | no (0 here) |
+| `+$0C` | w | loop length | no (0 here) |
+
+- **Counting.** The replayer counts records as
+  (`DL_SampleInfoEnd` − `DL_SampleInfo`) / 14.
+- **Display.** It shows each record as raw signed 8-bit sound at volume 64.
+- **Why a separate table.** IK+'s own instrument table mixes 8-byte and 14-byte records, so
+  the replayer can't read it directly.
+- **Contents.** `gen_music.py` writes one record for each distinct (sample, length) that a
+  used instrument plays, 11 in all. Each record's comment names the instruments that use it.
+- **Checking.** `tools/check_dl.py` loads the built module the way `LoadSeg` would,
+  applying its relocations. It checks the header against the replayer's test, and checks
+  that every record points at bytes identical to an instrument's sample in the game.
+  `build.sh` runs it.
 
 ## Is there an editor?
 

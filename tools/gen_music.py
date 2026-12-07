@@ -266,7 +266,14 @@ while a < END:
     a = nxt
 emit('\t\tifnd\tORIGINAL\nDL_End_Of_Module:\n\t\tendif')
 smps = sorted({(L(r + 2), W(r + 6)) for r, size in records if r in used_instr})
-si = '\n'.join(f'\t\tdc.w\t0\n\t\tdc.l\t{sym(a)}\n\t\tdc.w\t${n:04x}\n\t\tdc.l\t0\n\t\tdc.w\t0' for a, n in smps)
+def si_rec(k, a, n):
+    users = ', '.join(sorted({nm for nm, ln in smp_refs[a] if ln == n and ' loop' not in nm}))
+    return (f'\t\tdc.w\t0\t\t\t; sample {k}: {sym(a)}, {n*2} bytes ({users})\n'
+            f'\t\tdc.l\t{sym(a)}\t\t; +$02 start\n'
+            f'\t\tdc.w\t${n:04x}\t\t; +$06 length (words)\n'
+            f'\t\tdc.l\t0\t\t\t; +$08 loop start (not read)\n'
+            f'\t\tdc.w\t0\t\t\t; +$0c loop length (not read)')
+si = '\n'.join(si_rec(k, a, n) for k, (a, n) in enumerate(smps))
 text = '\n'.join(out).replace('SAMPLEINFO_HERE', si)
 open(sys.argv[3], 'w').write(text + '\n')
 print(f'{len(patterns)} patterns, {n_used} instruments (+{n_unused} unused), '

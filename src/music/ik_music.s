@@ -74,62 +74,76 @@ DL_Saved:	dc.w	0
 DL_SavedChannels:	ds.b	4*$3e
 MusicVolume:	dc.w	$f			; game variable $626: master volume
 SfxBusy:	dc.w	0			; game variable $94e: never set here
-DL_SampleInfo:				; one record per distinct sample, for the player's sample list
-		dc.w	0
-		dc.l	MusicSamples+$019e
-		dc.w	$03b0
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$08fe
-		dc.w	$1929
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$3b50
-		dc.w	$0040
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$3bd0
-		dc.w	$00dc
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$3d88
-		dc.w	$0523
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$47ce
-		dc.w	$01d8
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$4f2e
-		dc.w	$01f4
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$4f2e
-		dc.w	$0c51
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$67d2
-		dc.w	$05b0
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$7332
-		dc.w	$02d0
-		dc.l	0
-		dc.w	0
-		dc.w	0
-		dc.l	MusicSamples+$78d2
-		dc.w	$0a90
-		dc.l	0
-		dc.w	0
+;-----------------------------------------------------------------------------
+; DL_SampleInfo - the sample list EaglePlayer shows (ModuleInfo / SampleInfo,
+; with play and save). Not used for playback.
+; 14-byte records, laid out like the game's type-1 instrument record:
+;   +$00 .w  type          not read by the replayer (0 here)
+;   +$02 .l  sample start  0 = an empty entry (length shown as 0)
+;   +$06 .w  length        in words; shown as length*2 bytes
+;   +$08 .l  loop start    not read (0 here)
+;   +$0c .w  loop length   not read (0 here)
+; The replayer counts the records as (DL_SampleInfoEnd - DL_SampleInfo) / 14,
+; shows each as raw signed 8-bit at volume 64, and lets the user play or save
+; it. IK+'s own instrument table mixes 8- and 14-byte records, so the replayer
+; can't use it directly: this table lists each distinct sample once instead.
+;-----------------------------------------------------------------------------
+DL_SampleInfo:
+		dc.w	0			; sample 0: Smp_00, 1888 bytes (Instr_04)
+		dc.l	Smp_00		; +$02 start
+		dc.w	$03b0		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 1: Smp_01, 12882 bytes (Instr_08, Instr_09, Instr_10)
+		dc.l	Smp_01		; +$02 start
+		dc.w	$1929		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 2: Smp_02, 128 bytes (Instr_12)
+		dc.l	Smp_02		; +$02 start
+		dc.w	$0040		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 3: Smp_03, 440 bytes (Instr_06)
+		dc.l	Smp_03		; +$02 start
+		dc.w	$00dc		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 4: Smp_04, 2630 bytes (Instr_07)
+		dc.l	Smp_04		; +$02 start
+		dc.w	$0523		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 5: Smp_05, 944 bytes (Instr_01)
+		dc.l	Smp_05		; +$02 start
+		dc.w	$01d8		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 6: Smp_06, 1000 bytes (Instr_05)
+		dc.l	Smp_06		; +$02 start
+		dc.w	$01f4		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 7: Smp_06, 6306 bytes (Instr_11)
+		dc.l	Smp_06		; +$02 start
+		dc.w	$0c51		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 8: Smp_07, 2912 bytes (Instr_00, Instr_02, Instr_03)
+		dc.l	Smp_07		; +$02 start
+		dc.w	$05b0		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 9: Smp_08, 1440 bytes (Instr_13, Instr_Unused2)
+		dc.l	Smp_08		; +$02 start
+		dc.w	$02d0		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
+		dc.w	0			; sample 10: Smp_09, 5408 bytes (Instr_14)
+		dc.l	Smp_09		; +$02 start
+		dc.w	$0a90		; +$06 length (words)
+		dc.l	0			; +$08 loop start (not read)
+		dc.w	0			; +$0c loop length (not read)
 DL_SampleInfoEnd:
 DL_SongName:	dc.b	'International Karate +',0
 DL_Author:	dc.b	'Rob Hubbard, arranged by Dave Lowe',0

@@ -16,6 +16,7 @@ cmp data/bootblock.bin build/bootblock.bin && echo "bootblock : identical"
 cmp data/loader.bin    build/loader.bin    && echo "loader    : identical"
 cmp data/main_0600.bin build/main.bin      && echo "main      : identical"
 python3 -I -c "import sys; a=open('data/main_0600.bin','rb').read()[0xd284-0x600:0x187c8-0x600]; sys.exit(a!=open('build/music.bin','rb').read())" && echo "music     : identical (src/music/ik_music.s = game bytes \$d284-\$187c7)"
+python3 -I tools/check_dl.py "build/dl.IK+" data/main_0600.bin >/dev/null && echo "dl.IK+    : header and sample table check out"
 cmp "data/assets/audio/dl.IK+" "build/dl.IK+" && echo "dl.IK+    : module rebuilt"
 cmp data/IK.adf        build/IK.adf        && echo "IK.adf    : identical to the original disk"
 if [ -f disk/IK.ipf ]; then
