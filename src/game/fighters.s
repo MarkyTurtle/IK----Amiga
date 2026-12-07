@@ -17,7 +17,7 @@ DrawFighterTable:
 ; DrawCurrentFighter - call the draw routine for CurrentFighter
 ; through DrawFighterTable (white, red, blue), then shadows/effects
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract, L_06492, L_064c8, L_0a468, L_0b93e, L_0c7c4 (+1 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, GS8_Attract, L_06492, L_064c8 (+1 more)
 DrawCurrentFighter:
 		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (CurrentFighter).w,d0                     ; $0937c
@@ -236,7 +236,7 @@ L_095ba:
 		jsr     (DrawShadow).l                            ; $095c6
 L_095cc:
 		rts                                               ; $095cc
-; --- DrawFighterBlue: called from L_0cd36
+; --- DrawFighterBlue: called from DrawBlast
 DrawFighterBlue:
 		clr.w   d0                                        ; $095ce
 		suba.l  a1,a1                                     ; $095d0
@@ -515,7 +515,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from FighterControl, GS5_BonusBalls, GS6_NewBout, GS7_BonusBombs, GS8_Attract, L_0c82e
+; Called from BombsFrame, FighterControl, GS5_BonusBalls, GS6_NewBout, GS7_BonusBombs, GS8_Attract
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa

@@ -101,7 +101,7 @@ D_00658:
 		dcb.b	32,0			; $00658-$00677
 GameState:
 		dc.b	$00	; $00678
-D_00679:
+BonusPlayer:
 		dc.b	$00	; $00679
 CurrentFighter:
 		dc.b	$00	; $0067a
@@ -159,17 +159,17 @@ D_00697:
 		dc.b	$00	; $00697
 RecoverTimer:
 		dc.b	$00,$00,$00,$00	; $00698
-D_0069c:
+BonusLaunched:
 		dc.b	$00	; $0069c
-D_0069d:
+BonusAllLaunched:
 		dc.b	$00	; $0069d
-D_0069e:
+ObjectsInPlay:
 		dc.b	$00	; $0069e
-D_0069f:
+BallsRunning:
 		dc.b	$00	; $0069f
-D_006a0:
+BombsRunning:
 		dc.b	$00	; $006a0
-D_006a1:
+ObjectIndex:
 		dc.b	$00	; $006a1
 D_006a2:
 		dc.b	$00	; $006a2
@@ -177,45 +177,45 @@ D_006a3:
 		dc.b	$00	; $006a3
 BonusToggle:
 		dc.b	$00	; $006a4
-D_006a5:
+BonusPlayerHit:
 		dc.b	$00	; $006a5
 D_006a6:
 		dc.b	$00	; $006a6
-D_006a7:
+ObjHitBody:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006a7
-D_006b1:
+ObjHitShield:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006b1
-D_006bb:
+ObjYFrac:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006bb
-D_006c5:
+ObjY:
 		dc.b	$00,$00,$00,$00	; $006c5
 D_006c9:
 		dc.b	$00,$00,$00,$00,$00,$00	; $006c9
-D_006cf:
+ObjVYFrac:
 		dc.b	$00,$00,$00,$00	; $006cf
 D_006d3:
 		dc.b	$00,$00,$00,$00,$00,$00	; $006d3
-D_006d9:
+ObjVY:
 		dc.b	$00,$00,$00,$00	; $006d9
 D_006dd:
 		dc.b	$00,$00,$00,$00,$00,$00	; $006dd
-D_006e3:
+ObjXFrac:
 		dc.b	$00,$00,$00,$00	; $006e3
 D_006e7:
 		dc.b	$00,$00,$00,$00,$00,$00	; $006e7
-D_006ed:
+ObjX:
 		dc.b	$00,$00,$00,$00	; $006ed
 D_006f1:
 		dc.b	$00,$00,$00,$00,$00,$00	; $006f1
-D_006f7:
+ObjVX:
 		dc.b	$00,$00,$00,$00	; $006f7
 D_006fb:
 		dc.b	$00,$00,$00,$00,$00,$00	; $006fb
-D_00701:
+ObjVXFrac:
 		dc.b	$00,$00,$00,$00	; $00701
 D_00705:
 		dc.b	$00,$00,$00,$00,$00,$00	; $00705
-D_0070b:
+ObjFlags:
 		dc.b	$00	; $0070b
 D_0070c:
 		dc.b	$00	; $0070c
@@ -235,39 +235,39 @@ D_00713:
 		dc.b	$00	; $00713
 D_00714:
 		dc.b	$00	; $00714
-D_00715:
+ObjGravity:
 		dc.b	$00,$00,$00,$00	; $00715
 D_00719:
 		dc.b	$00,$00,$00,$00,$00,$00	; $00719
-D_0071f:
+ObjFloor:
 		dc.b	$00,$00,$00,$00	; $0071f
 D_00723:
 		dc.b	$00,$00,$00,$00,$00,$00	; $00723
-D_00729:
+ObjType:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00729
-D_00733:
+ObjSpin:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00733
-D_0073d:
+ObjBounces:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0073d
-D_00747:
+BombState:
 		dc.b	$00	; $00747
 D_00748:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00748
-D_00751:
+FuseBurnt:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00751
-D_0075b:
+FuseDelay:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0075b
-D_00765:
+BlastFrame:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00765
-D_0076f:
+FragmentKind:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0076f
-D_0077a:
+ObjScreenPtr:
 		dcb.b	40,0			; $0077a-$007a1
-D_007a2:
+ObjShadowPtr:
 		dcb.b	40,0			; $007a2-$007c9
-D_007ca:
+BombInterval:
 		dc.b	$00	; $007ca
-D_007cb:
+BombTimer:
 		dc.b	$00	; $007cb
 D_007cc:
 		dc.b	$00	; $007cc
@@ -415,9 +415,9 @@ D_0086a:
 		dc.b	$00	; $0086a
 D_0086b:
 		dc.b	$00,$00,$00	; $0086b
-D_0086e:
+DelayedSfxTimer:
 		dc.b	$00	; $0086e
-D_0086f:
+DelayedSfx:
 		dc.b	$00,$00,$00	; $0086f
 D_00872:
 		dc.b	$00	; $00872
@@ -482,33 +482,33 @@ PopupX:
 		dc.b	$00,$00,$00	; $008ca
 PopupY:
 		dc.b	$00,$00,$00,$00,$00,$00	; $008cd
-D_008d3:
+BallSpeedFrac:
 		dc.b	$00	; $008d3
-D_008d4:
+BallSpeed:
 		dc.b	$00	; $008d4
-D_008d5:
+LaunchTimerFrac:
 		dc.b	$00	; $008d5
-D_008d6:
+LaunchTimer:
 		dc.b	$00	; $008d6
-D_008d7:
+FuseLength:
 		dc.b	$00	; $008d7
-D_008d8:
+BonusFallMove:
 		dc.b	$00,$00	; $008d8
 D_008da:
 		dc.b	$00,$00,$00	; $008da
-D_008dd:
+ShieldSprite:
 		dc.b	$00	; $008dd
-D_008de:
+BonusObjectsOn:
 		dc.b	$00	; $008de
-D_008df:
+BallGravity:
 		dc.b	$00	; $008df
 ImpactFlash:
 		dc.b	$00,$00,$00,$00,$00	; $008e0
 ImpactX:
 		dc.b	$00,$00,$00	; $008e5
-D_008e8:
+BallsRoundCount:
 		dc.b	$00	; $008e8
-D_008e9:
+BombsRoundCount:
 		dc.b	$00	; $008e9
 D_008ea:
 		dc.b	$00	; $008ea

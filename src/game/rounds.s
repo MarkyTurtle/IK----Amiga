@@ -76,11 +76,11 @@ L_05be8:
 L_05c42:
 		dbra    d2,L_05be8                                ; $05c42
 		move.w  #$2,d2                                    ; $05c46
-		move.b  d2,(D_00679).w                            ; $05c4a
+		move.b  d2,(BonusPlayer).w                        ; $05c4a
 L_05c4e:
-		move.b  (D_00679).w,(CurrentFighter).w            ; $05c4e
+		move.b  (BonusPlayer).w,(CurrentFighter).w        ; $05c4e
 		jsr     (AnimateFighter).l                        ; $05c54
-		subq.b  #$1,(D_00679).w                           ; $05c5a
+		subq.b  #$1,(BonusPlayer).w                       ; $05c5a
 		bpl.b   L_05c4e                                   ; $05c5e
 		jsr     (L_064c8).l                               ; $05c60
 		jsr     (WaitFrame).l                             ; $05c66
@@ -237,7 +237,7 @@ L_05e8e:
 		clr.w   d2                                        ; $05e92
 		move.b  #$64,(D_007d1).w                          ; $05e94
 		clr.w   (D_00958).w                               ; $05e9a
-		cmpi.b  #$6,(D_0086f).w                           ; $05e9e
+		cmpi.b  #$6,(DelayedSfx).w                        ; $05e9e
 		bne.w   L_05eae                                   ; $05ea4
 		move.w  #$1,(D_00958).w                           ; $05ea8
 L_05eae:
@@ -491,7 +491,7 @@ ResetBout:
 		lea.l   (FighterPoints).w,a2                      ; $06246
 		lea.l   (LastPlayerMove).w,a3                     ; $0624a
 		move.b  #$2,(CurrentFighter).w                    ; $0624e
-		move.b  #$2,(D_00679).w                           ; $06254
+		move.b  #$2,(BonusPlayer).w                       ; $06254
 L_0625a:
 		clr.w   d1                                        ; $0625a
 		move.b  (CurrentFighter).w,d1                     ; $0625c
@@ -507,7 +507,7 @@ L_0625a:
 		jsr     (AddScore).l                              ; $06286
 		movem.l (a7)+,a0-a3                               ; $0628c
 		subq.b  #$1,(CurrentFighter).w                    ; $06290
-		subq.b  #$1,(D_00679).w                           ; $06294
+		subq.b  #$1,(BonusPlayer).w                       ; $06294
 		bpl.b   L_0625a                                   ; $06298
 		clr.b   (HitTaken).w                              ; $0629a
 		clr.b   (D_0080c).w                               ; $0629e
@@ -727,7 +727,7 @@ GameSpeedTable:
 ; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
 ; F6-F10 speed keys change.
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight, GS3_BoutOver, GS6_NewBout, L_01ea2, L_064c8, L_06548 (+5 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, GS1_Fight, GS3_BoutOver, GS6_NewBout (+5 more)
 WaitFrame:
 		clr.w   d2                                        ; $065a6
 		move.b  (GameSpeed).w,d2                          ; $065a8

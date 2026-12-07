@@ -84,16 +84,16 @@ L_00b9c:
 		cmpi.b  #$5,d0                                    ; $00b9c
 		bne.w   L_00bbc                                   ; $00ba0
 		jsr     (GS5_BonusBalls).l                        ; $00ba4
-		addq.b  #$1,(D_008e8).w                           ; $00baa
-		andi.b  #$7,(D_008e8).w                           ; $00bae
+		addq.b  #$1,(BallsRoundCount).w                   ; $00baa
+		andi.b  #$7,(BallsRoundCount).w                   ; $00bae
 		jsr     (ResetBout).l                             ; $00bb4
 		bra.b   L_00bec                                   ; $00bba
 L_00bbc:
 		cmpi.b  #$7,d0                                    ; $00bbc
 		bne.b   L_00bda                                   ; $00bc0
 		jsr     (GS7_BonusBombs).l                        ; $00bc2
-		addq.b  #$1,(D_008e9).w                           ; $00bc8
-		andi.b  #$7,(D_008e9).w                           ; $00bcc
+		addq.b  #$1,(BombsRoundCount).w                   ; $00bc8
+		andi.b  #$7,(BombsRoundCount).w                   ; $00bcc
 		jsr     (ResetBout).l                             ; $00bd2
 		bra.b   L_00bec                                   ; $00bd8
 L_00bda:

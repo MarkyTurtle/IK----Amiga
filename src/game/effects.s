@@ -41,7 +41,7 @@ L_0ae0e:
 		dbra    d7,L_0ae0e                                ; $0ae42
 		rts                                               ; $0ae46
 		dc.b	$4e,$75	; $0ae48
-; --- L_0ae4a: called from GS3_BoutOver, L_0648c, L_064c8, L_06548, L_0656c, L_0b93e (+2 more)
+; --- L_0ae4a: called from BallsFrame, BombsFrame, BombsSetup, GS3_BoutOver, L_0648c, L_064c8 (+2 more)
 L_0ae4a:
 		jsr     (L_0ae58).l                               ; $0ae4a
 		jsr     (L_0af52).l                               ; $0ae50
@@ -205,7 +205,7 @@ L_0afb2:
 		dbra    d6,L_0afb2                                ; $0b004
 L_0b008:
 		rts                                               ; $0b008
-; --- L_0b00a: called from GS1_Fight, GS3_BoutOver, L_01ea2, L_064c8, L_06548, L_0656c (+3 more)
+; --- L_0b00a: called from BallsFrame, BombsFrame, GS1_Fight, GS3_BoutOver, L_01ea2, L_064c8 (+3 more)
 L_0b00a:
 		movea.l (ScreenBack).w,a0                         ; $0b00a
 		lea.l   $78b2(a0),a0                              ; $0b00e

@@ -8,7 +8,8 @@ The companion documents are:
 - `LOADER.md`: the boot block, stage-2 loader and Rob Northen trackloader;
 - `FORMATS.md`: the display, pictures, fighters, font and sound effects;
 - `MUSIC.md`: the music player and song;
-- `FIGHT.md`: moves, joystick, computer opponents, hits and points.
+- `FIGHT.md`: moves, joystick, computer opponents, hits and points;
+- `BONUS.md`: the bonus rounds.
 
 ## Status at a glance
 
@@ -16,10 +17,10 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,880 instructions, 1,894 labels |
-| Named so far | 283 labels, 95 comment blocks, 134 commented lines; "called from" lines on 224 routines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring |
-| Not yet | the two bonus rounds, hall of fame, title-sequence steps, the second code block's internals |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,899 labels |
+| Named so far | 394 labels, 113 comment blocks, 134 commented lines; "called from" lines on 226 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds |
+| Not yet | hall of fame, title-sequence steps, the second code block's internals |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -363,8 +364,14 @@ description, with the move list, joystick tables and computer-opponent tables, i
 | `MoveStartStep` / `MoveStepFrame` / `MoveStepDX` / `MoveStepFlags` | `$09E0A` / `$09E34` / `$09F28` / `$0A01C` | the 42 moves |
 | `JoyMovesRight` / `JoyMovesLeft` / `JoyBlockRight` / `JoyBlockLeft` | `$06E6C`-`$06ECC` | joystick to move |
 
-**Next layer.** The bonus rounds (`GS5_BonusBalls`, `GS7_BonusBombs`), the hall of fame
-and the attract-mode script.
+### Bonus rounds
+
+`GS5_BonusBalls` and `GS7_BonusBombs` share an object system (`MoveObject`, 8.8 fixed
+point, run from VBlank by `BallsVBlank` / `BombsVBlank`) and use pixel collision tests
+from the second code block. See `BONUS.md`.
+
+**Next layer.** The hall of fame (`GS4_HallOfFame`, name entry) and the attract-mode
+script.
 
 ## Oddities worth knowing
 

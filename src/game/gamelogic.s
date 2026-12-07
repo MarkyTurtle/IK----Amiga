@@ -191,7 +191,7 @@ L_06cfa:
 ;     within range 8: back and up-back become move 20 (Block).
 ; The move goes to RequestedMove (and LastPlayerMove). See docs/FIGHT.md.
 ;-----------------------------------------------------------------------------
-; Called from FighterControl, L_0c82e
+; Called from BombsFrame, FighterControl
 ReadPlayerInput:
 		clr.w   d0                                        ; $06d24
 		clr.w   d1                                        ; $06d26
@@ -971,7 +971,7 @@ D_07858:
 		dc.b	$00,$00	; $07858
 D_0785a:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, GS3_BoutOver, GS6_NewBout, L_02fe2, L_0308e, L_063b8 (+11 more)
+; --- Random: called from ComputerOpponent, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_NewBout, L_02fe2 (+11 more)
 Random:
 		jsr     (L_0786a).l                               ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -1269,7 +1269,7 @@ L_07c1e:
 		jmp     (L_0799a).w                               ; $07c2c
 L_07c30:
 		rts                                               ; $07c30
-; --- L_07c32: called from AddScore, AwardPoints, L_06aee, L_06b42, L_06bba
+; --- L_07c32: called from AddScore, AwardPoints, L_06aee, L_06b42, L_06bba, PrintHexByte
 L_07c32:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $07c32
 		clr.l   d2                                        ; $07c36
@@ -1371,7 +1371,7 @@ D_07d3e:
 ; (ScoreLow, carry into ScoreHigh) and to the table at $7D6, then
 ; redraw the score.
 ;-----------------------------------------------------------------------------
-; Called from GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, HitCheck, L_07e18, ResetBout
+; Called from AddScoreKeep, GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, HitCheck, ResetBout
 AddScore:
 		nop                                               ; $07d44
 		tst.b   (D_007d5).w                               ; $07d46
@@ -1442,8 +1442,8 @@ L_07e06:
 		movem.l (a7)+,d0-d4/a0-a2                         ; $07e12
 L_07e16:
 		rts                                               ; $07e16
-; --- L_07e18: called from L_0ba8e, L_0d15a
-L_07e18:
+; --- AddScoreKeep: called from BallsVBlank, KickBomb
+AddScoreKeep:
 		move.b  (ScoreAdd).w,-(a7)                        ; $07e18
 		move.b  (D_007d5).w,-(a7)                         ; $07e1c
 		clr.b   (D_007d5).w                               ; $07e20
@@ -1451,7 +1451,7 @@ L_07e18:
 		move.b  (a7)+,(D_007d5).w                         ; $07e28
 		move.b  (a7)+,(ScoreAdd).w                        ; $07e2c
 		rts                                               ; $07e30
-; --- L_07e32: called from GS3_BoutOver, L_01ea2, L_063b8, L_0656c, L_0a440, L_0b93e (+2 more)
+; --- L_07e32: called from BallsFrame, BombsFrame, BombsSetup, GS3_BoutOver, L_01ea2, L_063b8 (+2 more)
 L_07e32:
 		clr.w   d0                                        ; $07e32
 		clr.w   d1                                        ; $07e34

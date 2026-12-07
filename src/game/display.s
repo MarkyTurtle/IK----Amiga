@@ -246,12 +246,12 @@ L_0113e:
 		beq.w   L_0114a                                   ; $01142
 		subq.b  #$1,(D_006a3).w                           ; $01146
 L_0114a:
-		tst.b   (D_0086e).w                               ; $0114a
+		tst.b   (DelayedSfxTimer).w                       ; $0114a
 		beq.w   L_01166                                   ; $0114e
-		subq.b  #$1,(D_0086e).w                           ; $01152
+		subq.b  #$1,(DelayedSfxTimer).w                   ; $01152
 		bne.w   L_01166                                   ; $01156
 		clr.w   d1                                        ; $0115a
-		move.b  (D_0086f).w,d1                            ; $0115c
+		move.b  (DelayedSfx).w,d1                         ; $0115c
 		jsr     (PlaySfx).l                               ; $01160
 L_01166:
 		jsr     (L_18952).l                               ; $01166
@@ -272,8 +272,8 @@ L_01194:
 L_011a8:
 		nop                                               ; $011a8
 		nop                                               ; $011aa
-		jsr     (L_0ba8e).l                               ; $011ac
-		jsr     (L_0c930).l                               ; $011b2
+		jsr     (BallsVBlank).l                           ; $011ac
+		jsr     (BombsVBlank).l                           ; $011b2
 		move.b  (GameState).w,d0                          ; $011b8
 		cmpi.b  #$1,d0                                    ; $011bc
 		bne.w   L_011fc                                   ; $011c0

@@ -1791,7 +1791,7 @@ D_1ba3e:
 		dc.b	$53,$43,$48,$57,$41,$52,$5a,$34,$53,$43,$48,$57,$41,$52,$5a,$35	; $1bace
 		dc.b	$53,$43,$48,$57,$41,$52,$5a,$36,$53,$43,$48,$57,$41,$52,$5a,$37	; $1bade
 		dc.b	$53,$43,$48,$57,$41,$52,$5a,$38,$4d,$45,$47,$41,$48,$45,$52,$4f	; $1baee
-; --- L_1bafe: called from L_0b97a, L_0c2c6, L_0d0b8, L_19b92
+; --- L_1bafe: called from DrawBalls, DrawBomb, DrawShield, L_19b92
 L_1bafe:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bafe
 		andi.l  #$1ff,d1                                  ; $1bb02
@@ -1799,7 +1799,7 @@ L_1bafe:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   L_1bb24                                   ; $1bb10
-; --- L_1bb12: called from DrawDazedStars, DrawImpactFlash, DrawScorePopup, L_06c42, L_06cee, L_07f18 (+4 more)
+; --- L_1bb12: called from DrawDazedStars, DrawFootMark, DrawImpactFlash, DrawScorePopup, L_06c42, L_06cee (+4 more)
 L_1bb12:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16
@@ -1942,7 +1942,7 @@ L_1bc6e:
 		lea.l   $a0(a0),a0                                ; $1bc9e
 		dbra    d6,L_1bc26                                ; $1bca2
 		rts                                               ; $1bca6
-; --- L_1bca8: called from L_0c32c, L_0d15a
+; --- L_1bca8: called from BallCollisions, KickBomb
 L_1bca8:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bca8
 		andi.l  #$1ff,d1                                  ; $1bcac
@@ -2033,7 +2033,7 @@ L_1bd5c:
 		lea.l   $a0(a0),a0                                ; $1bdb0
 		dbra    d6,L_1bd5c                                ; $1bdb4
 		rts                                               ; $1bdb8
-; --- L_1bdba: called from L_0c32c
+; --- L_1bdba: called from BallCollisions
 L_1bdba:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bdba
 		andi.l  #$1ff,d1                                  ; $1bdbe
@@ -2138,7 +2138,7 @@ L_1bee6:
 		movem.l (a7)+,d2-d7/a0-a6                         ; $1beea
 L_1beee:
 		rts                                               ; $1beee
-; --- L_1bef0: called from L_0cf1c, L_0d0b8
+; --- L_1bef0: called from DrawBomb, DrawFragment
 L_1bef0:
 		andi.l  #$1ff,d1                                  ; $1bef0
 		move.w  d1,d7                                     ; $1bef6
@@ -2263,7 +2263,7 @@ L_1c038:
 		dbra    d6,L_1c038                                ; $1c070
 L_1c074:
 		rts                                               ; $1c074
-; --- L_1c076: called from L_0ce46, L_0d15a
+; --- L_1c076: called from FragmentHitsPlayer, KickBomb
 L_1c076:
 		andi.l  #$1ff,d1                                  ; $1c076
 		move.w  d1,d7                                     ; $1c07c

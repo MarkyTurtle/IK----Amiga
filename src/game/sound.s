@@ -123,7 +123,7 @@ SfxReset:
 ; SfxFromAnimation - pick sound effects from the fighters' animation
 ; frame changes using the tables at SfxEventTable ($145c, 17-entry rows).
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight, GS3_BoutOver, GS6_NewBout, L_0c82e
+; Called from BombsFrame, GS1_Fight, GS3_BoutOver, GS6_NewBout
 SfxFromAnimation:
 		clr.w   d0                                        ; $013f6
 		clr.w   d1                                        ; $013f8
@@ -202,9 +202,9 @@ L_01506:
 		move.b  (a0,d2.w),d3                              ; $01522
 		bmi.w   L_0158e                                   ; $01526
 		beq.w   L_0158e                                   ; $0152a
-		move.b  d3,(D_0086e).w                            ; $0152e
+		move.b  d3,(DelayedSfxTimer).w                    ; $0152e
 		lea.l   (D_014c2).w,a0                            ; $01532
-		move.b  (a0,d2.w),(D_0086f).w                     ; $01536
+		move.b  (a0,d2.w),(DelayedSfx).w                  ; $01536
 		jmp     (L_0158e).l                               ; $0153c
 L_01542:
 		lea.l   (HitTaken).w,a0                           ; $01542
@@ -223,9 +223,9 @@ L_0155c:
 		move.b  (a0,d2.w),d3                              ; $01574
 		beq.w   L_0158e                                   ; $01578
 		bmi.w   L_0158e                                   ; $0157c
-		move.b  d3,(D_0086e).w                            ; $01580
+		move.b  d3,(DelayedSfxTimer).w                    ; $01580
 		lea.l   (D_0148f).w,a0                            ; $01584
-		move.b  (a0,d2.w),(D_0086f).w                     ; $01588
+		move.b  (a0,d2.w),(DelayedSfx).w                  ; $01588
 L_0158e:
 		tst.b   d0                                        ; $0158e
 		bmi.w   L_01598                                   ; $01590
@@ -236,7 +236,7 @@ L_01598:
 ;-----------------------------------------------------------------------------
 ; PlaySfx - d1 = sample number (0-17): queue it for channel 3
 ;-----------------------------------------------------------------------------
-; Called from L_0ba8e, L_0bcdc, L_0cd36, L_0ce46, SfxFromAnimation, SoftRestart (+1 more)
+; Called from BallsVBlank, DrawBlast, FragmentHitsPlayer, MoveObject, SfxFromAnimation, SoftRestart (+1 more)
 PlaySfx:
 		andi.w  #$1f,d1                                   ; $0159a
 		cmpi.b  #$12,d1                                   ; $0159e
@@ -322,7 +322,7 @@ L_01648:
 		bne.w   L_016b4                                   ; $01694
 		move.w  #$1a4,d2                                  ; $01698
 		clr.w   d0                                        ; $0169c
-		move.b  (D_0069c).w,d0                            ; $0169e
+		move.b  (BonusLaunched).w,d0                      ; $0169e
 		add.w   d0,d0                                     ; $016a2
 		sub.w   d0,d2                                     ; $016a4
 		move.b  (FrameCounter).w,d0                       ; $016a6
