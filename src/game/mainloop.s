@@ -22,7 +22,7 @@ SoftRestart:
 		jsr     (CopyArenaToScreens).l                    ; $00ae4
 L_00aea:
 		move.b  #$0,(GameState).w                         ; $00aea
-		clr.b   (D_0060e).w                               ; $00af0
+		clr.b   (KeyDelay).w                              ; $00af0
 		clr.b   (FrameCounter).w                          ; $00af4
 		move.b  #$2,(GameSpeed).w                         ; $00af8
 		jsr     (StartGame).l                             ; $00afe

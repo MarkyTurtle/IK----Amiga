@@ -9,7 +9,9 @@ The companion documents are:
 - `FORMATS.md`: the display, pictures, fighters, font and sound effects;
 - `MUSIC.md`: the music player and song;
 - `FIGHT.md`: moves, joystick, computer opponents, hits and points;
-- `BONUS.md`: the bonus rounds.
+- `BONUS.md`: the bonus rounds;
+- `HALLOFFAME.md`: game over, the table, name entry and belts;
+- `KEYS.md`: keyboard commands and typed codes.
 
 ## Status at a glance
 
@@ -18,9 +20,9 @@ The companion documents are:
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
 | Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,899 labels |
-| Named so far | 394 labels, 113 comment blocks, 134 commented lines; "called from" lines on 226 routines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds |
-| Not yet | hall of fame, title-sequence steps, the second code block's internals |
+| Named so far | 480 labels, 127 comment blocks, 134 commented lines; "called from" lines on 226 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes |
+| Not yet | title-sequence steps, the second code block's internals |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -370,8 +372,15 @@ description, with the move list, joystick tables and computer-opponent tables, i
 point, run from VBlank by `BallsVBlank` / `BombsVBlank`) and use pixel collision tests
 from the second code block. See `BONUS.md`.
 
-**Next layer.** The hall of fame (`GS4_HallOfFame`, name entry) and the attract-mode
-script.
+### Hall of fame and keys
+
+`GS4_HallOfFame` takes the player who came third: `SortHof`, `EnterName`, `DrawHofTable`;
+belts come from `BeltFromScore` / `BeltThresholds` and also colour the fighters' belts
+(`SetBeltColours`). `KeyCommands` (VBlank) handles the keyboard and the typed words. See
+`HALLOFFAME.md` and `KEYS.md`.
+
+**Next layer.** The attract-mode script (`GS8_Attract`) and the second code block
+(sprite drawing, pixel collision, the background gags).
 
 ## Oddities worth knowing
 

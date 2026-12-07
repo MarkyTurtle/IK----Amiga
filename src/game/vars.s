@@ -27,7 +27,7 @@ HumanCount:
 		dc.b	$00	; $0060c
 HumanMask:
 		dc.b	$00	; $0060d
-D_0060e:
+KeyDelay:
 		dc.b	$00	; $0060e
 GameSpeed:
 		dc.b	$00	; $0060f
@@ -37,17 +37,17 @@ SfxEnabled:
 		dc.b	$00	; $00611
 MusicSlowFlag:
 		dc.b	$00	; $00612
-D_00613:
+SkyColour:
 		dc.b	$00,$00	; $00613
 D_00615:
 		dc.b	$00	; $00615
 D_00616:
 		dc.b	$00	; $00616
-D_00617:
+JudgeRobe:
 		dc.b	$00	; $00617
 D_00618:
 		dc.b	$00,$00,$00,$00	; $00618
-D_0061c:
+ShadowColour:
 		dc.b	$00,$00	; $0061c
 D_0061e:
 		dc.b	$00,$00	; $0061e
@@ -59,7 +59,7 @@ D_00624:
 		dc.b	$00,$00	; $00624
 MusicVolume:
 		dc.b	$00,$00	; $00626
-D_00628:
+RudeCount:
 		dc.b	$00,$00	; $00628
 D_0062a:
 		dc.b	$00,$00	; $0062a
@@ -67,7 +67,7 @@ D_0062c:
 		dc.b	$00,$00	; $0062c
 D_0062e:
 		dc.b	$00,$00	; $0062e
-D_00630:
+FilterOff:
 		dc.b	$00,$00	; $00630
 Language:
 		dc.b	$00,$00	; $00632
@@ -91,13 +91,13 @@ AiRowOffset:
 		dc.b	$00	; $00652
 AiPick:
 		dc.b	$00	; $00653
-D_00654:
+HofRowNumber:
 		dc.b	$00	; $00654
-D_00655:
+HofRowEntry:
 		dc.b	$00	; $00655
-D_00656:
+SortPasses:
 		dc.b	$00,$00	; $00656
-D_00658:
+CharBase:
 		dcb.b	32,0			; $00658-$00677
 GameState:
 		dc.b	$00	; $00678
@@ -151,11 +151,11 @@ D_00693:
 		dc.b	$00	; $00693
 D_00694:
 		dc.b	$00	; $00694
-D_00695:
+FirstPlace:
 		dc.b	$00	; $00695
-D_00696:
+SecondPlace:
 		dc.b	$00	; $00696
-D_00697:
+ThirdPlace:
 		dc.b	$00	; $00697
 RecoverTimer:
 		dc.b	$00,$00,$00,$00	; $00698
@@ -289,7 +289,7 @@ D_007d4:
 		dc.b	$00	; $007d4
 D_007d5:
 		dc.b	$00	; $007d5
-D_007d6:
+PlayerScores:
 		dc.b	$00	; $007d6
 D_007d7:
 		dc.b	$00,$00	; $007d7
@@ -347,7 +347,7 @@ D_00821:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $00821
 D_00829:
 		dc.b	$00	; $00829
-D_0082a:
+HofDrawOrder:
 		dc.b	$00,$00,$00,$00	; $0082a
 FramesElapsed:
 		dc.b	$00,$00,$00,$00,$00,$00,$00	; $0082e
@@ -387,23 +387,23 @@ Joy1State:
 		dc.b	$00	; $00850
 Joy0State:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00851
-D_0085a:
+HofPlayer:
 		dc.b	$00	; $0085a
-D_0085b:
+HofNewPos:
 		dc.b	$00	; $0085b
-D_0085c:
+EntryRepeat:
 		dc.b	$00	; $0085c
-D_0085d:
+EntryChar:
 		dc.b	$00	; $0085d
-D_0085e:
+EntryFire:
 		dc.b	$00	; $0085e
-D_0085f:
+EntryFireWas:
 		dc.b	$00	; $0085f
-D_00860:
+EntryJoy:
 		dc.b	$00	; $00860
-D_00861:
+EntryLetter:
 		dc.b	$00	; $00861
-D_00862:
+SlowTimer:
 		dc.b	$00,$00	; $00862
 D_00864:
 		dc.b	$00,$00,$00	; $00864
@@ -524,9 +524,9 @@ D_008f7:
 		dc.b	$00	; $008f7
 AiInAttract:
 		dc.b	$00	; $008f8
-D_008f9:
+HofEntryRow:
 		dc.b	$00	; $008f9
-D_008fa:
+HofTopRow:
 		dc.b	$00	; $008fa
 D_008fb:
 		dc.b	$00	; $008fb
@@ -552,9 +552,9 @@ D_0092e:
 		dc.b	$00,$00	; $0092e
 D_00930:
 		dc.b	$00,$00,$00,$00,$00	; $00930
-D_00935:
+CharColour:
 		dc.b	$00	; $00935
-D_00936:
+EntryName:
 		dc.b	$00	; $00936
 D_00937:
 		dc.b	$00	; $00937
@@ -568,15 +568,15 @@ D_0093e:
 		dc.b	$00,$00	; $0093e
 D_00940:
 		dc.b	$00,$00	; $00940
-D_00942:
+BorderPhase:
 		dc.b	$00,$00	; $00942
-D_00944:
+BorderShift:
 		dc.b	$00,$00	; $00944
-D_00946:
+BorderOn:
 		dc.b	$00,$00	; $00946
-D_00948:
+AltShield:
 		dc.b	$00,$00	; $00948
-D_0094a:
+WalkOnSfx:
 		dc.b	$00,$00	; $0094a
 PauseFlag:
 		dc.b	$00,$00	; $0094c
@@ -584,9 +584,9 @@ SfxBusy:
 		dc.b	$00,$00	; $0094e
 D_00950:
 		dc.b	$00,$00	; $00950
-D_00952:
+CodeMsgTimer:
 		dc.b	$00,$00	; $00952
-D_00954:
+CodeMsgNumber:
 		dc.b	$00,$00	; $00954
 D_00956:
 		dc.b	$00,$00	; $00956
@@ -616,35 +616,35 @@ D_00972:
 		dc.b	$00,$00	; $00972
 D_00974:
 		dc.b	$00,$00	; $00974
-D_00976:
+LastKeys4:
 		dc.b	$00,$00,$00,$00	; $00976
 D_0097a:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0097a
-D_00986:
+LastKey:
 		dc.b	$00	; $00986
 D_00987:
 		dc.b	$00,$00,$00,$00,$00,$00,$00	; $00987
-D_0098e:
+HofScoreHigh:
 		dcb.b	50,0			; $0098e-$009bf
 D_009c0:
 		dc.b	$00	; $009c0
-D_009c1:
+HofScoreLow:
 		dcb.b	50,0			; $009c1-$009f2
 D_009f3:
 		dc.b	$00	; $009f3
-D_009f4:
+HofNewFlag:
 		dcb.b	50,0			; $009f4-$00a25
 D_00a26:
 		dc.b	$00	; $00a26
-D_00a27:
+HofInitial1:
 		dcb.b	50,0			; $00a27-$00a58
 D_00a59:
 		dc.b	$00	; $00a59
-D_00a5a:
+HofInitial2:
 		dcb.b	50,0			; $00a5a-$00a8b
 D_00a8c:
 		dc.b	$00	; $00a8c
-D_00a8d:
+HofInitial3:
 		dcb.b	50,0			; $00a8d-$00abe
 D_00abf:
 		dc.b	$00	; $00abf

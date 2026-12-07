@@ -188,7 +188,7 @@ L_08ac6:
 		bge.w   L_08b44                                   ; $08ad2
 		subi.w  #$a,d0                                    ; $08ad6
 		move.b  d0,d1                                     ; $08ada
-		lea.l   (D_00695).w,a0                            ; $08adc
+		lea.l   (FirstPlace).w,a0                         ; $08adc
 		move.b  (a0,d1.w),d2                              ; $08ae0
 		lea.l   (D_08324).l,a0                            ; $08ae4
 		move.b  (a0,d2.w),d1                              ; $08aea
@@ -411,7 +411,7 @@ L_08d76:
 		dbra    d3,L_08d76                                ; $08dbe
 		movem.w (a7)+,d0-d3                               ; $08dc2
 		rts                                               ; $08dc6
-; --- L_08dc8: called from GS4_HallOfFame, L_0a32c
+; --- L_08dc8: called from GS4_HallOfFame, HofDemo
 L_08dc8:
 		jsr     (L_08dd0).l                               ; $08dc8
 		rts                                               ; $08dce

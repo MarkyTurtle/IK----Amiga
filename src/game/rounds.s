@@ -11,7 +11,7 @@
 ; Called from MainLoop
 GS6_NewBout:
 		jsr     (L_0adce).l                               ; $05b42
-		clr.w   (D_0094a).w                               ; $05b48
+		clr.w   (WalkOnSfx).w                             ; $05b48
 		clr.w   d0                                        ; $05b4c
 		clr.w   d1                                        ; $05b4e
 		clr.w   d2                                        ; $05b50
@@ -84,7 +84,7 @@ L_05c4e:
 		bpl.b   L_05c4e                                   ; $05c5e
 		jsr     (L_064c8).l                               ; $05c60
 		jsr     (WaitFrame).l                             ; $05c66
-		tst.w   (D_0094a).w                               ; $05c6c
+		tst.w   (WalkOnSfx).w                             ; $05c6c
 		beq.w   L_05c78                                   ; $05c70
 		jsr     (SfxFromAnimation).w                      ; $05c74
 L_05c78:
@@ -129,13 +129,13 @@ D_05d0c:
 ; Called from MainLoop
 GS3_BoutOver:
 		clr.w   d0                                        ; $05d12
-		clr.b   (D_00695).w                               ; $05d14
-		move.b  #$1,(D_00696).w                           ; $05d18
-		move.b  #$2,(D_00697).w                           ; $05d1e
+		clr.b   (FirstPlace).w                            ; $05d14
+		move.b  #$1,(SecondPlace).w                       ; $05d18
+		move.b  #$2,(ThirdPlace).w                        ; $05d1e
 		move.b  #$2,(AiRowOffset).w                       ; $05d24
 		lea.l   (D_05cca).w,a0                            ; $05d2a
 		lea.l   (D_05ccd).w,a1                            ; $05d2e
-		lea.l   (D_00695).w,a2                            ; $05d32
+		lea.l   (FirstPlace).w,a2                         ; $05d32
 		lea.l   (FighterPoints).w,a3                      ; $05d36
 		lea.l   (ScoreHigh).w,a4                          ; $05d3a
 		lea.l   (ScoreLow).w,a5                           ; $05d3e
@@ -163,21 +163,21 @@ L_05d86:
 		bpl.b   L_05d4a                                   ; $05d8a
 		lea.l   (HumanControlled).w,a0                    ; $05d8c
 		clr.w   d2                                        ; $05d90
-		move.b  (D_00695).w,d2                            ; $05d92
+		move.b  (FirstPlace).w,d2                         ; $05d92
 		move.b  (a0,d2.w),d0                              ; $05d96
 		asl.b   #$1,d0                                    ; $05d9a
-		move.b  (D_00696).w,d2                            ; $05d9c
+		move.b  (SecondPlace).w,d2                        ; $05d9c
 		or.b    (a0,d2.w),d0                              ; $05da0
 		asl.b   #$1,d0                                    ; $05da4
-		move.b  (D_00697).w,d2                            ; $05da6
+		move.b  (ThirdPlace).w,d2                         ; $05da6
 		or.b    (a0,d2.w),d0                              ; $05daa
 		move.b  d0,(D_00693).w                            ; $05dae
 		clr.b   (D_008eb).w                               ; $05db2
-		move.b  (D_00695).w,d1                            ; $05db6
-		move.b  (D_00696).w,d2                            ; $05dba
+		move.b  (FirstPlace).w,d1                         ; $05db6
+		move.b  (SecondPlace).w,d2                        ; $05dba
 		jsr     (L_061d4).l                               ; $05dbe
 		bne.w   L_05dea                                   ; $05dc4
-		move.b  (D_00697).w,d2                            ; $05dc8
+		move.b  (ThirdPlace).w,d2                         ; $05dc8
 		jsr     (L_061d4).l                               ; $05dcc
 		bne.w   L_05de0                                   ; $05dd2
 		move.w  #$15,d0                                   ; $05dd6
@@ -186,8 +186,8 @@ L_05de0:
 		move.w  #$e,d0                                    ; $05de0
 		jmp     (L_05e00).l                               ; $05de4
 L_05dea:
-		move.b  (D_00696).w,d1                            ; $05dea
-		move.b  (D_00697).w,d2                            ; $05dee
+		move.b  (SecondPlace).w,d1                        ; $05dea
+		move.b  (ThirdPlace).w,d2                         ; $05dee
 		jsr     (L_061d4).l                               ; $05df2
 		bne.w   L_05e04                                   ; $05df8
 		move.w  #$7,d0                                    ; $05dfc
@@ -282,7 +282,7 @@ L_05f22:
 		beq.w   L_05f8a                                   ; $05f48
 		tst.b   (LastPlayerMove).w                        ; $05f4c
 		bne.w   L_05f8a                                   ; $05f50
-		move.b  (D_007d6).w,d0                            ; $05f54
+		move.b  (PlayerScores).w,d0                       ; $05f54
 		lsl.w   #$8,d0                                    ; $05f58
 		move.b  (D_007d7).w,d0                            ; $05f5a
 		cmp.w   #$50,d0                                   ; $05f5e
@@ -334,9 +334,9 @@ L_06012:
 		move.b  #$10,(D_00691).w                          ; $0602a
 		jsr     (L_07e32).l                               ; $06030
 		jsr     (L_0b00a).l                               ; $06036
-		tst.w   (D_00952).w                               ; $0603c
+		tst.w   (CodeMsgTimer).w                          ; $0603c
 		beq.w   L_06048                                   ; $06040
-		jsr     (L_01f1c).w                               ; $06044
+		jsr     (ShowCodeMessage).w                       ; $06044
 L_06048:
 		jsr     (WaitFrame).l                             ; $06048
 		move.b  #$32,(D_007d1).w                          ; $0604e
@@ -344,7 +344,7 @@ L_06048:
 L_0605a:
 		move.b  #$1,(ScoreAdd).w                          ; $0605a
 		clr.b   (D_007d5).w                               ; $06060
-		move.b  (D_00695).w,(CurrentFighter).w            ; $06064
+		move.b  (FirstPlace).w,(CurrentFighter).w         ; $06064
 		move.b  (RoundClock).w,d0                         ; $0606a
 		beq.w   L_0609c                                   ; $0606e
 		move.b  #$1,d3                                    ; $06072
@@ -352,7 +352,7 @@ L_0605a:
 		move.b  d0,(RoundClock).w                         ; $06078
 		jsr     (AddScore).l                              ; $0607c
 		jsr     (L_06bba).l                               ; $06082
-		jsr     (L_0a938).l                               ; $06088
+		jsr     (SetBeltColours).l                        ; $06088
 		clr.b   (D_007d1).w                               ; $0608e
 		jsr     (L_0656c).l                               ; $06092
 		jmp     (L_0605a).w                               ; $06098
@@ -380,7 +380,7 @@ L_060d0:
 		move.w  #$2,d2                                    ; $060e8
 L_060ec:
 		clr.w   d1                                        ; $060ec
-		lea.l   (D_00695).w,a0                            ; $060ee
+		lea.l   (FirstPlace).w,a0                         ; $060ee
 		lea.l   (HumanControlled).w,a1                    ; $060f2
 		move.b  (a0,d2.w),d1                              ; $060f6
 		move.b  (a1,d1.w),d0                              ; $060fa
@@ -392,11 +392,11 @@ L_060ec:
 		dbra    d2,L_060ec                                ; $06110
 		clr.w   d2                                        ; $06114
 		clr.b   (D_0060b).w                               ; $06116
-		move.b  #$80,(D_0085a).w                          ; $0611a
+		move.b  #$80,(HofPlayer).w                        ; $0611a
 		move.b  #$ff,(D_00691).w                          ; $06120
 		jsr     (L_07e32).l                               ; $06126
-		move.w  #$f,(D_00952).w                           ; $0612c
-		clr.w   (D_00954).w                               ; $06132
+		move.w  #$f,(CodeMsgTimer).w                      ; $0612c
+		clr.w   (CodeMsgNumber).w                         ; $06132
 		move.b  #$14,(D_007d1).w                          ; $06136
 		jsr     (L_0656c).l                               ; $0613c
 		move.b  (GameState).w,d0                          ; $06142
@@ -408,7 +408,7 @@ L_060ec:
 L_0615a:
 		tst.b   (D_008f5).w                               ; $0615a
 		bne.w   L_0619c                                   ; $0615e
-		cmpi.b  #$39,(D_00986).w                          ; $06162
+		cmpi.b  #$39,(LastKey).w                          ; $06162
 		beq.w   L_0618a                                   ; $06168
 		cmpi.b  #$6,(GameState).w                         ; $0616c
 		bne.w   L_06198                                   ; $06172
@@ -417,7 +417,7 @@ L_0615a:
 		btst.b  #$4,(Joy0State).w                         ; $06180
 		beq.w   L_06198                                   ; $06186
 L_0618a:
-		clr.b   (D_00986).w                               ; $0618a
+		clr.b   (LastKey).w                               ; $0618a
 		move.b  #$19,(D_008f5).w                          ; $0618e
 		clr.w   d0                                        ; $06194
 		bra.b   L_0619c                                   ; $06196
@@ -426,13 +426,13 @@ L_06198:
 L_0619c:
 		rts                                               ; $0619c
 L_0619e:
-		move.b  (D_00697).w,(D_0085a).w                   ; $0619e
+		move.b  (ThirdPlace).w,(HofPlayer).w              ; $0619e
 		move.b  #$4,(GameState).w                         ; $061a4
 		move.b  #$11,(D_00691).w                          ; $061aa
 		move.b  #$c8,(D_007d1).w                          ; $061b0
 		jsr     (L_0656c).l                               ; $061b6
-		move.w  #$f,(D_00952).w                           ; $061bc
-		clr.w   (D_00954).w                               ; $061c2
+		move.w  #$f,(CodeMsgTimer).w                      ; $061bc
+		clr.w   (CodeMsgNumber).w                         ; $061c2
 		move.b  #$a,(D_007d1).w                           ; $061c6
 		jsr     (L_0656c).l                               ; $061cc
 L_061d2:
@@ -529,7 +529,7 @@ L_062d0:
 		bne.w   L_06308                                   ; $062d8
 		clr.b   (RoundNumber).w                           ; $062dc
 		clr.b   (BoutsToBonus).w                          ; $062e0
-		lea.l   (D_007d6).w,a0                            ; $062e4
+		lea.l   (PlayerScores).w,a0                       ; $062e4
 		moveq   #8,d2                                     ; $062e8
 L_062ea:
 		clr.b   (a0,d2.w)                                 ; $062ea
@@ -584,7 +584,7 @@ L_06356:
 L_06394:
 		jsr     (L_063b8).l                               ; $06394
 		jsr     (L_096e0).l                               ; $0639a
-		clr.b   (D_00986).w                               ; $063a0
+		clr.b   (LastKey).w                               ; $063a0
 		move.b  #$ff,(D_0084e).w                          ; $063a4
 L_063aa:
 		nop                                               ; $063aa
@@ -653,7 +653,7 @@ L_06444:
 ; --- L_0648c: called from GS1_Fight
 L_0648c:
 		jsr     (L_0ae4a).l                               ; $0648c
-; --- L_06492: called from GS3_BoutOver, L_01ea2, L_064c8, L_06548, L_0656c
+; --- L_06492: called from CodeMessageFrame, GS3_BoutOver, L_064c8, L_06548, L_0656c
 L_06492:
 		move.b  #$2,(CurrentFighter).w                    ; $06492
 		jsr     (DrawCurrentFighter).l                    ; $06498
@@ -697,17 +697,17 @@ L_06548:
 		jsr     (L_0ae4a).l                               ; $06548
 		jsr     (L_06492).w                               ; $0654e
 		jsr     (L_0b00a).l                               ; $06552
-		tst.w   (D_00952).w                               ; $06558
+		tst.w   (CodeMsgTimer).w                          ; $06558
 		beq.w   L_06564                                   ; $0655c
-		jsr     (L_01f1c).w                               ; $06560
+		jsr     (ShowCodeMessage).w                       ; $06560
 L_06564:
 		jsr     (WaitFrame).l                             ; $06564
 		rts                                               ; $0656a
 ; --- L_0656c: called from GS3_BoutOver, GS4_HallOfFame, L_0615a
 L_0656c:
-		tst.w   (D_00952).w                               ; $0656c
+		tst.w   (CodeMsgTimer).w                          ; $0656c
 		beq.w   L_0657c                                   ; $06570
-		jsr     (L_01ea2).w                               ; $06574
+		jsr     (CodeMessageFrame).w                      ; $06574
 		bra.w   L_06598                                   ; $06578
 L_0657c:
 		jsr     (L_0ae4a).l                               ; $0657c
@@ -727,7 +727,7 @@ GameSpeedTable:
 ; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
 ; F6-F10 speed keys change.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, GS1_Fight, GS3_BoutOver, GS6_NewBout (+5 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame, GS1_Fight, GS3_BoutOver (+5 more)
 WaitFrame:
 		clr.w   d2                                        ; $065a6
 		move.b  (GameSpeed).w,d2                          ; $065a8
@@ -761,17 +761,33 @@ L_065c4:
 		move.l  $28(a0,d0.w),(D_096d4).l                  ; $0661e
 		move.l  $30(a0,d0.w),(D_096d8).l                  ; $06626
 		jsr     (L_06ad8).l                               ; $0662e
-		jsr     (L_0a938).l                               ; $06634
+		jsr     (SetBeltColours).l                        ; $06634
 		rts                                               ; $0663a
 D_0663c:
 		dc.b	$00,$07,$80,$00,$00,$07,$00,$00,$00,$01,$c1,$dc,$00,$01,$c5,$dc	; $0663c
 		dc.b	$00,$07,$00,$00,$00,$07,$80,$00,$00,$06,$6e,$20,$00,$06,$8e,$20	; $0664c
 		dc.b	$00,$06,$ae,$20,$00,$06,$ce,$20,$00,$06,$8e,$20,$00,$06,$6e,$20	; $0665c
 		dc.b	$00,$06,$ce,$20,$00,$06,$ae,$20	; $0666c
-D_06674:
+SpeedKeys:
 		dc.b	$40,$41,$42,$43,$44,$00	; $06674
-; --- L_0667a: called from VBlank
-L_0667a:
+
+;-----------------------------------------------------------------------------
+; KeyCommands - from VBlank: act on the keyboard (see docs/KEYS.md)
+; LastKey holds the last four keys as PC/ST scan codes (KeyMap
+; converts Amiga codes); a key press shifts them along, its release
+; sets bit 7 of the newest. PackLastKeys makes LastKeys4 = the four
+; as a long, first typed in the top byte, so a typed word is
+; matched while its last letter is still held.
+; Words: FREZ pause, FAST music x4 (while T held), FILT filter, PAC/FISH/BIRD/PERI
+; background gags, TITL restart, GERM/UK language, and 20 CodeWords
+; that show a message (two rude words: "TUT TUT", a second time
+; restarts the game). Keys: F1/F2 start, F3 music, F4 sfx, F6-F10
+; speed, S shadow colour, * or 8 sky colour, +/- music volume,
+; J judge's robe, B shield (balls round), P walk-on sounds, HELP
+; belt status.
+;-----------------------------------------------------------------------------
+; Called from VBlank
+KeyCommands:
 		cmpi.b  #$5,(GameState).w                         ; $0667a
 		beq.w   L_0668e                                   ; $06680
 		cmpi.b  #$7,(GameState).w                         ; $06684
@@ -780,8 +796,8 @@ L_0668e:
 		btst.b  #$0,(FrameCounter).w                      ; $0668e
 		beq.w   L_06a4a                                   ; $06694
 L_06698:
-		lea.l   (D_00986).w,a1                            ; $06698
-		jsr     (L_06a4c).l                               ; $0669c
+		lea.l   (LastKey).w,a1                            ; $06698
+		jsr     (PackLastKeys).l                          ; $0669c
 		tst.w   (PauseFlag).w                             ; $066a2
 		beq.w   L_066b8                                   ; $066a6
 		tst.b   (a1)                                      ; $066aa
@@ -789,15 +805,15 @@ L_06698:
 		clr.w   (PauseFlag).w                             ; $066b0
 		bra.w   L_06a26                                   ; $066b4
 L_066b8:
-		cmpi.l  #$a19392ac,(D_00976).w                    ; $066b8
+		cmpi.l  #$a19392ac,(LastKeys4).w                  ; $066b8
 		bne.w   L_066ce                                   ; $066c0
 		move.w  #$1,(PauseFlag).w                         ; $066c4
 		bra.w   L_06a26                                   ; $066ca
 L_066ce:
 		clr.w   d0                                        ; $066ce
-		cmpi.b  #$3,(D_0060e).w                           ; $066d0
+		cmpi.b  #$3,(KeyDelay).w                          ; $066d0
 		bge.w   L_066f2                                   ; $066d6
-		addq.b  #$1,(D_0060e).w                           ; $066da
+		addq.b  #$1,(KeyDelay).w                          ; $066da
 		jmp     (L_06a4a).l                               ; $066de
 		dc.b	$0c,$38,$00,$19,$06,$08,$6d,$00,$03,$5e,$60,$00,$03,$3e	; $066e4
 L_066f2:
@@ -808,7 +824,7 @@ L_066f2:
 		cmpi.b  #$8,(GameState).w                         ; $06706
 		beq.w   L_0673a                                   ; $0670c
 		move.w  #$4,d2                                    ; $06710
-		lea.l   (D_06674).w,a0                            ; $06714
+		lea.l   (SpeedKeys).w,a0                          ; $06714
 		move.b  (a1),d0                                   ; $06718
 L_0671a:
 		cmp.b   (a0,d2.w),d0                              ; $0671a
@@ -823,63 +839,63 @@ L_0673a:
 		cmpi.b  #$66,(a1)                                 ; $0673a
 		bne.w   L_06750                                   ; $0673e
 L_06742:
-		addq.b  #$2,(D_00613).w                           ; $06742
-		andi.b  #$6,(D_00613).w                           ; $06746
+		addq.b  #$2,(SkyColour).w                         ; $06742
+		andi.b  #$6,(SkyColour).w                         ; $06746
 		bra.w   L_06a26                                   ; $0674c
 L_06750:
 		cmpi.b  #$9,(a1)                                  ; $06750
 		beq.b   L_06742                                   ; $06754
-		cmpi.l  #$a19e9f14,(D_00976).w                    ; $06756
+		cmpi.l  #$a19e9f14,(LastKeys4).w                  ; $06756
 		bne.w   L_0676e                                   ; $0675e
 		jsr     (MusicTick).w                             ; $06762
 		jsr     (MusicTick).w                             ; $06766
 		jsr     (MusicTick).w                             ; $0676a
 L_0676e:
-		cmpi.l  #$a197a614,(D_00976).w                    ; $0676e
+		cmpi.l  #$a197a614,(LastKeys4).w                  ; $0676e
 		bne.w   L_067a4                                   ; $06776
-		tst.w   (D_00630).w                               ; $0677a
+		tst.w   (FilterOff).w                             ; $0677a
 		beq.w   L_06792                                   ; $0677e
-		clr.w   (D_00630).w                               ; $06782
+		clr.w   (FilterOff).w                             ; $06782
 		bset.b  #$1,$bfe001.l                             ; $06786
 		bra.w   L_06a26                                   ; $0678e
 L_06792:
-		move.w  #$1,(D_00630).w                           ; $06792
+		move.w  #$1,(FilterOff).w                         ; $06792
 		bclr.b  #$1,$bfe001.l                             ; $06798
 		bra.w   L_06a26                                   ; $067a0
 L_067a4:
-		move.l  (D_00976).w,d0                            ; $067a4
+		move.l  (LastKeys4).w,d0                          ; $067a4
 		andi.l  #$ffffff,d0                               ; $067a8
 		cmpi.l  #$999e2e,d0                               ; $067ae
 		bne.w   L_067c4                                   ; $067b4
-		move.w  #$ffff,(D_18912).l                        ; $067b8
+		move.w  #$ffff,(GagPac).l                         ; $067b8
 		bra.w   L_06a26                                   ; $067c0
 L_067c4:
-		cmpi.l  #$a1979f23,(D_00976).w                    ; $067c4
+		cmpi.l  #$a1979f23,(LastKeys4).w                  ; $067c4
 		bne.w   L_067dc                                   ; $067cc
-		move.w  #$ffff,(D_18914).l                        ; $067d0
+		move.w  #$ffff,(GagFish).l                        ; $067d0
 		bra.w   L_06a26                                   ; $067d8
 L_067dc:
-		cmpi.l  #$b0979320,(D_00976).w                    ; $067dc
+		cmpi.l  #$b0979320,(LastKeys4).w                  ; $067dc
 		bne.w   L_067f4                                   ; $067e4
-		move.w  #$ffff,(D_18916).l                        ; $067e8
+		move.w  #$ffff,(GagBird).l                        ; $067e8
 		bra.w   L_06a26                                   ; $067f0
 L_067f4:
-		cmpi.l  #$99929397,(D_00976).w                    ; $067f4
+		cmpi.l  #$99929397,(LastKeys4).w                  ; $067f4
 		bne.w   L_0680c                                   ; $067fc
-		move.w  #$ffff,(D_18918).l                        ; $06800
+		move.w  #$ffff,(GagPeri).l                        ; $06800
 		bra.w   L_06a26                                   ; $06808
 L_0680c:
-		cmpi.l  #$94979426,(D_00976).w                    ; $0680c
+		cmpi.l  #$94979426,(LastKeys4).w                  ; $0680c
 		beq.w   Init                                      ; $06814
 		cmpi.b  #$1f,(a1)                                 ; $06818
 		bne.w   L_06838                                   ; $0681c
 		move.l  #$4440333,d0                              ; $06820
-		move.w  (D_0061c).w,d1                            ; $06826
+		move.w  (ShadowColour).w,d1                       ; $06826
 		cmp.w   d0,d1                                     ; $0682a
 		bne.b   L_06830                                   ; $0682c
 		swap    d0                                        ; $0682e
 L_06830:
-		move.w  d0,(D_0061c).w                            ; $06830
+		move.w  d0,(ShadowColour).w                       ; $06830
 		bra.w   L_06a26                                   ; $06834
 L_06838:
 		cmpi.b  #$d,(a1)                                  ; $06838
@@ -902,7 +918,7 @@ L_0686a:
 		subq.w  #$1,(MusicVolume).w                       ; $06872
 		bra.w   L_06a26                                   ; $06876
 L_0687a:
-		move.l  (D_00976).w,d0                            ; $0687a
+		move.l  (LastKeys4).w,d0                          ; $0687a
 		cmpi.l  #$a2929332,d0                             ; $0687e
 		bne.w   L_06892                                   ; $06884
 		move.w  #$1,(Language).w                          ; $06888
@@ -918,29 +934,29 @@ L_068aa:
 		bne.b   L_068ca                                   ; $068ae
 		cmpi.b  #$5,(GameState).w                         ; $068b0
 		bne.w   L_068ca                                   ; $068b6
-		eori.w  #$1,(D_00948).w                           ; $068ba
-		andi.w  #$1,(D_00948).w                           ; $068c0
+		eori.w  #$1,(AltShield).w                         ; $068ba
+		andi.w  #$1,(AltShield).w                         ; $068c0
 		bra.w   L_06a26                                   ; $068c6
 L_068ca:
 		cmpi.b  #$19,(a1)                                 ; $068ca
 		bne.w   L_068ec                                   ; $068ce
 		cmpi.b  #$6,(GameState).w                         ; $068d2
 		bne.w   L_068ec                                   ; $068d8
-		eori.w  #$1,(D_0094a).w                           ; $068dc
-		andi.w  #$1,(D_0094a).w                           ; $068e2
+		eori.w  #$1,(WalkOnSfx).w                         ; $068dc
+		andi.w  #$1,(WalkOnSfx).w                         ; $068e2
 		bra.w   L_06a26                                   ; $068e8
 L_068ec:
 		cmpi.b  #$24,(a1)                                 ; $068ec
 		bne.w   L_0690c                                   ; $068f0
 		move.b  #$c,d0                                    ; $068f4
-		tst.b   (D_00617).w                               ; $068f8
+		tst.b   (JudgeRobe).w                             ; $068f8
 		beq.w   L_06904                                   ; $068fc
 		move.b  #$0,d0                                    ; $06900
 L_06904:
-		move.b  d0,(D_00617).w                            ; $06904
+		move.b  d0,(JudgeRobe).w                          ; $06904
 		bra.w   L_06a26                                   ; $06908
 L_0690c:
-		tst.w   (D_00952).w                               ; $0690c
+		tst.w   (CodeMsgTimer).w                          ; $0690c
 		bne.w   L_06994                                   ; $06910
 		cmpi.b  #$1,(GameState).w                         ; $06914
 		beq.w   L_06928                                   ; $0691a
@@ -953,8 +969,8 @@ L_06928:
 		cmpi.b  #$62,(a1)                                 ; $06932
 		beq.w   L_06960                                   ; $06936
 		move.w  #$4,d0                                    ; $0693a
-		lea.l   (D_06a68).l,a2                            ; $0693e
-		move.l  (D_00976).w,d1                            ; $06944
+		lea.l   (CodeWords).l,a2                          ; $0693e
+		move.l  (LastKeys4).w,d1                          ; $06944
 		move.w  #$1,d3                                    ; $06948
 L_0694c:
 		cmp.l   (a2)+,d1                                  ; $0694c
@@ -965,14 +981,14 @@ L_0694c:
 		ble.b   L_0694c                                   ; $0695a
 		bra.w   L_06994                                   ; $0695c
 L_06960:
-		move.w  d0,(D_00954).w                            ; $06960
-		lea.l   (D_06abc).l,a0                            ; $06964
+		move.w  d0,(CodeMsgNumber).w                      ; $06960
+		lea.l   (CodeRude).l,a0                           ; $06964
 		clr.w   d2                                        ; $0696a
 		move.b  (a0,d0.w),d2                              ; $0696c
-		add.w   d2,(D_00628).w                            ; $06970
-		cmpi.w  #$1,(D_00628).w                           ; $06974
+		add.w   d2,(RudeCount).w                          ; $06970
+		cmpi.w  #$1,(RudeCount).w                         ; $06974
 		bgt.w   Init                                      ; $0697a
-		move.w  #$fa,(D_00952).w                          ; $0697e
+		move.w  #$fa,(CodeMsgTimer).w                     ; $0697e
 		move.b  #$2,(GameSpeed).w                         ; $06984
 		jsr     (L_06c22).l                               ; $0698a
 		bra.w   L_06a26                                   ; $06990
@@ -1014,13 +1030,13 @@ L_06a06:
 		move.b  d1,(HumanControlled).w                    ; $06a06
 		move.b  d2,(D_0060a).w                            ; $06a0a
 		move.b  #$1,(D_00939).w                           ; $06a0e
-		clr.b   (D_0060e).w                               ; $06a14
-		clr.b   (D_00986).w                               ; $06a18
+		clr.b   (KeyDelay).w                              ; $06a14
+		clr.b   (LastKey).w                               ; $06a18
 		clr.b   (D_00987).w                               ; $06a1c
 		jmp     (L_06a4a).l                               ; $06a20
 L_06a26:
-		clr.b   (D_0060e).w                               ; $06a26
-		clr.b   (D_00986).w                               ; $06a2a
+		clr.b   (KeyDelay).w                              ; $06a26
+		clr.b   (LastKey).w                               ; $06a2a
 L_06a2e:
 		move.b  (HumanControlled).w,d0                    ; $06a2e
 		or.b    (D_0060a).w,d0                            ; $06a32
@@ -1031,8 +1047,8 @@ L_06a2e:
 		bne.b   L_069ea                                   ; $06a48
 L_06a4a:
 		rts                                               ; $06a4a
-; --- L_06a4c: called from L_0667a
-L_06a4c:
+; --- PackLastKeys: called from KeyCommands
+PackLastKeys:
 		clr.l   d0                                        ; $06a4c
 		move.b  $3(a1),d0                                 ; $06a4e
 		lsl.l   #$8,d0                                    ; $06a52
@@ -1041,15 +1057,21 @@ L_06a4c:
 		move.b  $1(a1),d0                                 ; $06a5a
 		lsl.l   #$8,d0                                    ; $06a5e
 		move.b  (a1),d0                                   ; $06a60
-		move.l  d0,(D_00976).w                            ; $06a62
+		move.l  d0,(LastKeys4).w                          ; $06a62
 		rts                                               ; $06a66
-D_06a68:
+
+;-----------------------------------------------------------------------------
+; CodeWords - 20 typed words (scan codes, release bit on the first
+; three); word n shows CodeMessages[n + 4]. CodeRude[n + 4] = 1 for
+; the two that count towards RudeCount.
+;-----------------------------------------------------------------------------
+CodeWords:
 		dc.b	$9e,$93,$ae,$23,$a1,$96,$ae,$25,$ae,$96,$b1,$14,$92,$a0,$a3,$25	; $06a68
 		dc.b	$a1,$98,$98,$25,$9e,$b1,$a2,$26,$9f,$a3,$9e,$23,$9e,$b1,$b0,$25	; $06a78
 		dc.b	$9f,$94,$92,$11,$94,$98,$94,$18,$a2,$99,$ac,$19,$a2,$a6,$ac,$19	; $06a88
 		dc.b	$9f,$97,$b2,$13,$9f,$96,$b1,$26,$a4,$9e,$ae,$10,$9f,$a6,$9e,$31	; $06a98
 		dc.b	$a0,$9e,$94,$12,$91,$9e,$b1,$25,$a0,$97,$ae,$25,$a4,$96,$b2,$19	; $06aa8
 		dc.b	$ff,$ff,$ff,$ff	; $06ab8
-D_06abc:
+CodeRude:
 		dc.b	$00,$00,$00,$00,$00,$01,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $06abc
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $06acc

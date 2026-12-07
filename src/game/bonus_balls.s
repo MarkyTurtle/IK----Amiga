@@ -199,7 +199,7 @@ DrawShield:
 		cmpi.b  #$2,(ShieldSprite).w                      ; $0b9c2
 		beq.w   L_0b9e0                                   ; $0b9c8
 		movea.l #D_225b8,a0                               ; $0b9cc
-		tst.w   (D_00948).w                               ; $0b9d2
+		tst.w   (AltShield).w                             ; $0b9d2
 		beq.w   L_0b9e0                                   ; $0b9d6
 		movea.l #D_2399c,a0                               ; $0b9da
 L_0b9e0:

@@ -26,7 +26,7 @@ ReadKeyboard:
 		andi.w  #$7f,d1                                   ; $01a7c
 		move.b  (a1,d1.w),d0                              ; $01a80
 		or.w    d2,d0                                     ; $01a84
-		lea.l   (D_00986).w,a0                            ; $01a86
+		lea.l   (LastKey).w,a0                            ; $01a86
 		btst.l  #$7,d0                                    ; $01a8a
 		bne.w   L_01aa0                                   ; $01a8e
 		move.w  #$3,d1                                    ; $01a92

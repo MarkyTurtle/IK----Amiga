@@ -11,7 +11,7 @@ L_0adae:
 		clr.l   (D_1c5dc).l                               ; $0adc0
 		clr.w   (D_1c5e0).l                               ; $0adc6
 		rts                                               ; $0adcc
-; --- L_0adce: called from GS4_HallOfFame, GS5_BonusBalls, GS6_NewBout, GS7_BonusBombs, L_0a32c, L_0a440 (+1 more)
+; --- L_0adce: called from GS4_HallOfFame, GS5_BonusBalls, GS6_NewBout, GS7_BonusBombs, HofDemo, HofStart (+1 more)
 L_0adce:
 		move.l  (ScreenBack).w,-(a7)                      ; $0adce
 		move.l  #$78000,(ScreenBack).w                    ; $0add2
@@ -20,7 +20,7 @@ L_0adce:
 		jsr     (L_0adf4).l                               ; $0ade8
 		move.l  (a7)+,(ScreenBack).w                      ; $0adee
 		rts                                               ; $0adf2
-; --- L_0adf4: called from L_01ea2, L_0a468, L_0adce
+; --- L_0adf4: called from CodeMessageFrame, HofFrame, L_0adce
 L_0adf4:
 		movea.l (ScreenBack).w,a0                         ; $0adf4
 		movea.l #ArenaPicture,a1                          ; $0adf8
@@ -99,7 +99,7 @@ L_0aee8:
 L_0aef8:
 		jsr     (L_0af00).l                               ; $0aef8
 		rts                                               ; $0aefe
-; --- L_0af00: called from GS8_Attract, L_01ea2, L_0a468, L_0ae58
+; --- L_0af00: called from CodeMessageFrame, GS8_Attract, HofFrame, L_0ae58
 L_0af00:
 		movea.l (D_0063c).w,a3                            ; $0af00
 		lea.l   $168(a3),a3                               ; $0af04
@@ -205,7 +205,7 @@ L_0afb2:
 		dbra    d6,L_0afb2                                ; $0b004
 L_0b008:
 		rts                                               ; $0b008
-; --- L_0b00a: called from BallsFrame, BombsFrame, GS1_Fight, GS3_BoutOver, L_01ea2, L_064c8 (+3 more)
+; --- L_0b00a: called from BallsFrame, BombsFrame, CodeMessageFrame, GS1_Fight, GS3_BoutOver, HofFrame (+3 more)
 L_0b00a:
 		movea.l (ScreenBack).w,a0                         ; $0b00a
 		lea.l   $78b2(a0),a0                              ; $0b00e

@@ -78,13 +78,13 @@ D_00ebc:
 UpdateCopperList:
 		lea.l   (D_00ebc).w,a0                            ; $00ec4
 		clr.w   d0                                        ; $00ec8
-		move.b  (D_00613).w,d0                            ; $00eca
+		move.b  (SkyColour).w,d0                          ; $00eca
 		move.w  (a0,d0.w),(D_00daa).w                     ; $00ece
 		move.w  (D_0061e).w,(D_00e4e).w                   ; $00ed4
 		move.w  (D_00620).w,(D_00e52).w                   ; $00eda
 		move.w  (D_00622).w,(D_00e42).w                   ; $00ee0
 		move.w  (D_00624).w,(D_00e22).w                   ; $00ee6
-		move.w  (D_0061c).w,(D_00e62).w                   ; $00eec
+		move.w  (ShadowColour).w,(D_00e62).w              ; $00eec
 		rts                                               ; $00ef2
 
 ;-----------------------------------------------------------------------------
@@ -143,7 +143,7 @@ VBlank:
 		move.b  #$1,(D_00616).w                           ; $00fa4
 		addq.b  #$1,(FrameCounter).w                      ; $00faa
 		bne.w   L_00fb6                                   ; $00fae
-		addq.b  #$1,(D_00862).w                           ; $00fb2
+		addq.b  #$1,(SlowTimer).w                         ; $00fb2
 L_00fb6:
 		tst.b   (D_007d1).w                               ; $00fb6
 		beq.w   L_00fc2                                   ; $00fba
@@ -166,13 +166,13 @@ L_0100e:
 		nop                                               ; $0100e
 		tst.w   (PauseFlag).w                             ; $01010
 		beq.w   L_01030                                   ; $01014
-		jsr     (L_0667a).l                               ; $01018
+		jsr     (KeyCommands).l                           ; $01018
 		tst.w   (PauseFlag).w                             ; $0101e
 		bne.w   L_0104c                                   ; $01022
 		move.l  (PausedPC).w,$3e(a7)                      ; $01026  resume the paused foreground
 		bra.w   L_0104c                                   ; $0102c
 L_01030:
-		jsr     (L_0667a).l                               ; $01030
+		jsr     (KeyCommands).l                           ; $01030
 		tst.w   (PauseFlag).w                             ; $01036
 		beq.w   L_0104c                                   ; $0103a
 		move.l  $3e(a7),(PausedPC).w                      ; $0103e
@@ -218,7 +218,7 @@ L_010c8:
 L_010f2:
 		addq.b  #$1,(FramesElapsed).w                     ; $010f2
 		addq.b  #$1,(D_007e0).w                           ; $010f6
-		addq.b  #$1,(D_0085c).w                           ; $010fa
+		addq.b  #$1,(EntryRepeat).w                       ; $010fa
 		lea.l   (PopupTimer).w,a0                         ; $010fe
 		move.w  #$2,d1                                    ; $01102
 L_01106:
@@ -255,14 +255,14 @@ L_0114a:
 		jsr     (PlaySfx).l                               ; $01160
 L_01166:
 		jsr     (L_18952).l                               ; $01166
-		jsr     (L_0a4d0).l                               ; $0116c
+		jsr     (DrawEntryBorder).l                       ; $0116c
 		cmpi.b  #$26,(RoundClock).w                       ; $01172
 		bne.w   L_01194                                   ; $01178
 		lea.l   $fffffe4a.w,a0                            ; $0117c  NB: short address = $fffffe4a (sign-extended), not $fe4a
 		tst.w   $7d0(a0)                                  ; $01180
 		beq.w   L_01194                                   ; $01184
-		move.w  #$c8,(D_00952).w                          ; $01188
-		move.w  #$18,(D_00954).w                          ; $0118e
+		move.w  #$c8,(CodeMsgTimer).w                     ; $01188
+		move.w  #$18,(CodeMsgNumber).w                    ; $0118e
 L_01194:
 		nop                                               ; $01194
 		move.b  (FrameCounter).w,d1                       ; $01196
@@ -280,9 +280,9 @@ L_011a8:
 		move.b  (CurrentMove).w,d0                        ; $011c4
 		cmpi.b  #$1c,d0                                   ; $011c8
 		beq.w   L_011fc                                   ; $011cc
-		tst.w   (D_00952).w                               ; $011d0
+		tst.w   (CodeMsgTimer).w                          ; $011d0
 		beq.w   L_011dc                                   ; $011d4
-		subq.w  #$1,(D_00952).w                           ; $011d8
+		subq.w  #$1,(CodeMsgTimer).w                      ; $011d8
 L_011dc:
 		subq.b  #$1,(ClockFrames).w                       ; $011dc  one second gone?
 		bne.w   L_011fc                                   ; $011e0

@@ -17,7 +17,7 @@ DrawFighterTable:
 ; DrawCurrentFighter - call the draw routine for CurrentFighter
 ; through DrawFighterTable (white, red, blue), then shadows/effects
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, GS8_Attract, L_06492, L_064c8 (+1 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, GS8_Attract, HofFrame, L_06492 (+1 more)
 DrawCurrentFighter:
 		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (CurrentFighter).w,d0                     ; $0937c
@@ -424,7 +424,7 @@ NextMove:
 		move.b  (RoundNumber).w,d1                        ; $097d2
 		cmpi.w  #$5,d1                                    ; $097d6
 		bge.w   L_0983a                                   ; $097da
-		lea.l   (D_00986).w,a0                            ; $097de
+		lea.l   (LastKey).w,a0                            ; $097de
 		cmpi.b  #$14,(a0)                                 ; $097e2
 		bne.w   L_097ec                                   ; $097e6
 		bra.b   L_0980a                                   ; $097ea
@@ -826,23 +826,23 @@ L_09d18:
 		move.b  d0,(AiPick).w                             ; $09d44
 L_09d48:
 		move.w  #$11,d0                                   ; $09d48
-		move.b  d0,(D_00654).w                            ; $09d4c
+		move.b  d0,(HofRowNumber).w                       ; $09d4c
 		clr.w   d0                                        ; $09d50
 		clr.w   d3                                        ; $09d52
-		move.b  (D_00654).w,d0                            ; $09d54
+		move.b  (HofRowNumber).w,d0                       ; $09d54
 		move.b  (AiRowOffset).w,d3                        ; $09d58
 		cmp.w   d3,d0                                     ; $09d5c
 		blt.w   L_09da8                                   ; $09d5e
 		lea.l   (FighterFacing).w,a0                      ; $09d62
 		move.b  (a0,d2.w),d0                              ; $09d66
 		bne.w   L_09d80                                   ; $09d6a
-		move.b  (D_00654).w,d0                            ; $09d6e
+		move.b  (HofRowNumber).w,d0                       ; $09d6e
 		lea.l   (FighterX).w,a0                           ; $09d72
 		move.b  d0,(a0,d2.w)                              ; $09d76
 		jmp     (L_09dec).l                               ; $09d7a
 L_09d80:
 		clr.w   d0                                        ; $09d80
-		move.b  (D_00654).w,d0                            ; $09d82
+		move.b  (HofRowNumber).w,d0                       ; $09d82
 		lea.l   (D_098a2).l,a0                            ; $09d86
 		add.b   (a0,d1.w),d0                              ; $09d8c
 		subi.w  #$28,d0                                   ; $09d90

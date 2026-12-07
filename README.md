@@ -24,6 +24,8 @@ not analysed.
 | `docs/DISASSEMBLY.md` | **start here**: guide to the disassembly - how the source is made and checked, conventions, memory map, interrupts, what is named, what is next |
 | `docs/MUSIC.md` | the music player and song: stream format, commands, channel block, instruments, envelopes, the `dl.` module, editing |
 | `docs/FORMATS.md` | display, picture, fighter, font, sound-effect and music formats |
+| `docs/HALLOFFAME.md` | game over, the hall of fame table, name entry, belts and belt colours |
+| `docs/KEYS.md` | keyboard commands and the typed code words |
 | `docs/BONUS.md` | the two bonus rounds: shared object physics, balls and shield, bombs, fuses, kicks and fragments |
 | `docs/FIGHT.md` | the fight: moves and animation tables, joystick mapping, computer opponents, hits and points (generated with the real table values) |
 | `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font; every move as a frame strip; strike and target points (PNG) |
@@ -48,9 +50,9 @@ python3 tools/gen_main.py   data/main_0600.bin build/trace.json tools/main_ann.p
 ```
 
 The display, interrupts, input, picture conversion, fighter drawing, sound effects, music
-player, moves, joystick handling, computer opponents, hit scoring and the bonus rounds
-are named and commented. The hall of fame and title-sequence steps still mostly carry
-`L_xxxxx` / `D_xxxxx` labels.
+player, moves, joystick handling, computer opponents, hit scoring, the bonus rounds,
+the hall of fame and the keyboard commands are named and commented. The title sequence
+and the second code block still mostly carry `L_xxxxx` / `D_xxxxx` labels.
 
 ## Extracting the assets
 

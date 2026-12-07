@@ -76,7 +76,7 @@ L_0132e:
 ;-----------------------------------------------------------------------------
 ; MusicTick - called every VBlank; MusicSlowFlag skips 1 frame in 6
 ;-----------------------------------------------------------------------------
-; Called from L_0667a, VBlank
+; Called from KeyCommands, VBlank
 MusicTick:
 		tst.b   (MusicSlowFlag).w                         ; $0133c
 		beq.w   L_01358                                   ; $01340
@@ -91,7 +91,7 @@ L_01358:
 		jsr     (MusicPlayer).l                           ; $01360
 L_01366:
 		rts                                               ; $01366
-; --- StopAllAudio: called from L_0667a
+; --- StopAllAudio: called from KeyCommands
 StopAllAudio:
 		move.w  #$0,$dff0a8.l                             ; $01368
 		move.w  #$0,$dff0b8.l                             ; $01370
@@ -105,7 +105,7 @@ StopAllAudio:
 		move.w  #$f,$dff096.l                             ; $013b0
 		clr.b   (MusicEnabled).w                          ; $013b8
 		rts                                               ; $013bc
-; --- MusicOn: called from Init, L_0667a
+; --- MusicOn: called from Init, KeyCommands
 MusicOn:
 		move.b  #$1,(MusicEnabled).w                      ; $013be
 		move.w  #$f,(MusicVolume).w                       ; $013c4

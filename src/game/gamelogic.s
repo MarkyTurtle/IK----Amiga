@@ -101,7 +101,7 @@ L_06be8:
 D_06c0e:
 		dc.b	$00,$02,$34,$a4,$00,$02,$34,$a0,$00,$02,$31,$88,$00,$02,$31,$80	; $06c0e
 		dc.b	$00,$02,$31,$84	; $06c1e
-; --- L_06c22: called from ClearGameVariables, L_0667a
+; --- L_06c22: called from ClearGameVariables, KeyCommands
 L_06c22:
 		clr.w   d0                                        ; $06c22
 		move.b  (GameSpeed).w,d0                          ; $06c24
@@ -874,7 +874,7 @@ L_07736:
 		jmp     (L_076c0).w                               ; $07736
 L_0773a:
 		rts                                               ; $0773a
-; --- L_0773c: called from GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract, L_0a6ea
+; --- L_0773c: called from EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
 L_0773c:
 		cmpi.b  #$0,(GameState).w                         ; $0773c
 		beq.w   L_0775a                                   ; $07742
@@ -898,7 +898,7 @@ L_0775c:
 		cmp.w   d1,d3                                     ; $0776c
 		bgt.b   L_0775c                                   ; $0776e
 		rts                                               ; $07770
-; --- L_07772: called from L_0a32c
+; --- L_07772: called from HofDemo
 L_07772:
 		move.b  #$3,(D_008fb).w                           ; $07772
 		move.w  #$1,d0                                    ; $07778
@@ -963,7 +963,7 @@ L_077ce:
 		jsr     (L_06c42).w                               ; $07842
 		jsr     (L_06c22).w                               ; $07846
 		jsr     (L_06ad8).w                               ; $0784a
-		jsr     (L_0a938).l                               ; $0784e
+		jsr     (SetBeltColours).l                        ; $0784e
 		rts                                               ; $07854
 D_07856:
 		dc.b	$00,$00	; $07856
@@ -971,7 +971,7 @@ D_07858:
 		dc.b	$00,$00	; $07858
 D_0785a:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_NewBout, L_02fe2 (+11 more)
+; --- Random: called from ComputerOpponent, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_NewBout, HofDemo (+11 more)
 Random:
 		jsr     (L_0786a).l                               ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -1395,7 +1395,7 @@ AddScore:
 		move.b  d3,-$3(a0,d2.w)                           ; $07d82
 		lea.l   (D_07d3e).w,a0                            ; $07d86
 		move.b  (a0,d2.w),d1                              ; $07d8a
-		lea.l   (D_007d6).w,a1                            ; $07d8e
+		lea.l   (PlayerScores).w,a1                       ; $07d8e
 		move.w  #$0,ccr                                   ; $07d92
 		move.b  $1(a1,d1.w),d3                            ; $07d96
 		move.b  (ScoreAdd).w,d4                           ; $07d9a
@@ -1451,7 +1451,7 @@ AddScoreKeep:
 		move.b  (a7)+,(D_007d5).w                         ; $07e28
 		move.b  (a7)+,(ScoreAdd).w                        ; $07e2c
 		rts                                               ; $07e30
-; --- L_07e32: called from BallsFrame, BombsFrame, BombsSetup, GS3_BoutOver, L_01ea2, L_063b8 (+2 more)
+; --- L_07e32: called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame, GS3_BoutOver, HofStart (+2 more)
 L_07e32:
 		clr.w   d0                                        ; $07e32
 		clr.w   d1                                        ; $07e34
@@ -1732,7 +1732,7 @@ L_08194:
 		move.b  (FighterFacing).w,d1                      ; $08198
 		move.b  (FighterX).w,d2                           ; $0819c
 		movem.w d0-d2,-(a7)                               ; $081a0
-		move.b  (D_00617).w,d7                            ; $081a4
+		move.b  (JudgeRobe).w,d7                          ; $081a4
 		move.b  #$46,(FighterFrame).w                     ; $081a8
 		add.b   d7,(FighterFrame).w                       ; $081ae
 		cmpi.b  #$a,(FramesElapsed).w                     ; $081b2

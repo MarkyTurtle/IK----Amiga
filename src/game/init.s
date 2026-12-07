@@ -65,7 +65,7 @@ L_01838:
 		clr.w   d0                                        ; $01848
 		clr.b   (AiRowOffset).w                           ; $0184a
 		lea.l   (D_016f2).w,a0                            ; $0184e
-		lea.l   (D_00a27).w,a1                            ; $01852
+		lea.l   (HofInitial1).w,a1                        ; $01852
 L_01856:
 		move.b  (a0,d1.w),d0                              ; $01856
 		subi.b  #$30,d0                                   ; $0185a
@@ -76,11 +76,11 @@ L_01856:
 		move.b  $2(a0,d1.w),d0                            ; $0186e
 		subi.b  #$30,d0                                   ; $01872
 		move.b  d0,$66(a1,d2.w)                           ; $01876
-		lea.l   (D_009f4).w,a2                            ; $0187a
+		lea.l   (HofNewFlag).w,a2                         ; $0187a
 		clr.b   (a2,d2.w)                                 ; $0187e
-		lea.l   (D_0098e).w,a2                            ; $01882
+		lea.l   (HofScoreHigh).w,a2                       ; $01882
 		clr.b   (a2,d2.w)                                 ; $01886
-		lea.l   (D_009c1).w,a2                            ; $0188a
+		lea.l   (HofScoreLow).w,a2                        ; $0188a
 		move.b  (AiRowOffset).w,(a2,d2.w)                 ; $0188e
 		move.b  (AiRowOffset).w,d0                        ; $01894
 		move.w  #$1,d3                                    ; $01898
@@ -90,8 +90,8 @@ L_01856:
 		addq.b  #$1,d2                                    ; $018a4
 		cmpi.b  #$33,d2                                   ; $018a6
 		blt.b   L_01856                                   ; $018aa
-		clr.b   (D_009c1).w                               ; $018ac
-		move.b  #$1,(D_0098e).w                           ; $018b0
+		clr.b   (HofScoreLow).w                           ; $018ac
+		move.b  #$1,(HofScoreHigh).w                      ; $018b0
 		move.b  #$1,(SfxEnabled).w                        ; $018b6
 		move.b  #$1,(MusicEnabled).w                      ; $018bc
 L_018c2:
@@ -99,11 +99,11 @@ L_018c2:
 		clr.b   (D_0060a).w                               ; $018c6
 		clr.b   (D_0060b).w                               ; $018ca
 		move.b  #$2,(GameSpeed).w                         ; $018ce
-		clr.b   (D_00613).w                               ; $018d4
-		move.w  #$333,(D_0061c).w                         ; $018d8
-		clr.w   (D_00628).w                               ; $018de
+		clr.b   (SkyColour).w                             ; $018d4
+		move.w  #$333,(ShadowColour).w                    ; $018d8
+		clr.w   (RudeCount).w                             ; $018de
 		clr.w   (D_0062a).w                               ; $018e2
-		clr.b   (D_00617).w                               ; $018e6
+		clr.b   (JudgeRobe).w                             ; $018e6
 		clr.w   (Language).w                              ; $018ea
 		move.w  #$ffff,(D_0062e).w                        ; $018ee
 		clr.l   (D_1c1dc).l                               ; $018f4
@@ -154,7 +154,7 @@ L_019c4:
 		move.w  #$2700,sr                                 ; $019c4
 		jsr     (SfxReset).w                              ; $019c8
 		bset.b  #$1,$bfe001.l                             ; $019cc
-		clr.w   (D_00630).w                               ; $019d4
+		clr.w   (FilterOff).w                             ; $019d4
 		clr.b   (FrameCounter).w                          ; $019d8
 		clr.b   (FramesElapsed).w                         ; $019dc
 		clr.w   (D_0062a).w                               ; $019e0

@@ -19,9 +19,9 @@ GS1_Fight:
 		bra.b   L_01ea0                                   ; $01e5a
 L_01e5c:
 		jsr     (FighterControl).l                        ; $01e5c
-		tst.w   (D_00952).w                               ; $01e62
+		tst.w   (CodeMsgTimer).w                          ; $01e62
 		beq.w   L_01e74                                   ; $01e66
-		jsr     (L_01ea2).l                               ; $01e6a
+		jsr     (CodeMessageFrame).l                      ; $01e6a
 		bra.w   L_01e86                                   ; $01e70
 L_01e74:
 		jsr     (L_0648c).l                               ; $01e74
@@ -35,8 +35,8 @@ L_01e86:
 		move.b  #$6,(GameState).w                         ; $01e9a  bout stopped -> GS6_NewBout
 L_01ea0:
 		rts                                               ; $01ea0
-; --- L_01ea2: called from GS1_Fight, L_0656c
-L_01ea2:
+; --- CodeMessageFrame: called from GS1_Fight, L_0656c
+CodeMessageFrame:
 		jsr     (L_0af00).l                               ; $01ea2
 		jsr     (L_0adf4).l                               ; $01ea8
 		jsr     (L_06492).l                               ; $01eae
@@ -48,33 +48,38 @@ L_01ec8:
 		jsr     (L_07e32).l                               ; $01ec8
 L_01ece:
 		move.w  #$0,(D_0062e).w                           ; $01ece
-		cmpi.w  #$14,(D_00952).w                          ; $01ed4
+		cmpi.w  #$14,(CodeMsgTimer).w                     ; $01ed4
 		ble.w   L_01f0e                                   ; $01eda
-		move.w  (D_00954).w,d0                            ; $01ede
-		lea.l   (D_02484).l,a0                            ; $01ee2
+		move.w  (CodeMsgNumber).w,d0                      ; $01ede
+		lea.l   (CodeMsgColours).l,a0                     ; $01ee2
 		cmpi.b  #$f,(a0,d0.w)                             ; $01ee8
 		beq.w   L_01f08                                   ; $01eee
 		move.w  #$ffff,(D_0062e).w                        ; $01ef2
 		jsr     (L_0b00a).l                               ; $01ef8
-		jsr     (L_01f1c).l                               ; $01efe
+		jsr     (ShowCodeMessage).l                       ; $01efe
 		bra.w   L_01f14                                   ; $01f04
 L_01f08:
-		jsr     (L_01f1c).l                               ; $01f08
+		jsr     (ShowCodeMessage).l                       ; $01f08
 L_01f0e:
 		jsr     (L_0b00a).l                               ; $01f0e
 L_01f14:
 		jsr     (WaitFrame).l                             ; $01f14
 		rts                                               ; $01f1a
-; --- L_01f1c: called from GS3_BoutOver, L_01ea2, L_06548
-L_01f1c:
-		move.w  (D_00954).w,d0                            ; $01f1c
+
+;-----------------------------------------------------------------------------
+; ShowCodeMessage - print CodeMessages[CodeMsgNumber] (German:
+; CodeMessagesGerman) in CodeMsgColours[n] while CodeMsgTimer runs
+;-----------------------------------------------------------------------------
+; Called from CodeMessageFrame, GS3_BoutOver, L_06548
+ShowCodeMessage:
+		move.w  (CodeMsgNumber).w,d0                      ; $01f1c
 		andi.w  #$1f,d0                                   ; $01f20
-		lea.l   (D_02484).l,a0                            ; $01f24
-		move.b  (a0,d0.w),(D_00935).w                     ; $01f2a
+		lea.l   (CodeMsgColours).l,a0                     ; $01f24
+		move.b  (a0,d0.w),(CharColour).w                  ; $01f2a
 		lsl.w   #$2,d0                                    ; $01f30
 		cmpi.w  #$60,d0                                   ; $01f32
 		bne.w   L_01f4e                                   ; $01f36
-		move.w  (D_00952).w,d6                            ; $01f3a
+		move.w  (CodeMsgTimer).w,d6                       ; $01f3a
 		cmpi.w  #$32,d6                                   ; $01f3e
 		bgt.w   L_01f4e                                   ; $01f42
 L_01f46:
@@ -82,22 +87,22 @@ L_01f46:
 		subq.l  #$1,(L_01366).w                           ; $01f48
 		bne.b   L_01f46                                   ; $01f4c
 L_01f4e:
-		lea.l   (D_0200e).l,a0                            ; $01f4e
+		lea.l   (CodeMessages).l,a0                       ; $01f4e
 		tst.w   (Language).w                              ; $01f54
 		beq.w   L_01f62                                   ; $01f58
-		lea.l   (D_1b9a4).l,a0                            ; $01f5c
+		lea.l   (CodeMessagesGerman).l,a0                 ; $01f5c
 L_01f62:
 		move.l  (a0,d0.w),d0                              ; $01f62
 		bne.w   L_01f76                                   ; $01f66
-		clr.w   (D_00952).w                               ; $01f6a
-		clr.w   (D_00954).w                               ; $01f6e
+		clr.w   (CodeMsgTimer).w                          ; $01f6a
+		clr.w   (CodeMsgNumber).w                         ; $01f6e
 		bra.w   L_0200c                                   ; $01f72
 L_01f76:
 		movea.l d0,a0                                     ; $01f76
-		move.w  #$258,(D_00658).w                         ; $01f78
+		move.w  #$258,(CharBase).w                        ; $01f78
 		move.w  #$a0,(D_00950).w                          ; $01f7e
 L_01f84:
-		move.w  (D_00658).w,(D_00956).w                   ; $01f84
+		move.w  (CharBase).w,(D_00956).w                  ; $01f84
 		clr.w   d2                                        ; $01f8a
 L_01f8c:
 		clr.w   d0                                        ; $01f8c
@@ -106,7 +111,7 @@ L_01f8c:
 		bne.w   L_01fa6                                   ; $01f94
 		move.w  (D_00956).w,d1                            ; $01f98
 		addi.w  #$28,d1                                   ; $01f9c
-		move.w  d1,(D_00658).w                            ; $01fa0
+		move.w  d1,(CharBase).w                           ; $01fa0
 		bra.b   L_01f84                                   ; $01fa4
 L_01fa6:
 		cmpi.w  #$9b,d0                                   ; $01fa6
@@ -118,10 +123,10 @@ L_01fa6:
 L_01fba:
 		cmpi.w  #$9f,d0                                   ; $01fba
 		bne.w   L_01fd8                                   ; $01fbe
-		move.b  (D_007d6).w,d7                            ; $01fc2
+		move.b  (PlayerScores).w,d7                       ; $01fc2
 		lsl.w   #$8,d7                                    ; $01fc6
 		move.b  (D_007d7).w,d7                            ; $01fc8
-		jsr     (L_0a8e4).l                               ; $01fcc
+		jsr     (PrintBeltNameAt).l                       ; $01fcc
 		addi.w  #$8,d2                                    ; $01fd2
 		bra.b   L_01f8c                                   ; $01fd6
 L_01fd8:
@@ -130,20 +135,20 @@ L_01fd8:
 		move.b  (D_007d9).w,d7                            ; $01fe0
 		lsl.w   #$8,d7                                    ; $01fe4
 		move.b  (D_007da).w,d7                            ; $01fe6
-		jsr     (L_0a8e4).l                               ; $01fea
+		jsr     (PrintBeltNameAt).l                       ; $01fea
 		addi.w  #$8,d2                                    ; $01ff0
 		bra.b   L_01f8c                                   ; $01ff4
 L_01ff6:
 		cmpi.w  #$20,d0                                   ; $01ff6
 		beq.w   L_02008                                   ; $01ffa
 		subi.w  #$30,d0                                   ; $01ffe
-		jsr     (L_0a5e8).l                               ; $02002
+		jsr     (DrawCharAt).l                            ; $02002
 L_02008:
 		addq.w  #$1,d2                                    ; $02008
 		bra.b   L_01f8c                                   ; $0200a
 L_0200c:
 		rts                                               ; $0200c
-D_0200e:
+CodeMessages:
 		dc.b	$00,$00,$20,$b2,$00,$00,$20,$e4,$00,$00,$21,$0b,$00,$00,$21,$30	; $0200e
 		dc.b	$00,$00,$21,$54,$00,$00,$21,$72,$00,$00,$21,$72,$00,$00,$21,$bf	; $0201e
 		dc.b	$00,$00,$21,$e8,$00,$00,$22,$14,$00,$00,$22,$34,$00,$00,$22,$57	; $0202e
@@ -214,7 +219,7 @@ D_0200e:
 		dc.b	$43,$4f,$50,$59,$3c,$3c,$3c,$3c,$3c,$9b,$4d,$55,$53,$54,$20,$42	; $02462
 		dc.b	$45,$20,$54,$59,$50,$45,$44,$20,$34,$20,$54,$49,$4d,$45,$53,$20	; $02472
 		dc.b	$9b,$00	; $02482
-D_02484:
+CodeMsgColours:
 		dc.b	$04,$04,$04,$04,$09,$09,$09,$09,$09,$04,$04,$04,$04,$04,$04,$09	; $02484
 		dc.b	$09,$09,$09,$0f,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09,$09	; $02494
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $024a4
