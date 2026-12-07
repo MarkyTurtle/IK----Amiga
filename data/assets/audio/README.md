@@ -50,5 +50,7 @@ once and then loop the 32-byte loop part; type 0 instruments loop the whole samp
 | 14 | $0f954 | one sample $172a8 x5408 |
 
 ## Music
-One song, four channels, 79 patterns, 7m37s before it repeats. Render it with
+One song by Rob Hubbard, arranged for the Amiga by Dave Lowe, in Dave Lowe's own player
+format ("Dave Lowe" / `dl.` in EaglePlayer and UADE). Four channels, 79 patterns, 7m37s
+before it repeats. `dl.IK+` here is a playable module built from `src/music/ik_music.s`. Render it with
 `python3 tools/ikmusic.py data/main_0600.bin --render ik_music.wav`.

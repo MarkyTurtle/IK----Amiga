@@ -19,9 +19,10 @@ not analysed.
 | `src/loader.s` | hand-commented stage-2 loader and Rob Northen trackloader, rebuilds **byte-identical** |
 | `docs/LOADER.md` | how the loader works: relocation, `RN_DiskIO` interface, stack frame, MFM buffer, two-pass track read, drive control |
 | `src/main.s` | the whole game (generated, labelled, partly commented), rebuilds **byte-identical** |
+| `src/music/ik_music.s` | the music player and song as structured source (generated); builds the game bytes exactly, or a playable `dl.IK+` module |
 | `docs/FORMATS.md` | display, picture, fighter, font, sound-effect and music formats |
 | `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font (PNG) |
-| `data/assets/audio/` | 18 sound effects and 15 music instruments (WAV), with tables |
+| `data/assets/audio/` | 18 sound effects and 15 music instruments (WAV), with tables; `dl.IK+` module for EaglePlayer/UADE |
 | `data/disk/residue.bin` + `.map` | the 348 sectors that can't be generated (see below) |
 | `tools/` | IPF decoder, OFS extractor, ADF builder, labelled disassembler, boot-block checksum fixer |
 | `build.sh` | rebuilds the original disk from source and verifies it |

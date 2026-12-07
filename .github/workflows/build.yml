@@ -24,3 +24,8 @@ jobs:
         with:
           name: IK-original-adf
           path: build/IK.adf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IK-music-dl-module
+          path: build/dl.IK+
