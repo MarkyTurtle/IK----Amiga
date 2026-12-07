@@ -9,7 +9,7 @@ not analysed.
 
 | Path | What |
 |---|---|
-| `disk/IK.ipf` | original SPS/CAPS image: not committed; put your own copy here to re-extract |
+| `disk/IK.ipf` | original SPS/CAPS image |
 | `data/IK.adf` | decoded 880K ADF (all 1760 sectors, header + data checksums valid) |
 | `data/bootblock.bin` | sectors 0–1 |
 | `data/loader.bin` | sectors 2–6, stage-2 loader |
