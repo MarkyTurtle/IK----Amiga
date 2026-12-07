@@ -1,0 +1,26 @@
+name: Build original disk
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build vasm (68000, Motorola syntax)
+        run: |
+          git clone --depth 1 https://github.com/StarWolf3000/vasm-mirror.git /tmp/vasm
+          make -C /tmp/vasm CPU=m68k SYNTAX=mot -j"$(nproc)"
+          echo /tmp/vasm >> "$GITHUB_PATH"
+
+      - name: Build and verify against the original
+        run: ./build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IK-original-adf
+          path: build/IK.adf

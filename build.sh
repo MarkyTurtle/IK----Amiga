@@ -1,0 +1,17 @@
+#!/bin/sh
+# Rebuild the original IK+ disk image from source and verify it is
+# byte-identical to the ADF decoded from the original IPF.
+#   ./build.sh            (needs python3 and vasmm68k_mot on PATH)
+set -e
+cd "$(dirname "$0")"
+mkdir -p build
+vasmm68k_mot -quiet -Fbin -no-opt -o build/bootblock.bin src/bootblock.s
+vasmm68k_mot -quiet -Fbin -no-opt -o build/loader.bin    src/loader.s
+python3 -I tools/build_adf.py build/bootblock.bin build/loader.bin build/IK.adf
+cmp data/bootblock.bin build/bootblock.bin && echo "bootblock : identical"
+cmp data/loader.bin    build/loader.bin    && echo "loader    : identical"
+cmp data/IK.adf        build/IK.adf        && echo "IK.adf    : identical to the original disk"
+if [ -f disk/IK.ipf ]; then
+  python3 -I tools/ipf2adf.py disk/IK.ipf build/IK_from_ipf.adf >/dev/null
+  cmp build/IK_from_ipf.adf build/IK.adf && echo "IK.adf    : identical to a fresh decode of disk/IK.ipf"
+fi

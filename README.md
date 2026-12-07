@@ -1,0 +1,138 @@
+# IK+ (International Karate+) — Amiga disk analysis
+
+System 3, 1988, by Archer Maclean. This repo holds the analysis of an SPS IPF of the Amiga
+release: the decoded disk, a commented and re-assemblable boot block and loader, and the
+extracted game image and files. The Rob Northen Copylock protection is out of scope and
+not analysed.
+
+## Contents
+
+| Path | What |
+|---|---|
+| `disk/IK.ipf` | original SPS/CAPS image: not committed; put your own copy here to re-extract |
+| `data/IK.adf` | decoded 880K ADF (all 1760 sectors, header + data checksums valid) |
+| `data/bootblock.bin` | sectors 0–1 |
+| `data/loader.bin` | sectors 2–6, stage-2 loader |
+| `data/main_0600.bin` | sectors 100–807: the whole game, 362,496 bytes, load/run address `$600` |
+| `data/dos/` | files from the AmigaDOS file system (`ik.s`, `ik.bin`, `Trashcan.info`) |
+| `src/bootblock.s` | commented boot block, rebuilds **byte-identical** |
+| `src/loader.s` | commented stage-2 loader + Rob Northen trackloader, rebuilds **byte-identical** |
+| `data/disk/residue.bin` + `.map` | the 348 sectors that can't be generated (see below) |
+| `tools/` | IPF decoder, OFS extractor, ADF builder, labelled disassembler, boot-block checksum fixer |
+| `build.sh` | rebuilds the original disk from source and verifies it |
+
+## Rebuilding the original disk
+
+`./build.sh` (needs `python3` and `vasmm68k_mot` on PATH) does the following:
+
+1. Assembles `src/bootblock.s` and `src/loader.s`.
+2. Builds `build/IK.adf` with `tools/build_adf.py`.
+3. Checks the result is byte-identical to `data/IK.adf` and to a fresh decode of `disk/IK.ipf`.
+   (SHA-1 `2e822636dd3e77e3b8a9775c64a622ad77520ab8`.)
+
+The GitHub Action in `.github/workflows/build.yml` builds vasm, runs the same check on every
+push, and uploads the ADF.
+
+The image is built in the same order the disk was mastered:
+
+1. **Residue.** Sectors that no source can produce are copied in verbatim, 348 of 1760:
+   - 16 file-system metadata blocks: root, file and dir headers, extension blocks, bitmap.
+   - 70 stale OFS blocks of an earlier, all-zero `ik.bin` (808–868, 871–879).
+   - 260 old free blocks (899–1154, 1162–1165), including formatter fill patterns.
+   - 2 final file blocks (870, 1161) that hold stale DOS-buffer bytes after the payload.
+2. **OFS data blocks.** These are regenerated for every file from `data/dos/` and the block
+   lists in the headers. `ik.bin`'s content is `data/main_0600.bin`.
+3. **Raw overlay.** The assembled boot block and loader go to sectors 0–6, and the game
+   image to sectors 100–807.
+
+In total, 1412 of the 1760 sectors are generated from source or data.
+
+`tools/extract_all.sh` redoes the whole pipeline from the IPF: decode, split, extract,
+regenerate the residue, build and verify. `capstone` is needed only to regenerate `loader.s`.
+
+## The IPF
+
+- CAPS encoder, cylinders 0–81. Cylinders 0–79 on both heads are standard Amiga MFM:
+  11 sectors per track, `$4489 $4489` sync, ~102.7–102.8 kbit per track.
+- Every data track is tagged with density type 2 (auto/standard). Cylinders 80–81 are
+  unformatted (type 1, noise).
+- **No track uses a Copylock density type, and no track has non-standard sectors.** The
+  Copylock string in the boot block is the only sign of the protection on the disk itself.
+  I did not look for any protection check in the game code.
+
+## Boot sequence
+
+1. **Boot block** (`src/bootblock.s`). Has a `DOS\0` header, root block 880 and a valid
+   checksum. It uses the Kickstart-supplied trackdisk IORequest to `AllocMem($A00, CHIP|CLEAR)`,
+   then `CMD_READ` disk offset `$400`, length `$A00` (sectors 2–6), retrying until the read
+   succeeds. After that it calls `Forbid()` and `SuperState()`, then `jmp` to the buffer. It
+   never returns to the OS. The text *"Copylock Amiga (c)1988-90 Rob Northen Computing"*
+   follows the code and is never referenced.
+2. **Stage-2** (`src/loader.s`, `$000`). Points the TRAP #0 vector at itself and executes
+   TRAP #0 to enter supervisor mode. Then it sets `SR=$2700`, disables INTENA and copper DMA,
+   sets `SSP=$80000`, blacks out the palette and clears the sprites. It copies its own
+   loader code (`$64–$8FD`) down to `$7C066` and runs it from there.
+3. **LoadGame** (`$064`). Calls `RN_DiskIO` with drive 0, sector 100, count 708,
+   `d3=$8000` (read, motor off when done) and destination `$600`. It retries forever on
+   error, then does `jmp $600`.
+4. **Game.** `$600: nop / jmp $AC0`; `$AC0` jumps to init at `$17A0`. The game code is
+   absolute-addressed, so it must run at `$600`. The main loop dispatches on a state byte
+   at `$678`. The routine at `$B16` points exception vectors 2–15 at `$AD4`, a soft restart.
+   **The game never accesses the disk again**, so it is a single load with no high-score save.
+
+### RN_DiskIO (Rob Northen trackloader)
+
+A complete read/write/format routine:
+
+- **Hardware.** CIA-A/B drive select, motor, step and head; seek with recalibration to
+  track 0 and a per-drive cylinder table; CIA-B timer A for 1 ms delays.
+- **Reading.** Disk DMA with sync `$4489` and ADKCON MFM fast mode. It does a short
+  "which sector is under the head" read, then reads the whole track split at the gap, so it
+  never waits a full revolution.
+- **Decoding and writing.** Decodes with the blitter (odd/even merge in one pass) and
+  encodes in four blitter passes. Writes use precompensation from cylinder 80 inward.
+  Error codes `$18`–`$1E` are documented in the source header.
+
+## Disk map (sector = 512 bytes; track = sector / 11)
+
+| Sectors | Content |
+|---|---|
+| 0–1 | boot block |
+| 2–6 | stage-2 loader (raw, loaded by the boot block) |
+| 7–99 | `ik.bin` OFS data blocks, intact (same bytes as the game image, never read at boot) |
+| **100–807** | **game image, raw, read by RN_DiskIO to `$600`** |
+| 808–868, 871–879 | stale OFS blocks, free in the bitmap (143–868 is all marked free) |
+| 869–870 | `Trashcan.info` data |
+| 880 | root block (volume `IK+`) |
+| 881 / 887–897 (not 894) | `ik.bin` header + extension blocks |
+| 882, 883, 885 | `Trashcan` dir, `Trashcan.info` header, `ik.s` header |
+| 884, 894 | `Trashcan.info` / `ik.s` data |
+| 886, 1155–1161, 1166–1759 | more `ik.bin` data blocks (intact) |
+| 898 | bitmap block |
+| 899–1154, 1162–1165 | free in the bitmap (old data) |
+
+### How the disk was mastered (inferred)
+
+- `ik.s` is a 13-byte source file: `ds.b 362496`.
+- `ik.bin` (362,496 bytes) holds the game image. All 695 of its surviving data blocks match
+  `main_0600.bin` byte for byte.
+- That size is exactly 708 sectors, the length of the trackloader read.
+
+So the disk was most likely built in two steps. First, a DOS disk was made with a file
+reserving the game's space. Then sectors 2–6 and 100–807 were written raw. That clobbered
+48 of `ik.bin`'s blocks (2–6 and 100–142), and the bitmap marks 143–868 free. The result is
+a disk that Workbench sees as valid while the game boots without DOS.
+
+## Inside the game image (first look)
+
+- Text is stored twice, English at about `$8300` and German at about `$1B340`, in a custom
+  character mapping (`@` = space, `<` = `.`, `:` = `,`, `_` = umlaut).
+- Developer messages from Archer Maclean sit around `$16F0` and `$20BB`–`$2470`, for example
+  *"A.S. PRODUCTION VERSION 20TH DEC 1988"*. Cheat and secret-key hints are at about
+  `$8660`–`$8810`: `*` changes the ripples, `T` drops the trousers, `S` changes the shadow
+  colour, `B` and `P` work in bonus/pause, F6–F10 set game speed.
+- From the byte patterns, `$FC00`–`$19A00` looks like 8-bit sound samples and the area from about `$29000` looks like graphics. Both are unconfirmed.
+- **A development-machine symbol table** sits at about `$57E00`–`$58E00`. It holds assembler
+  symbol records such as `ENCODESECTOR_ST`, `DECODEBLOCK`, `ENCODEBLOCK`, `DISKERRORAGAIN`,
+  `KEYRELEASED`, `MYSTUFFOUT_`, `PRINTSTRING`. It is leftover RAM saved along with the
+  binary, not game data.

@@ -1,0 +1,4 @@
+build/
+__pycache__/
+# original disk image: place your own copy at disk/IK.ipf (not committed)
+disk/*.ipf
