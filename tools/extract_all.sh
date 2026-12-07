@@ -17,5 +17,6 @@ python3 -I $T/ofs.py $O/IK.adf $O/dos
 mkdir -p build
 vasmm68k_mot -quiet -Fbin -no-opt -o build/bootblock.bin src/bootblock.s
 vasmm68k_mot -quiet -Fbin -no-opt -o build/loader.bin    src/loader.s
-python3 -I $T/make_residue.py $O/IK.adf build/bootblock.bin build/loader.bin
+vasmm68k_mot -quiet -Fbin -no-opt -o build/main.bin      src/main.s
+python3 -I $T/make_residue.py $O/IK.adf build/bootblock.bin build/loader.bin build/main.bin
 ./build.sh

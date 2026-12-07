@@ -1,6 +1,6 @@
 """Derive data/disk/residue.{bin,map}: the sectors of the original ADF that
 build_adf.py cannot generate from source/data. Run once from the original.
-Usage: make_residue.py <original.adf> <bootblock.bin> <loader.bin>
+Usage: make_residue.py <original.adf> <bootblock.bin> <loader.bin> <main.bin>
 
 Residue = file-system metadata blocks (root, file/dir headers, extension
 blocks, bitmap - needed to know where generated data blocks go) plus every
@@ -21,7 +21,7 @@ def write(secs):
     open(os.path.join(D,'residue.map'),'w').write('\n'.join(map(str,secs))+'\n')
 write(sorted(meta))
 tmp = tempfile.mktemp(suffix='.adf')
-subprocess.run([sys.executable,'-I',os.path.join(T,'build_adf.py'),sys.argv[2],sys.argv[3],tmp],check=True)
+subprocess.run([sys.executable,'-I',os.path.join(T,'build_adf.py'),sys.argv[2],sys.argv[3],sys.argv[4],tmp],check=True)
 built = open(tmp,'rb').read(); os.remove(tmp)
 need = sorted(meta | {s for s in range(1760) if built[s*512:(s+1)*512] != orig[s*512:(s+1)*512]})
 write(need)

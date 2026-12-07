@@ -5,11 +5,14 @@
 set -e
 cd "$(dirname "$0")"
 mkdir -p build
+# src/main.s is generated (python3 tools/trace_main.py + tools/gen_main.py, see README)
 vasmm68k_mot -quiet -Fbin -no-opt -o build/bootblock.bin src/bootblock.s
 vasmm68k_mot -quiet -Fbin -no-opt -o build/loader.bin    src/loader.s
-python3 -I tools/build_adf.py build/bootblock.bin build/loader.bin build/IK.adf
+vasmm68k_mot -quiet -Fbin -no-opt -o build/main.bin      src/main.s
+python3 -I tools/build_adf.py build/bootblock.bin build/loader.bin build/main.bin build/IK.adf
 cmp data/bootblock.bin build/bootblock.bin && echo "bootblock : identical"
 cmp data/loader.bin    build/loader.bin    && echo "loader    : identical"
+cmp data/main_0600.bin build/main.bin      && echo "main      : identical"
 cmp data/IK.adf        build/IK.adf        && echo "IK.adf    : identical to the original disk"
 if [ -f disk/IK.ipf ]; then
   python3 -I tools/ipf2adf.py disk/IK.ipf build/IK_from_ipf.adf >/dev/null

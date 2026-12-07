@@ -6,16 +6,16 @@
   2. OFS data blocks   - (except any kept verbatim in the residue) regenerated for every file from data/dos/* using the
                          block lists in the file header/extension blocks
                          (ik.bin's content is the game image itself)
-  3. raw overlay       - boot block + stage-2 loader (assembled from src/) and
-                         the game image at sectors 100-807, written over the
+  3. raw overlay       - boot block, stage-2 loader and game image (all
+                         assembled from src/) at sectors 100-807, written over the
                          top exactly as the mastering did
 
-Usage: build_adf.py <bootblock.bin> <loader.bin> <out.adf> [--no-residue]
+Usage: build_adf.py <bootblock.bin> <loader.bin> <main.bin> <out.adf> [--no-residue]
 """
 import sys, struct, os
 ROOT = os.path.join(os.path.dirname(__file__), '..')
 P = lambda *a: os.path.join(ROOT, *a)
-bootf, loaderf, outf = sys.argv[1:4]; use_res = '--no-residue' not in sys.argv
+bootf, loaderf, mainf, outf = sys.argv[1:5]; use_res = '--no-residue' not in sys.argv
 adf = bytearray(1760*512)
 L = lambda o: struct.unpack_from('>I', adf, o)[0]
 blk = lambda n: n*512
@@ -31,7 +31,7 @@ if use_res:
     for i, s in enumerate(secs): adf[blk(s):blk(s+1)] = res[i*512:(i+1)*512]
 
 # 2. OFS data blocks for each file in the root directory
-main = open(P('data','main_0600.bin'),'rb').read()
+main = open(mainf,'rb').read()           # assembled from src/main.s
 CONTENT = {'ik.bin': main,                                    # ik.bin == game image
            'ik.s': open(P('data','dos','ik.s'),'rb').read(),
            'Trashcan.info': open(P('data','dos','Trashcan.info'),'rb').read()}
