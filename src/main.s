@@ -7,14 +7,43 @@
 ; Edit tools/main_ann.py and regenerate rather than editing this file.
 ;
 ; Rebuild: vasmm68k_mot -Fbin -no-opt -o main.bin main.s (byte-identical)
+;
+; Memory map (see docs/FORMATS.md for the data formats):
+;   $00600-$00abf  entry jump + game variables
+;   $00ac0-$0d5d1  main code (display, interrupts, input, title sequence,
+;                  game logic, fighter drawing, sound effects, music player)
+;   $0d5d2-$0f9d5  music: channel blocks, order lists, patterns, instruments,
+;                  envelopes
+;   $0f9d6-$187c7  music instrument samples
+;   $18848-$1c18d  second code block (sprite-sheet items, effects); its data
+;                  includes the German text ($1b340-$1ba90)
+;   $1ca5c-$2475b  sprite sheet picture        (ST layout, 320x200x4)
+;   $248ca-$2c5c9  title/credits picture       (ST layout)
+;   $2c5ca-$342c9  arena background picture    (ST layout)
+;   $342ca-$481f7  sound effects: tables + 18 samples
+;   $48220-$4a19f  fighter frame table + shadow frames
+;   $4a1a0-$5780f  fighter frames (sparse column format)
+;   $57820-...     mirrored fighter frames are built here at start-up
+;   ~$57e00        leftover assembler symbol table from the development
+;                  machine (not used by the game)
 ;=============================================================================
 
 		section	game,code_c
 		org	$600
 
+
+;-----------------------------------------------------------------------------
+; Entry - the loader jumps here ($600)
+;-----------------------------------------------------------------------------
+GameEntry:
 		nop                                               ; $00600
-		jmp     (L_00ac0).l                               ; $00602
-D_00608:
+		jmp     (Start).l                                 ; $00602
+
+;-----------------------------------------------------------------------------
+; Game variables ($608-$abf)
+; Named where understood; the rest are D_xxxxx labels.
+;-----------------------------------------------------------------------------
+FrameCounter:
 		dc.b	$00	; $00608
 D_00609:
 		dc.b	$00	; $00609
@@ -30,11 +59,11 @@ D_0060e:
 		dc.b	$00	; $0060e
 D_0060f:
 		dc.b	$00	; $0060f
-D_00610:
+MusicEnabled:
 		dc.b	$00	; $00610
-D_00611:
+SfxEnabled:
 		dc.b	$00	; $00611
-D_00612:
+MusicSlowFlag:
 		dc.b	$00	; $00612
 D_00613:
 		dc.b	$00,$00	; $00613
@@ -56,7 +85,7 @@ D_00622:
 		dc.b	$00,$00	; $00622
 D_00624:
 		dc.b	$00,$00	; $00624
-D_00626:
+MusicVolume:
 		dc.b	$00,$00	; $00626
 D_00628:
 		dc.b	$00,$00	; $00628
@@ -70,7 +99,7 @@ D_00630:
 		dc.b	$00,$00	; $00630
 D_00632:
 		dc.b	$00,$00	; $00632
-D_00634:
+ScreenFront:
 		dc.b	$00,$00,$00,$00	; $00634
 D_00638:
 		dc.b	$00,$00,$00,$00	; $00638
@@ -80,9 +109,9 @@ D_00640:
 		dc.b	$00,$00,$00,$00	; $00640
 D_00644:
 		dc.b	$00,$00,$00,$00	; $00644
-D_00648:
+PausedPC:
 		dc.b	$00,$00,$00,$00	; $00648
-D_0064c:
+WarmStartMagic:
 		dc.b	$00,$00,$00,$00	; $0064c
 D_00650:
 		dc.b	$00,$00	; $00650
@@ -99,7 +128,7 @@ D_00656:
 D_00658:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00658
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00668
-D_00678:
+GameState:
 		dc.b	$00	; $00678
 D_00679:
 		dc.b	$00	; $00679
@@ -584,9 +613,9 @@ D_00948:
 		dc.b	$00,$00	; $00948
 D_0094a:
 		dc.b	$00,$00	; $0094a
-D_0094c:
+PauseFlag:
 		dc.b	$00,$00	; $0094c
-D_0094e:
+SfxBusy:
 		dc.b	$00,$00	; $0094e
 D_00950:
 		dc.b	$00,$00	; $00950
@@ -672,43 +701,55 @@ D_00a8d:
 		dc.b	$00,$00	; $00abd
 D_00abf:
 		dc.b	$00	; $00abf
-L_00ac0:
-		clr.l   (D_0064c).w                               ; $00ac0
-		jmp     (L_017a0).l                               ; $00ac4
+
+;-----------------------------------------------------------------------------
+; Start
+; Clears a flag and goes to Init. SoftRestart ($ad4) is where every
+; CPU exception lands (see InstallExceptionVectors): it restarts the game.
+;-----------------------------------------------------------------------------
+Start:
+		clr.l   (WarmStartMagic).w                        ; $00ac0
+		jmp     (Init).l                                  ; $00ac4
 L_00aca:
 		jsr     (L_024ac).l                               ; $00aca
 		bra.w   L_00b0e                                   ; $00ad0
-L_00ad4:
-		cmpi.b  #$8,(D_00678).w                           ; $00ad4
+SoftRestart:
+		cmpi.b  #$8,(GameState).w                         ; $00ad4
 		bne.w   L_00aea                                   ; $00ada
 		move.w  #$1,(D_00618).w                           ; $00ade
-		jsr     (L_01cd6).l                               ; $00ae4
+		jsr     (CopyArenaToScreens).l                    ; $00ae4
 L_00aea:
-		move.b  #$0,(D_00678).w                           ; $00aea
+		move.b  #$0,(GameState).w                         ; $00aea
 		clr.b   (D_0060e).w                               ; $00af0
-		clr.b   (D_00608).w                               ; $00af4
+		clr.b   (FrameCounter).w                          ; $00af4
 		move.b  #$2,(D_0060f).w                           ; $00af8
 		jsr     (L_077aa).l                               ; $00afe
 		move.w  #$f,d1                                    ; $00b04
-		jsr     (L_0159a).l                               ; $00b08
+		jsr     (PlaySfx).l                               ; $00b08
 L_00b0e:
 		nop                                               ; $00b0e
-		jmp     (L_00b38).l                               ; $00b10
-L_00b16:
+		jmp     (MainLoop).l                              ; $00b10
+InstallExceptionVectors:
 		movem.l d7/a0-a1,-(a7)                            ; $00b16
 		move.w  #$d,d7                                    ; $00b1a
 		lea.l   $8.w,a0                                   ; $00b1e
 L_00b22:
-		move.l  #L_00ad4,(a0)+                            ; $00b22
+		move.l  #SoftRestart,(a0)+                        ; $00b22
 		dbra    d7,L_00b22                                ; $00b28
 		movem.l (a7)+,d7/a0-a1                            ; $00b2c
 		rts                                               ; $00b30
 		dc.b	$4e,$71,$4e,$75,$4e,$75	; $00b32
-L_00b38:
+
+;-----------------------------------------------------------------------------
+; MainLoop - foreground dispatcher on GameState ($678)
+; Most per-frame work happens in the VBlank interrupt; this loop runs
+; the state routines (title, demo, game, bonus round, hall of fame...).
+;-----------------------------------------------------------------------------
+MainLoop:
 		move.w  #$0,(D_096dc).l                           ; $00b38
 		move.w  #$0,(D_096de).l                           ; $00b40
 		clr.w   d0                                        ; $00b48
-		move.b  (D_00678).w,d0                            ; $00b4a
+		move.b  (GameState).w,d0                          ; $00b4a
 		cmpi.b  #$1,d0                                    ; $00b4e
 		bne.w   L_00b62                                   ; $00b52
 		jsr     (L_01e4a).l                               ; $00b56
@@ -754,8 +795,17 @@ L_00be0:
 L_00bea:
 		nop                                               ; $00bea
 L_00bec:
-		jmp     (L_00b38).w                               ; $00bec
-D_00bf0:
+		jmp     (MainLoop).w                              ; $00bec
+
+;-----------------------------------------------------------------------------
+; CopperGame - in-game copper list
+; Bitplane pointers ($78000, interleaved), BPLCON0=$4200 (4 planes lores),
+; score-panel palette at line $21, main palette at line $43, then per-line
+; colour changes: colour 2 = sunset sky gradient, colour 10/7 effects, and
+; the fighter palette lower down. INTREQ=$8010 moves raise copper
+; interrupts (CopperInterrupt) at chosen lines for sample timing.
+;-----------------------------------------------------------------------------
+CopperGame:
 		dc.b	$00,$e0,$00,$07,$00,$e2,$80,$00,$00,$e4,$00,$07,$00,$e6,$80,$28	; $00bf0
 		dc.b	$00,$e8,$00,$07,$00,$ea,$80,$50,$00,$ec,$00,$07,$00,$ee,$80,$78	; $00c00
 		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1,$21,$01,$ff,$00	; $00c10
@@ -805,7 +855,11 @@ D_00e52:
 D_00e62:
 		dc.b	$02,$22,$01,$82,$00,$00,$01,$8a,$00,$00,$01,$8e,$00,$00,$ff,$ff	; $00e62
 		dc.b	$ff,$fe	; $00e72
-D_00e74:
+
+;-----------------------------------------------------------------------------
+; CopperTitle - title screen copper list (bitplanes at $70000)
+;-----------------------------------------------------------------------------
+CopperTitle:
 		dc.b	$00,$e0,$00,$07,$00,$e2,$00,$00,$00,$e4,$00,$07,$00,$e6,$00,$28	; $00e74
 		dc.b	$00,$e8,$00,$07,$00,$ea,$00,$50,$00,$ec,$00,$07,$00,$ee,$00,$78	; $00e84
 		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1,$43,$01,$ff,$00	; $00e94
@@ -813,7 +867,7 @@ D_00e74:
 		dc.b	$00,$9c,$80,$10,$ff,$ff,$ff,$fe	; $00eb4
 D_00ebc:
 		dc.b	$0c,$68,$02,$6e,$0e,$86,$04,$ae	; $00ebc
-L_00ec4:
+UpdateCopperList:
 		lea.l   (D_00ebc).w,a0                            ; $00ec4
 		clr.w   d0                                        ; $00ec8
 		move.b  (D_00613).w,d0                            ; $00eca
@@ -824,8 +878,13 @@ L_00ec4:
 		move.w  (D_00624).w,(D_00e22).w                   ; $00ee6
 		move.w  (D_0061c).w,(D_00e62).w                   ; $00eec
 		rts                                               ; $00ef2
-L_00ef4:
-		move.l  (D_00634).w,d0                            ; $00ef4
+
+;-----------------------------------------------------------------------------
+; SetBitplanePointers - BPL1-4PT from ScreenFront, planes 40 bytes apart
+; (interleaved: 4 x 40 bytes per line, modulo 120)
+;-----------------------------------------------------------------------------
+SetBitplanePointers:
+		move.l  (ScreenFront).w,d0                        ; $00ef4
 		move.l  d0,$dff0e0.l                              ; $00ef8
 		addi.l  #$28,d0                                   ; $00efe
 		move.l  d0,$dff0e4.l                              ; $00f04
@@ -834,31 +893,45 @@ L_00ef4:
 		addi.l  #$28,d0                                   ; $00f16
 		move.l  d0,$dff0ec.l                              ; $00f1c
 		rts                                               ; $00f22
-L_00f24:
-		move.l  #$78000,(D_00634).w                       ; $00f24
-		jsr     (L_00ef4).w                               ; $00f2c
-		move.l  #D_00bf0,$dff080.l                        ; $00f30
+
+;-----------------------------------------------------------------------------
+; InitDisplay - 320x200 lores, 4 interleaved bitplanes at $78000
+; DIW $3481-$fcc1, DDF $38-$d0, modulos $78.
+;-----------------------------------------------------------------------------
+InitDisplay:
+		move.l  #$78000,(ScreenFront).w                   ; $00f24
+		jsr     (SetBitplanePointers).w                   ; $00f2c
+		move.l  #CopperGame,$dff080.l                     ; $00f30
 		tst.w   $dff088.l                                 ; $00f3a
-		move.w  #$4200,$dff100.l                          ; $00f40
+		move.w  #$4200,$dff100.l                          ; $00f40  BPLCON0: 4 planes, colour
 		move.w  #$0,$dff102.l                             ; $00f48
 		move.w  #$0,$dff104.l                             ; $00f50
-		move.w  #$3481,$dff08e.l                          ; $00f58
-		move.w  #$fcc1,$dff090.l                          ; $00f60
-		move.w  #$38,$dff092.l                            ; $00f68
-		move.w  #$d0,$dff094.l                            ; $00f70
-		move.w  #$78,$dff108.l                            ; $00f78
-		move.w  #$78,$dff10a.l                            ; $00f80
+		move.w  #$3481,$dff08e.l                          ; $00f58  DIWSTRT
+		move.w  #$fcc1,$dff090.l                          ; $00f60  DIWSTOP
+		move.w  #$38,$dff092.l                            ; $00f68  DDFSTRT
+		move.w  #$d0,$dff094.l                            ; $00f70  DDFSTOP
+		move.w  #$78,$dff108.l                            ; $00f78  BPL1MOD: 3 x 40 (interleaved)
+		move.w  #$78,$dff10a.l                            ; $00f80  BPL2MOD
 		rts                                               ; $00f88
-L_00f8a:
+PauseSpin:
 		nop                                               ; $00f8a
-		bra.b   L_00f8a                                   ; $00f8c
-L_00f8e:
+		bra.b   PauseSpin                                 ; $00f8c
+
+;-----------------------------------------------------------------------------
+; VBlank - level 3 VERTB: the game's heartbeat (50 Hz)
+; Sound-effect queue, music, bitplanes, copper values, keyboard, timers,
+; second code block tick, fighters and effects.
+; Pause: when PauseFlag is set the interrupted PC (on the stack at $3e(a7))
+; is saved in PausedPC and replaced by PauseSpin, freezing the foreground
+; until it is restored.
+;-----------------------------------------------------------------------------
+VBlank:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $00f8e
 		move.w  #$20,$dff09c.l                            ; $00f92
 		move.w  #$2200,sr                                 ; $00f9a
 		clr.w   (D_015d8).l                               ; $00f9e
 		move.b  #$1,(D_00616).w                           ; $00fa4
-		addq.b  #$1,(D_00608).w                           ; $00faa
+		addq.b  #$1,(FrameCounter).w                      ; $00faa
 		bne.w   L_00fb6                                   ; $00fae
 		addq.b  #$1,(D_00862).w                           ; $00fb2
 L_00fb6:
@@ -866,43 +939,43 @@ L_00fb6:
 		beq.w   L_00fc2                                   ; $00fba
 		subq.b  #$1,(D_007d1).w                           ; $00fbe
 L_00fc2:
-		jsr     (L_015e6).l                               ; $00fc2
-		jsr     (L_0133c).l                               ; $00fc8
-		jsr     (L_00ef4).w                               ; $00fce
-		move.l  (D_00634).w,(D_00644).w                   ; $00fd2
-		jsr     (L_00ec4).w                               ; $00fd8
-		jsr     (L_01a48).l                               ; $00fdc
+		jsr     (SfxStartQueued).l                        ; $00fc2
+		jsr     (MusicTick).l                             ; $00fc8
+		jsr     (SetBitplanePointers).w                   ; $00fce
+		move.l  (ScreenFront).w,(D_00644).w               ; $00fd2
+		jsr     (UpdateCopperList).w                      ; $00fd8
+		jsr     (ReadKeyboard).l                          ; $00fdc
 		tst.w   (D_00618).w                               ; $00fe2
 		beq.w   L_0100e                                   ; $00fe6
-		move.l  #D_00e74,$dff080.l                        ; $00fea
+		move.l  #CopperTitle,$dff080.l                    ; $00fea
 		tst.w   $dff088.l                                 ; $00ff4
-		movem.l (D_02a1a).l,d0-d7                         ; $00ffa
+		movem.l (Palette).l,d0-d7                         ; $00ffa
 		movem.l d0-d7,$dff180.l                           ; $01002
 		bra.w   L_011fe                                   ; $0100a
 L_0100e:
 		nop                                               ; $0100e
-		tst.w   (D_0094c).w                               ; $01010
+		tst.w   (PauseFlag).w                             ; $01010
 		beq.w   L_01030                                   ; $01014
 		jsr     (L_0667a).l                               ; $01018
-		tst.w   (D_0094c).w                               ; $0101e
+		tst.w   (PauseFlag).w                             ; $0101e
 		bne.w   L_0104c                                   ; $01022
-		move.l  (D_00648).w,$3e(a7)                       ; $01026
+		move.l  (PausedPC).w,$3e(a7)                      ; $01026  resume the paused foreground
 		bra.w   L_0104c                                   ; $0102c
 L_01030:
 		jsr     (L_0667a).l                               ; $01030
-		tst.w   (D_0094c).w                               ; $01036
+		tst.w   (PauseFlag).w                             ; $01036
 		beq.w   L_0104c                                   ; $0103a
-		move.l  $3e(a7),(D_00648).w                       ; $0103e
-		move.l  #L_00f8a,$3e(a7)                          ; $01044
+		move.l  $3e(a7),(PausedPC).w                      ; $0103e
+		move.l  #PauseSpin,$3e(a7)                        ; $01044  freeze the foreground (pause)
 L_0104c:
 		nop                                               ; $0104c
 		tst.b   (D_00939).w                               ; $0104e
 		beq.w   L_010a4                                   ; $01052
-		cmpi.b  #$8,(D_00678).w                           ; $01056
+		cmpi.b  #$8,(GameState).w                         ; $01056
 		bne.w   L_0108a                                   ; $0105c
-		move.l  #D_00e74,$dff080.l                        ; $01060
+		move.l  #CopperTitle,$dff080.l                    ; $01060
 		tst.w   $dff088.l                                 ; $0106a
-		movem.l (D_02a1a).l,d0-d7                         ; $01070
+		movem.l (Palette).l,d0-d7                         ; $01070
 		movem.l d0-d7,$dff180.l                           ; $01078
 		move.w  #$1,(D_00618).w                           ; $01080
 		bra.w   L_0108c                                   ; $01086
@@ -911,23 +984,23 @@ L_0108a:
 L_0108c:
 		move.b  #$0,(D_00616).w                           ; $0108c
 		movea.l #$500,a7                                  ; $01092
-		move.l  #L_00ad4,-(a7)                            ; $01098
+		move.l  #SoftRestart,-(a7)                        ; $01098
 		move.w  #$2000,-(a7)                              ; $0109e
 		rte                                               ; $010a2
 L_010a4:
-		cmpi.b  #$8,(D_00678).w                           ; $010a4
+		cmpi.b  #$8,(GameState).w                         ; $010a4
 		bne.w   L_010c8                                   ; $010aa
-		move.l  #D_00e74,$dff080.l                        ; $010ae
+		move.l  #CopperTitle,$dff080.l                    ; $010ae
 		tst.w   $dff088.l                                 ; $010b8
-		jsr     (L_0120c).l                               ; $010be
+		jsr     (VBlankTitle).l                           ; $010be
 		bra.w   L_011fe                                   ; $010c4
 L_010c8:
 		nop                                               ; $010c8
 		tst.w   (D_00618).w                               ; $010ca
 		bne.w   L_011fe                                   ; $010ce
-		move.l  #D_00bf0,$dff080.l                        ; $010d2
+		move.l  #CopperGame,$dff080.l                     ; $010d2
 		nop                                               ; $010dc
-		tst.w   (D_0094c).w                               ; $010de
+		tst.w   (PauseFlag).w                             ; $010de
 		bne.w   L_011fe                                   ; $010e2
 		tst.b   (D_008f5).w                               ; $010e6
 		beq.w   L_010f2                                   ; $010ea
@@ -969,20 +1042,20 @@ L_0114a:
 		bne.w   L_01166                                   ; $01156
 		clr.w   d1                                        ; $0115a
 		move.b  (D_0086f).w,d1                            ; $0115c
-		jsr     (L_0159a).l                               ; $01160
+		jsr     (PlaySfx).l                               ; $01160
 L_01166:
 		jsr     (L_18952).l                               ; $01166
 		jsr     (L_0a4d0).l                               ; $0116c
 		cmpi.b  #$26,(D_007df).w                          ; $01172
 		bne.w   L_01194                                   ; $01178
-		lea.l   $fffffe4a.w,a0                            ; $0117c
+		lea.l   $fffffe4a.w,a0                            ; $0117c  NB: short address = $fffffe4a (sign-extended), not $fe4a
 		tst.w   $7d0(a0)                                  ; $01180
 		beq.w   L_01194                                   ; $01184
 		move.w  #$c8,(D_00952).w                          ; $01188
 		move.w  #$18,(D_00954).w                          ; $0118e
 L_01194:
 		nop                                               ; $01194
-		move.b  (D_00608).w,d1                            ; $01196
+		move.b  (FrameCounter).w,d1                       ; $01196
 		andi.w  #$3,d1                                    ; $0119a
 		bne.w   L_011a8                                   ; $0119e
 		jsr     (L_06c8c).l                               ; $011a2
@@ -991,7 +1064,7 @@ L_011a8:
 		nop                                               ; $011aa
 		jsr     (L_0ba8e).l                               ; $011ac
 		jsr     (L_0c930).l                               ; $011b2
-		move.b  (D_00678).w,d0                            ; $011b8
+		move.b  (GameState).w,d0                          ; $011b8
 		cmpi.b  #$1,d0                                    ; $011bc
 		bne.w   L_011fc                                   ; $011c0
 		move.b  (D_007fc).w,d0                            ; $011c4
@@ -1016,14 +1089,19 @@ L_011fe:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $01200
 		move.b  #$0,(D_00616).w                           ; $01204
 		rte                                               ; $0120a
-L_0120c:
+VBlankTitle:
 		nop                                               ; $0120c
-		movem.l (D_02a1a).l,d0-d7                         ; $0120e
+		movem.l (Palette).l,d0-d7                         ; $0120e
 		movem.l d0-d7,$dff180.l                           ; $01216
-		jsr     (L_02a98).l                               ; $0121e
+		jsr     (TitleSequenceTick).l                     ; $0121e
 		nop                                               ; $01224
 		rts                                               ; $01226
-L_01228:
+
+;-----------------------------------------------------------------------------
+; CopperInterrupt - level 3 COPER (requested from the copper list)
+; Restarts a queued sound effect on channel 3 at a fixed raster position.
+;-----------------------------------------------------------------------------
+CopperInterrupt:
 		move.w  #$10,$dff09c.l                            ; $01228
 		move.w  #$2000,sr                                 ; $01230
 		movem.l d0-d7/a0-a6,-(a7)                         ; $01234
@@ -1041,14 +1119,14 @@ L_01276:
 		tst.w   (D_015dc).l                               ; $01276
 		beq.w   L_012ba                                   ; $0127c
 		move.w  #$2,(D_012ca).l                           ; $01280
-		jsr     (L_0162c).l                               ; $01288
+		jsr     (SfxStartSample).l                        ; $01288
 		bra.w   L_012ba                                   ; $0128e
 L_01292:
 		tst.w   (D_015dc).l                               ; $01292
 		beq.w   L_012ba                                   ; $01298
 		cmpi.w  #$1,(D_012ca).l                           ; $0129c
 		beq.w   L_012ae                                   ; $012a4
-		jsr     (L_0162c).l                               ; $012a8
+		jsr     (SfxStartSample).l                        ; $012a8
 L_012ae:
 		clr.w   (D_015e0).l                               ; $012ae
 		clr.w   (D_015dc).l                               ; $012b4
@@ -1060,7 +1138,12 @@ D_012c6:
 		dc.b	$80,$80,$80,$80	; $012c6
 D_012ca:
 		dc.b	$00,$00	; $012ca
-L_012cc:
+
+;-----------------------------------------------------------------------------
+; AudioInterrupt - level 4 AUD3: end of a sound-effect sample
+; Silences channel 3 by pointing it at a 2-byte null sample.
+;-----------------------------------------------------------------------------
+AudioInterrupt:
 		movem.l d0-d2,-(a7)                               ; $012cc
 		andi.w  #$400,$dff01e.l                           ; $012d0
 		beq.w   L_0132e                                   ; $012d8
@@ -1077,13 +1160,17 @@ L_012e8:
 		move.w  #$1,$dff0d6.l                             ; $01310
 		move.l  #D_012c6,$dff0d0.l                        ; $01318
 		move.w  #$1,$dff0d4.l                             ; $01322
-		clr.w   (D_0094e).w                               ; $0132a
+		clr.w   (SfxBusy).w                               ; $0132a
 L_0132e:
 		move.w  #$400,$dff09c.l                           ; $0132e
 		movem.l (a7)+,d0-d2                               ; $01336
 		rte                                               ; $0133a
-L_0133c:
-		tst.b   (D_00612).w                               ; $0133c
+
+;-----------------------------------------------------------------------------
+; MusicTick - called every VBlank; MusicSlowFlag skips 1 frame in 6
+;-----------------------------------------------------------------------------
+MusicTick:
+		tst.b   (MusicSlowFlag).w                         ; $0133c
 		beq.w   L_01358                                   ; $01340
 		addq.b  #$1,(D_00902).w                           ; $01344
 		cmpi.b  #$6,(D_00902).w                           ; $01348
@@ -1091,12 +1178,12 @@ L_0133c:
 		clr.b   (D_00902).w                               ; $01352
 		bra.b   L_01366                                   ; $01356
 L_01358:
-		tst.b   (D_00610).w                               ; $01358
+		tst.b   (MusicEnabled).w                          ; $01358
 		beq.w   L_01366                                   ; $0135c
-		jsr     (L_0d284).l                               ; $01360
+		jsr     (MusicPlayer).l                           ; $01360
 L_01366:
 		rts                                               ; $01366
-L_01368:
+StopAllAudio:
 		move.w  #$0,$dff0a8.l                             ; $01368
 		move.w  #$0,$dff0b8.l                             ; $01370
 		move.w  #$0,$dff0c8.l                             ; $01378
@@ -1107,24 +1194,29 @@ L_01368:
 		move.w  #$1,$dff0d6.l                             ; $013a0
 		move.w  #$780,$dff09a.l                           ; $013a8
 		move.w  #$f,$dff096.l                             ; $013b0
-		clr.b   (D_00610).w                               ; $013b8
+		clr.b   (MusicEnabled).w                          ; $013b8
 		rts                                               ; $013bc
-L_013be:
-		move.b  #$1,(D_00610).w                           ; $013be
-		move.w  #$f,(D_00626).w                           ; $013c4
+MusicOn:
+		move.b  #$1,(MusicEnabled).w                      ; $013be
+		move.w  #$f,(MusicVolume).w                       ; $013c4
 		rts                                               ; $013ca
-L_013cc:
+SfxReset:
 		move.w  #$0,$dff0d8.l                             ; $013cc
 		move.w  #$1,$dff0d6.l                             ; $013d4
 		move.w  #$8,$dff096.l                             ; $013dc
 		move.w  #$400,$dff09a.l                           ; $013e4
-		move.l  #L_012cc,$70.w                            ; $013ec
+		move.l  #AudioInterrupt,$70.w                     ; $013ec
 		rts                                               ; $013f4
-L_013f6:
+
+;-----------------------------------------------------------------------------
+; SfxFromAnimation - pick sound effects from the fighters' animation
+; frame changes using the tables at SfxEventTable ($145c, 17-entry rows).
+;-----------------------------------------------------------------------------
+SfxFromAnimation:
 		clr.w   d0                                        ; $013f6
 		clr.w   d1                                        ; $013f8
 		clr.w   d2                                        ; $013fa
-		tst.b   (D_00611).w                               ; $013fc
+		tst.b   (SfxEnabled).w                            ; $013fc
 		beq.w   L_0145a                                   ; $01400
 		move.b  #$2,(D_0086b).w                           ; $01404
 		move.b  #$ff,(D_00867).w                          ; $0140a
@@ -1148,10 +1240,10 @@ L_01446:
 		bpl.b   L_01410                                   ; $0144a
 		move.b  (D_00867).w,d1                            ; $0144c
 		bmi.w   L_0145a                                   ; $01450
-		jsr     (L_0159a).l                               ; $01454
+		jsr     (PlaySfx).l                               ; $01454
 L_0145a:
 		rts                                               ; $0145a
-D_0145c:
+SfxEventTable:
 		dc.b	$1b,$07,$0e,$06,$10,$12,$14,$15,$45,$20,$2f,$2b,$27,$43,$3d,$44	; $0145c
 		dc.b	$3a	; $0146c
 D_0146d:
@@ -1179,7 +1271,7 @@ L_014e6:
 		clr.w   d2                                        ; $014e6
 		move.b  (D_00868).w,d0                            ; $014e8
 L_014ec:
-		lea.l   (D_0145c).w,a0                            ; $014ec
+		lea.l   (SfxEventTable).w,a0                      ; $014ec
 		cmp.b   (a0,d2.w),d0                              ; $014f0
 		beq.w   L_01506                                   ; $014f4
 		addq.b  #$1,d2                                    ; $014f8
@@ -1227,11 +1319,15 @@ L_0158e:
 		move.b  d0,(D_00867).w                            ; $01594
 L_01598:
 		rts                                               ; $01598
-L_0159a:
+
+;-----------------------------------------------------------------------------
+; PlaySfx - d1 = sample number (0-17): queue it for channel 3
+;-----------------------------------------------------------------------------
+PlaySfx:
 		andi.w  #$1f,d1                                   ; $0159a
 		cmpi.b  #$12,d1                                   ; $0159e
 		bge.w   L_015d6                                   ; $015a2
-		tst.b   (D_00611).w                               ; $015a6
+		tst.b   (SfxEnabled).w                            ; $015a6
 		beq.w   L_015d6                                   ; $015aa
 		tst.b   (D_00616).w                               ; $015ae
 		beq.w   L_015c8                                   ; $015b2
@@ -1257,13 +1353,13 @@ D_015e2:
 		dc.b	$00,$00	; $015e2
 D_015e4:
 		dc.b	$00,$00	; $015e4
-L_015e6:
+SfxStartQueued:
 		move.w  (D_015da).w,(D_015dc).w                   ; $015e6
 		beq.w   L_01614                                   ; $015ec
 		clr.w   (D_015da).w                               ; $015f0
 		move.w  (D_015de).w,(D_015e0).w                   ; $015f4
 L_015fa:
-		move.w  #$ffff,(D_0094e).w                        ; $015fa
+		move.w  #$ffff,(SfxBusy).w                        ; $015fa
 		move.w  #$400,$dff09a.l                           ; $01600
 		move.w  #$8,$dff096.l                             ; $01608
 		bra.w   L_0162a                                   ; $01610
@@ -1275,7 +1371,13 @@ L_01614:
 		bra.b   L_015fa                                   ; $01628
 L_0162a:
 		rts                                               ; $0162a
-L_0162c:
+
+;-----------------------------------------------------------------------------
+; SfxStartSample - channel 3 = SfxSamples + start..end (SfxStartTable /
+; SfxEndTable), period $166 (~9.9 kHz) or randomised for grunts, volume 64,
+; AUD3 interrupt enabled.
+;-----------------------------------------------------------------------------
+SfxStartSample:
 		move.w  (D_015e0).w,d1                            ; $0162c
 		andi.w  #$1f,d1                                   ; $01630
 		cmpi.b  #$12,d1                                   ; $01634
@@ -1285,40 +1387,40 @@ L_0162c:
 		bra.w   L_016f0                                   ; $01644
 L_01648:
 		lsl.w   #$2,d1                                    ; $01648
-		lea.l   (D_342ca).l,a6                            ; $0164a
+		lea.l   (SfxStartTable).l,a6                      ; $0164a
 		move.l  (a6,d1.w),d3                              ; $01650
 		move.l  d3,d4                                     ; $01654
 		addi.l  #$343ca,d3                                ; $01656
-		andi.w  #$fffe,d3                                 ; $0165c
+		andi.w  #$fffe,d3                                 ; $0165c  Paula needs an even address
 		move.l  d3,$dff0d0.l                              ; $01660
-		lea.l   (D_3434a).l,a6                            ; $01666
+		lea.l   (SfxEndTable).l,a6                        ; $01666
 		move.l  (a6,d1.w),d3                              ; $0166c
 		sub.l   d4,d3                                     ; $01670
 		lsr.w   #$1,d3                                    ; $01672
 		andi.l  #$7ffe,d3                                 ; $01674
 		move.w  d3,$dff0d4.l                              ; $0167a
-		move.w  #$166,d2                                  ; $01680
-		cmpi.b  #$7,(D_00678).w                           ; $01684
+		move.w  #$166,d2                                  ; $01680  normal period $166 (~9.9 kHz)
+		cmpi.b  #$7,(GameState).w                         ; $01684
 		beq.w   L_016d2                                   ; $0168a
-		cmpi.b  #$5,(D_00678).w                           ; $0168e
+		cmpi.b  #$5,(GameState).w                         ; $0168e
 		bne.w   L_016b4                                   ; $01694
 		move.w  #$1a4,d2                                  ; $01698
 		clr.w   d0                                        ; $0169c
 		move.b  (D_0069c).w,d0                            ; $0169e
 		add.w   d0,d0                                     ; $016a2
 		sub.w   d0,d2                                     ; $016a4
-		move.b  (D_00608).w,d0                            ; $016a6
+		move.b  (FrameCounter).w,d0                       ; $016a6
 		andi.w  #$7,d0                                    ; $016aa
 		add.w   d0,d2                                     ; $016ae
 		bra.w   L_016d2                                   ; $016b0
 L_016b4:
-		jsr     (L_0785c).l                               ; $016b4
+		jsr     (Random).l                                ; $016b4
 		andi.w  #$3f,d0                                   ; $016ba
 		move.w  d0,d1                                     ; $016be
-		jsr     (L_0785c).l                               ; $016c0
+		jsr     (Random).l                                ; $016c0
 		andi.w  #$f,d0                                    ; $016c6
 		add.w   d1,d0                                     ; $016ca
-		addi.w  #$13a,d0                                  ; $016cc
+		addi.w  #$13a,d0                                  ; $016cc  grunts: random period $13a-$188
 		move.w  d0,d2                                     ; $016d0
 L_016d2:
 		move.w  d2,$dff0d6.l                              ; $016d2
@@ -1339,7 +1441,15 @@ D_016f2:
 		dc.b	$52,$59,$54,$59,$50,$49,$4e,$47,$46,$49,$53,$48,$3c,$41,$44,$4d	; $01772
 		dc.b	$41,$44,$4d,$41,$44,$4d,$41,$44,$4d,$41,$44,$4d,$41,$44,$4d,$41	; $01782
 		dc.b	$44,$4d,$41,$44,$4d,$41,$44,$4d,$41,$44,$4d,$41,$44,$4d	; $01792
-L_017a0:
+
+;-----------------------------------------------------------------------------
+; Init - one-off start-up
+; Supervisor mode, black palette, hardware init. WarmStartMagic ($1010202)
+; skips the expensive set-up on a restart: vectors, filter off, mirrored
+; fighters, second code block init, ST->Amiga picture conversion,
+; interrupts, arena to both screens, default hall of fame.
+;-----------------------------------------------------------------------------
+Init:
 		nop                                               ; $017a0
 		clr.l   -(a7)                                     ; $017a2
 		move.w  #$20,-(a7)                                ; $017a4
@@ -1352,30 +1462,30 @@ L_017b8:
 		movea.l #$500,a7                                  ; $017ba
 		move.w  #$2700,sr                                 ; $017c0
 		clr.b   (D_00616).w                               ; $017c4
-		movem.l (D_02a1a).l,d0-d7                         ; $017c8
+		movem.l (Palette).l,d0-d7                         ; $017c8
 		movem.l d0-d7,$dff180.l                           ; $017d0
-		movem.l d0-d7,(D_02a5a).l                         ; $017d8
+		movem.l d0-d7,(PaletteWork).l                     ; $017d8
 		jsr     (L_01a2c).l                               ; $017e0
-		clr.b   (D_00612).w                               ; $017e6
-		cmpi.l  #$1010202,(D_0064c).w                     ; $017ea
+		clr.b   (MusicSlowFlag).w                         ; $017e6
+		cmpi.l  #$1010202,(WarmStartMagic).w              ; $017ea  already initialised? (survives a soft restart)
 		beq.w   L_018c2                                   ; $017f2
-		move.l  #$1010202,(D_0064c).w                     ; $017f6
-		jsr     (L_00b16).w                               ; $017fe
+		move.l  #$1010202,(WarmStartMagic).w              ; $017f6
+		jsr     (InstallExceptionVectors).w               ; $017fe
 		bset.b  #$1,$bfe001.l                             ; $01802
 		nop                                               ; $0180a
 		nop                                               ; $0180c
 		nop                                               ; $0180e
-		jsr     (L_01cf6).l                               ; $01810
+		jsr     (BuildMirroredFighters).l                 ; $01810
 		jsr     (L_1894c).l                               ; $01816
-		jsr     (L_01bca).l                               ; $0181c
+		jsr     (ConvertPictures).l                       ; $0181c
 		jsr     (L_0af44).l                               ; $01822
-		jsr     (L_01936).l                               ; $01828
+		jsr     (InstallInterrupts).l                     ; $01828
 		lea.l   $dff180.l,a0                              ; $0182e
 		move.w  #$f,d1                                    ; $01834
 L_01838:
 		clr.w   (a0)+                                     ; $01838
 		dbra    d1,L_01838                                ; $0183a
-		jsr     (L_01cd6).l                               ; $0183e
+		jsr     (CopyArenaToScreens).l                    ; $0183e
 		clr.w   d2                                        ; $01844
 		clr.w   d1                                        ; $01846
 		clr.w   d0                                        ; $01848
@@ -1408,8 +1518,8 @@ L_01856:
 		blt.b   L_01856                                   ; $018aa
 		clr.b   (D_009c1).w                               ; $018ac
 		move.b  #$1,(D_0098e).w                           ; $018b0
-		move.b  #$1,(D_00611).w                           ; $018b6
-		move.b  #$1,(D_00610).w                           ; $018bc
+		move.b  #$1,(SfxEnabled).w                        ; $018b6
+		move.b  #$1,(MusicEnabled).w                      ; $018bc
 L_018c2:
 		clr.b   (D_00609).w                               ; $018c2
 		clr.b   (D_0060a).w                               ; $018c6
@@ -1427,56 +1537,60 @@ L_018c2:
 		clr.l   (D_1c5dc).l                               ; $01900
 		clr.w   (D_1c5e0).l                               ; $01906
 		move.l  #$78000,(D_00644).w                       ; $0190c
-		move.l  #L_00ad4,(D_00648).w                      ; $01914
+		move.l  #SoftRestart,(PausedPC).w                 ; $01914
 		jsr     (L_077c6).l                               ; $0191c
-		jsr     (L_013be).w                               ; $01922
-		move.b  #$8,(D_00678).w                           ; $01926
+		jsr     (MusicOn).w                               ; $01922
+		move.b  #$8,(GameState).w                         ; $01926
 		jsr     (L_019c4).l                               ; $0192c
 		jmp     (L_00aca).w                               ; $01932
-L_01936:
+InstallInterrupts:
 		move.w  #$7fff,$dff09a.l                          ; $01936
 		move.w  #$7fff,$dff09c.l                          ; $0193e
-		move.l  #L_01984,$6c.w                            ; $01946
-		move.l  #L_019b8,$78.w                            ; $0194e
-		move.l  #L_019b8,$64.w                            ; $01956
-		move.l  #L_019b8,$68.w                            ; $0195e
-		move.l  #L_019b8,$74.w                            ; $01966
-		move.l  #L_012cc,$70.w                            ; $0196e
-		move.l  #L_019b8,$7c.w                            ; $01976
+		move.l  #Level3Interrupt,$6c.w                    ; $01946
+		move.l  #AckInterrupt,$78.w                       ; $0194e
+		move.l  #AckInterrupt,$64.w                       ; $01956
+		move.l  #AckInterrupt,$68.w                       ; $0195e
+		move.l  #AckInterrupt,$74.w                       ; $01966
+		move.l  #AudioInterrupt,$70.w                     ; $0196e
+		move.l  #AckInterrupt,$7c.w                       ; $01976
 		rts                                               ; $0197e
 D_01980:
 		dc.b	$00,$00	; $01980
 D_01982:
 		dc.b	$00,$00	; $01982
-L_01984:
+
+;-----------------------------------------------------------------------------
+; Level3Interrupt - dispatch COPER -> CopperInterrupt, VERTB -> VBlank
+;-----------------------------------------------------------------------------
+Level3Interrupt:
 		move.w  $dff01e.l,(D_01980).w                     ; $01984
 		move.w  $dff01c.l,(D_01982).w                     ; $0198c
 		andi.w  #$10,$dff01e.l                            ; $01994
-		bne.w   L_01228                                   ; $0199c
+		bne.w   CopperInterrupt                           ; $0199c
 		andi.w  #$20,$dff01e.l                            ; $019a0
-		bne.w   L_00f8e                                   ; $019a8
+		bne.w   VBlank                                    ; $019a8
 		move.w  $dff01e.l,$dff09c.l                       ; $019ac
 		rte                                               ; $019b6
-L_019b8:
+AckInterrupt:
 		move.w  $dff01e.l,$dff09c.l                       ; $019b8
 		rte                                               ; $019c2
 L_019c4:
 		move.w  #$2700,sr                                 ; $019c4
-		jsr     (L_013cc).w                               ; $019c8
+		jsr     (SfxReset).w                              ; $019c8
 		bset.b  #$1,$bfe001.l                             ; $019cc
 		clr.w   (D_00630).w                               ; $019d4
-		clr.b   (D_00608).w                               ; $019d8
+		clr.b   (FrameCounter).w                          ; $019d8
 		clr.b   (D_0082e).w                               ; $019dc
 		clr.w   (D_0062a).w                               ; $019e0
 		clr.w   (D_0062c).w                               ; $019e4
-		movem.l (D_02a1a).l,d0-d7                         ; $019e8
+		movem.l (Palette).l,d0-d7                         ; $019e8
 		movem.l d0-d7,$dff180.l                           ; $019f0
-		move.l  #$78000,(D_00634).w                       ; $019f8
+		move.l  #$78000,(ScreenFront).w                   ; $019f8
 		move.w  #$2,d0                                    ; $01a00
 		move.w  #$a,d1                                    ; $01a04
 		jsr     (L_0775c).l                               ; $01a08
-		jsr     (L_00ef4).w                               ; $01a0e
-		jsr     (L_00f24).w                               ; $01a12
+		jsr     (SetBitplanePointers).w                   ; $01a0e
+		jsr     (InitDisplay).w                           ; $01a12
 		move.w  #$8380,$dff096.l                          ; $01a16
 		move.w  #$c030,$dff09a.l                          ; $01a1e
 		move.w  #$2000,sr                                 ; $01a26
@@ -1487,7 +1601,11 @@ L_01a2c:
 		move.w  #$7fff,$dff09c.l                          ; $01a36
 		move.w  #$7fff,$dff096.l                          ; $01a3e
 		rts                                               ; $01a46
-L_01a48:
+
+;-----------------------------------------------------------------------------
+; ReadKeyboard - CIA-A serial data, translated through KeyMap
+;-----------------------------------------------------------------------------
+ReadKeyboard:
 		move.w  $dff01e.l,d0                              ; $01a48
 		andi.w  #$8,d0                                    ; $01a4e
 		beq.w   L_01aa2                                   ; $01a52
@@ -1498,7 +1616,7 @@ L_01a48:
 		cmp.w   (D_0097a).w,d0                            ; $01a62
 		beq.w   L_01aa2                                   ; $01a66
 		move.w  d0,(D_0097a).w                            ; $01a6a
-		lea.l   (D_01ade).l,a1                            ; $01a6e
+		lea.l   (KeyMap).l,a1                             ; $01a6e
 		move.b  d0,d1                                     ; $01a74
 		move.b  d1,d2                                     ; $01a76
 		andi.w  #$80,d2                                   ; $01a78
@@ -1516,7 +1634,7 @@ L_01aa0:
 		move.b  d0,(a0)                                   ; $01aa0
 L_01aa2:
 		move.b  #$40,$bfee01.l                            ; $01aa2
-		jsr     (L_01b5e).l                               ; $01aaa
+		jsr     (ReadJoysticks).l                         ; $01aaa
 		move.w  #$7ffe,d0                                 ; $01ab0
 		move.w  d0,d1                                     ; $01ab4
 		mulu.w  d1,d0                                     ; $01ab6
@@ -1534,7 +1652,7 @@ L_01aa2:
 		clr.b   $bfee01.l                                 ; $01ace
 		move.w  #$809,$dff09c.l                           ; $01ad4
 		rts                                               ; $01adc
-D_01ade:
+KeyMap:
 		dc.b	$ff,$02,$03,$04,$05,$06,$07,$08,$09,$0a,$0b,$0c,$0d,$29,$ff,$70	; $01ade
 		dc.b	$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$1a,$1b,$ff,$6d,$6e,$6f	; $01aee
 		dc.b	$1e,$1f,$20,$21,$22,$23,$24,$25,$26,$27,$28,$ff,$ff,$6a,$6b,$6c	; $01afe
@@ -1543,7 +1661,11 @@ D_01ade:
 		dc.b	$3b,$3c,$3d,$3e,$3f,$40,$41,$42,$43,$44,$63,$64,$65,$66,$4e,$62	; $01b2e
 		dc.b	$2a,$36,$3a,$1d,$38,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $01b3e
 		dc.b	$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $01b4e
-L_01b5e:
+
+;-----------------------------------------------------------------------------
+; ReadJoysticks - JOY0DAT/JOY1DAT + fire buttons (CIA-A PRA)
+;-----------------------------------------------------------------------------
+ReadJoysticks:
 		move.w  $dff00a.l,d0                              ; $01b5e
 		move.b  $bfe001.l,d7                              ; $01b64
 		lsl.w   #$1,d7                                    ; $01b6a
@@ -1580,23 +1702,29 @@ L_01b8e:
 		rts                                               ; $01bc6
 D_01bc8:
 		dc.b	$00,$00	; $01bc8
-L_01bca:
+
+;-----------------------------------------------------------------------------
+; ConvertPictures - one-off: the three pictures are stored in Atari ST
+; layout (per line 20 x [plane0..3 word]) and converted in place to
+; Amiga interleaved bitplanes.
+;-----------------------------------------------------------------------------
+ConvertPictures:
 		tst.w   (D_01bc8).w                               ; $01bca
 		bne.w   L_01bf6                                   ; $01bce
 		move.w  #$ffff,(D_01bc8).w                        ; $01bd2
-		lea.l   (D_2c5ca).l,a0                            ; $01bd8
-		bsr.w   L_01bf8                                   ; $01bde
-		lea.l   (D_1ca5c).l,a0                            ; $01be2
-		bsr.w   L_01bf8                                   ; $01be8
-		lea.l   (D_248ca).l,a0                            ; $01bec
-		bsr.w   L_01bf8                                   ; $01bf2
+		lea.l   (ArenaPicture).l,a0                       ; $01bd8
+		bsr.w   ConvertPictureST                          ; $01bde
+		lea.l   (SpriteSheetPicture).l,a0                 ; $01be2
+		bsr.w   ConvertPictureST                          ; $01be8
+		lea.l   (TitlePicture).l,a0                       ; $01bec
+		bsr.w   ConvertPictureST                          ; $01bf2
 L_01bf6:
 		rts                                               ; $01bf6
-L_01bf8:
+ConvertPictureST:
 		move.w  #$c7,d6                                   ; $01bf8
 		movea.l a0,a5                                     ; $01bfc
 L_01bfe:
-		lea.l   (D_01c36).l,a1                            ; $01bfe
+		lea.l   (ConvertLineBuffer).l,a1                  ; $01bfe
 		lea.l   $28(a1),a2                                ; $01c04
 		lea.l   $50(a1),a3                                ; $01c08
 		lea.l   $78(a1),a4                                ; $01c0c
@@ -1608,13 +1736,13 @@ L_01c14:
 		move.w  (a0)+,(a4)+                               ; $01c1a
 		dbra    d7,L_01c14                                ; $01c1c
 		move.w  #$4f,d7                                   ; $01c20
-		lea.l   (D_01c36).l,a1                            ; $01c24
+		lea.l   (ConvertLineBuffer).l,a1                  ; $01c24
 L_01c2a:
 		move.w  (a1)+,(a5)+                               ; $01c2a
 		dbra    d7,L_01c2a                                ; $01c2c
 		dbra    d6,L_01bfe                                ; $01c30
 		rts                                               ; $01c34
-D_01c36:
+ConvertLineBuffer:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $01c36
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $01c46
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $01c56
@@ -1625,19 +1753,25 @@ D_01c36:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $01ca6
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $01cb6
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $01cc6
-L_01cd6:
+CopyArenaToScreens:
 		lea.l   $78000.l,a1                               ; $01cd6
 		lea.l   $70000.l,a2                               ; $01cdc
-		lea.l   (D_2c5ca).l,a0                            ; $01ce2
+		lea.l   (ArenaPicture).l,a0                       ; $01ce2
 		move.w  #$3e7f,d0                                 ; $01ce8
 L_01cec:
 		move.w  (a0),(a1)+                                ; $01cec
 		move.w  (a0)+,(a2)+                               ; $01cee
 		dbra    d0,L_01cec                                ; $01cf0
 		rts                                               ; $01cf4
-L_01cf6:
-		lea.l   (D_48220).l,a0                            ; $01cf6
-		lea.l   (D_57820).l,a1                            ; $01cfc
+
+;-----------------------------------------------------------------------------
+; BuildMirroredFighters - convert frame run offsets in place, then build
+; left-facing copies of all frames and shadows at FighterFrameTableMirrored
+; (+$f600): bit-reversed words, mirrored column offsets.
+;-----------------------------------------------------------------------------
+BuildMirroredFighters:
+		lea.l   (FighterFrameTable).l,a0                  ; $01cf6
+		lea.l   (FighterFrameTableMirrored).l,a1          ; $01cfc
 		move.w  #$5f,d7                                   ; $01d02
 L_01d06:
 		clr.l   d0                                        ; $01d06
@@ -1648,41 +1782,41 @@ L_01d06:
 L_01d16:
 		move.l  d0,(a1)+                                  ; $01d16
 		dbra    d7,L_01d06                                ; $01d18
-		lea.l   (D_483a0).l,a0                            ; $01d1c
+		lea.l   (ShadowFrames).l,a0                       ; $01d1c
 		lea.l   (D_579a0).l,a1                            ; $01d22
 		move.w  #$2ff,d7                                  ; $01d28
 L_01d2c:
 		move.w  (a0)+,d0                                  ; $01d2c
-		jsr     (L_01e10).l                               ; $01d2e
+		jsr     (ReverseBits16).l                         ; $01d2e
 		move.w  d0,$8(a1)                                 ; $01d34
 		move.w  (a0)+,d0                                  ; $01d38
-		jsr     (L_01e10).l                               ; $01d3a
+		jsr     (ReverseBits16).l                         ; $01d3a
 		move.w  d0,$6(a1)                                 ; $01d40
 		move.w  (a0)+,d0                                  ; $01d44
-		jsr     (L_01e10).l                               ; $01d46
+		jsr     (ReverseBits16).l                         ; $01d46
 		move.w  d0,$4(a1)                                 ; $01d4c
 		move.w  (a0)+,d0                                  ; $01d50
-		jsr     (L_01e10).l                               ; $01d52
+		jsr     (ReverseBits16).l                         ; $01d52
 		move.w  d0,$2(a1)                                 ; $01d58
 		move.w  (a0)+,d0                                  ; $01d5c
-		jsr     (L_01e10).l                               ; $01d5e
+		jsr     (ReverseBits16).l                         ; $01d5e
 		move.w  d0,(a1)                                   ; $01d64
 		lea.l   $a(a1),a1                                 ; $01d66
 		dbra    d7,L_01d2c                                ; $01d6a
 		move.w  #$0,d6                                    ; $01d6e
 L_01d72:
-		lea.l   (D_48220).l,a0                            ; $01d72
+		lea.l   (FighterFrameTable).l,a0                  ; $01d72
 		movea.l (a0,d6.w),a0                              ; $01d78
 		move.l  a0,d0                                     ; $01d7c
 		tst.l   d0                                        ; $01d7e
 		beq.w   L_01dea                                   ; $01d80
-		adda.l  #D_48220,a0                               ; $01d84
+		adda.l  #FighterFrameTable,a0                     ; $01d84
 		movea.l a0,a1                                     ; $01d8a
 		adda.l  #D_0f600,a1                               ; $01d8c
 L_01d92:
 		clr.l   d0                                        ; $01d92
 		move.w  (a0)+,d0                                  ; $01d94
-		jsr     (L_01e2a).l                               ; $01d96
+		jsr     (ConvertRunOffset).l                      ; $01d96
 		move.w  d0,-$2(a0)                                ; $01d9c
 		move.w  (a0)+,d7                                  ; $01da0
 		andi.w  #$7f,d7                                   ; $01da2
@@ -1691,19 +1825,19 @@ L_01d92:
 		move.w  #$0,(a1)+                                 ; $01dae
 		jmp     (L_01dea).l                               ; $01db2
 L_01db8:
-		jsr     (L_01df4).l                               ; $01db8
+		jsr     (MirrorRunOffset).l                       ; $01db8
 		move.w  d0,(a1)+                                  ; $01dbe
 		move.w  d7,(a1)+                                  ; $01dc0
 		subq.w  #$1,d7                                    ; $01dc2
 L_01dc4:
 		move.w  (a0)+,d0                                  ; $01dc4
-		jsr     (L_01e10).l                               ; $01dc6
+		jsr     (ReverseBits16).l                         ; $01dc6
 		move.w  d0,(a1)+                                  ; $01dcc
 		move.w  (a0)+,d0                                  ; $01dce
-		jsr     (L_01e10).l                               ; $01dd0
+		jsr     (ReverseBits16).l                         ; $01dd0
 		move.w  d0,(a1)+                                  ; $01dd6
 		move.w  (a0)+,d0                                  ; $01dd8
-		jsr     (L_01e10).l                               ; $01dda
+		jsr     (ReverseBits16).l                         ; $01dda
 		move.w  d0,(a1)+                                  ; $01de0
 		dbra    d7,L_01dc4                                ; $01de2
 		jmp     (L_01d92).w                               ; $01de6
@@ -1712,7 +1846,7 @@ L_01dea:
 		cmpi.w  #$180,d6                                  ; $01dec
 		blt.b   L_01d72                                   ; $01df0
 		rts                                               ; $01df2
-L_01df4:
+MirrorRunOffset:
 		move.w  d1,-(a7)                                  ; $01df4
 		andi.w  #$ffff,d0                                 ; $01df6
 		divu.w  #$a0,d0                                   ; $01dfa
@@ -1723,7 +1857,7 @@ L_01df4:
 		addi.w  #$8,d0                                    ; $01e08
 		move.w  (a7)+,d1                                  ; $01e0c
 		rts                                               ; $01e0e
-L_01e10:
+ReverseBits16:
 		movem.w d1-d2,-(a7)                               ; $01e10
 		move.w  #$f,d2                                    ; $01e14
 		clr.w   d1                                        ; $01e18
@@ -1734,7 +1868,7 @@ L_01e1a:
 		move.w  d1,d0                                     ; $01e22
 		movem.w (a7)+,d1-d2                               ; $01e24
 		rts                                               ; $01e28
-L_01e2a:
+ConvertRunOffset:
 		movem.l d1-d4,-(a7)                               ; $01e2a
 		andi.l  #$ffff,d0                                 ; $01e2e
 		divu.w  #$a0,d0                                   ; $01e34
@@ -1748,7 +1882,7 @@ L_01e2a:
 L_01e4a:
 		jsr     (L_06200).l                               ; $01e4a
 		bne.w   L_01e5c                                   ; $01e50
-		move.b  #$3,(D_00678).w                           ; $01e54
+		move.b  #$3,(GameState).w                         ; $01e54
 		bra.b   L_01ea0                                   ; $01e5a
 L_01e5c:
 		jsr     (L_0777e).l                               ; $01e5c
@@ -1762,19 +1896,19 @@ L_01e74:
 		jsr     (L_065a6).l                               ; $01e80
 L_01e86:
 		jsr     (L_07666).l                               ; $01e86
-		jsr     (L_013f6).w                               ; $01e8c
+		jsr     (SfxFromAnimation).w                      ; $01e8c
 		jsr     (L_0615a).l                               ; $01e90
 		bne.w   L_01ea0                                   ; $01e96
-		move.b  #$6,(D_00678).w                           ; $01e9a
+		move.b  #$6,(GameState).w                         ; $01e9a
 L_01ea0:
 		rts                                               ; $01ea0
 L_01ea2:
 		jsr     (L_0af00).l                               ; $01ea2
 		jsr     (L_0adf4).l                               ; $01ea8
 		jsr     (L_06492).l                               ; $01eae
-		cmpi.b  #$3,(D_00678).w                           ; $01eb4
+		cmpi.b  #$3,(GameState).w                         ; $01eb4
 		beq.w   L_01ec8                                   ; $01eba
-		cmpi.b  #$4,(D_00678).w                           ; $01ebe
+		cmpi.b  #$4,(GameState).w                         ; $01ebe
 		bne.w   L_01ece                                   ; $01ec4
 L_01ec8:
 		jsr     (L_07e32).l                               ; $01ec8
@@ -1958,7 +2092,7 @@ L_024ac:
 		clr.w   (D_0096c).w                               ; $024bc
 		move.w  #$2,d1                                    ; $024c0
 		jsr     (L_0773c).l                               ; $024c4
-		move.l  #$70000,(D_00634).w                       ; $024ca
+		move.l  #$70000,(ScreenFront).w                   ; $024ca
 		move.l  #$78000,(D_00638).w                       ; $024d2
 		move.l  #D_1c1dc,(D_0063c).w                      ; $024da
 		move.l  #D_1c1dc,(D_00640).w                      ; $024e2
@@ -1992,8 +2126,8 @@ L_0256a:
 		move.l  d0,(a0)+                                  ; $0256a
 		dbra    d7,L_0256a                                ; $0256c
 		jsr     (L_02f1e).l                               ; $02570
-		movem.l (D_02a1a).l,d0-d7                         ; $02576
-		movem.l d0-d7,(D_02a5a).l                         ; $0257e
+		movem.l (Palette).l,d0-d7                         ; $02576
+		movem.l d0-d7,(PaletteWork).l                     ; $0257e
 		jsr     (L_05974).l                               ; $02586
 		lea.l   $7190a.l,a0                               ; $0258c
 		move.w  #$77,d7                                   ; $02592
@@ -2086,7 +2220,7 @@ L_0268c:
 L_026d0:
 		nop                                               ; $026d0
 		move.w  #$1,(D_00618).w                           ; $026d2
-		jsr     (L_01cd6).w                               ; $026d8
+		jsr     (CopyArenaToScreens).w                    ; $026d8
 		clr.b   (D_008f8).w                               ; $026dc
 		clr.w   (D_096dc).l                               ; $026e0
 		jsr     (L_077aa).l                               ; $026e6
@@ -2161,13 +2295,13 @@ L_02852:
 L_02890:
 		move.b  #$5,(D_0083d).w                           ; $02890
 		move.w  #$6,d0                                    ; $02896
-		btst.b  #$3,(D_00608).w                           ; $0289a
+		btst.b  #$3,(FrameCounter).w                      ; $0289a
 		beq.w   L_028a6                                   ; $028a0
 		clr.w   d0                                        ; $028a4
 L_028a6:
 		move.b  d0,(D_00901).w                            ; $028a6
 		move.w  #$1,d0                                    ; $028aa
-		btst.b  #$6,(D_00608).w                           ; $028ae
+		btst.b  #$6,(FrameCounter).w                      ; $028ae
 		beq.w   L_028bc                                   ; $028b4
 		move.w  #$5,d0                                    ; $028b8
 L_028bc:
@@ -2310,13 +2444,13 @@ L_02a04:
 L_02a14:
 		movem.l (a7)+,d0-d7/a0-a1                         ; $02a14
 		rts                                               ; $02a18
-D_02a1a:
+Palette:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a1a
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a2a
-D_02a3a:
+PaletteFadeSource:
 		dc.b	$00,$00,$06,$00,$08,$00,$0a,$00,$0c,$00,$0e,$00,$00,$00,$0f,$ff	; $02a3a
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a4a
-D_02a5a:
+PaletteWork:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a5a
 D_02a6a:
 		dc.b	$00,$00	; $02a6a
@@ -2333,15 +2467,20 @@ L_02a7a:
 		clr.w   (D_00962).w                               ; $02a7e
 		clr.w   (D_00964).w                               ; $02a82
 		clr.w   (D_0096a).w                               ; $02a86
-		movem.l (D_02a1a).w,d0-d7                         ; $02a8a
-		movem.l d0-d7,(D_02a5a).w                         ; $02a90
+		movem.l (Palette).w,d0-d7                         ; $02a8a
+		movem.l d0-d7,(PaletteWork).w                     ; $02a90
 		rts                                               ; $02a96
-L_02a98:
+
+;-----------------------------------------------------------------------------
+; TitleSequenceTick - steps through TitleStepTable (33 routines):
+; palette fades (16-colour tables between the steps), picture reveal.
+;-----------------------------------------------------------------------------
+TitleSequenceTick:
 		addq.w  #$1,(D_00966).w                           ; $02a98
-		movem.l (D_02a1a).w,d0-d7                         ; $02a9c
+		movem.l (Palette).w,d0-d7                         ; $02a9c
 		tst.w   (D_00960).w                               ; $02aa2
 		beq.w   L_02ab0                                   ; $02aa6
-		movem.l (D_02a5a).w,d0-d7                         ; $02aaa
+		movem.l (PaletteWork).w,d0-d7                     ; $02aaa
 L_02ab0:
 		movem.l d0-d7,$dff180.l                           ; $02ab0
 		tst.w   (D_00962).w                               ; $02ab8
@@ -2359,14 +2498,14 @@ L_02ad4:
 		move.w  #$1,(D_00964).w                           ; $02ae2
 		bra.w   L_02b00                                   ; $02ae8
 L_02aec:
-		lea.l   (D_02b02).l,a0                            ; $02aec
+		lea.l   (TitleStepTable).l,a0                     ; $02aec
 		movea.l (a0,d0.w),a0                              ; $02af2
-		tst.w   (D_0094c).w                               ; $02af6
+		tst.w   (PauseFlag).w                             ; $02af6
 		bne.w   L_02b00                                   ; $02afa
 		jsr     (a0)                                      ; $02afe
 L_02b00:
 		rts                                               ; $02b00
-D_02b02:
+TitleStepTable:
 		dc.l	L_02b86		; $02b02
 		dc.l	L_02b8c		; $02b06
 		dc.l	L_02ba4		; $02b0a
@@ -2416,8 +2555,8 @@ L_02ba4:
 		cmpi.w  #$1c2,(D_00966).w                         ; $02ba4
 		bgt.w   L_02c4c                                   ; $02baa
 		jsr     (L_02cb8).l                               ; $02bae
-		movem.w (D_02a3a).w,d0-d7                         ; $02bb4
-		movem.w d0-d7,(D_02a5a).w                         ; $02bba
+		movem.w (PaletteFadeSource).w,d0-d7               ; $02bb4
+		movem.w d0-d7,(PaletteWork).w                     ; $02bba
 		movem.w d0-d7,(D_02a6a).w                         ; $02bc0
 		jsr     (L_0308e).l                               ; $02bc6
 		move.w  (D_02b8a).w,d7                            ; $02bcc
@@ -2430,7 +2569,7 @@ L_02ba4:
 		move.w  d6,$dff19a.l                              ; $02be6
 		move.w  d6,(D_02a74).w                            ; $02bec
 L_02bf0:
-		btst.b  #$0,(D_00608).w                           ; $02bf0
+		btst.b  #$0,(FrameCounter).w                      ; $02bf0
 		beq.w   L_02c0c                                   ; $02bf6
 		cmpi.w  #$a0,(D_02b88).w                          ; $02bfa
 		bgt.w   L_02c0c                                   ; $02c00
@@ -2542,14 +2681,14 @@ L_02e94:
 		addq.w  #$1,(D_02e90).w                           ; $02ea0
 		move.w  (D_02e90).w,d0                            ; $02ea4
 		add.w   d0,(D_02e92).w                            ; $02ea8
-		add.b   (D_00608).w,d0                            ; $02eac
+		add.b   (FrameCounter).w,d0                       ; $02eac
 		mulu.w  (D_02e92).w,d0                            ; $02eb0
 		move.w  (D_02e92).w,d3                            ; $02eb4
-		lea.l   (D_343ca).l,a0                            ; $02eb8
+		lea.l   (SfxSamples).l,a0                         ; $02eb8
 		move.b  (a0,d0.w),d0                              ; $02ebe
 		move.b  (a0,d3.w),d3                              ; $02ec2
 		eor.w   d3,d0                                     ; $02ec6
-		move.b  (D_00608).w,d3                            ; $02ec8
+		move.b  (FrameCounter).w,d3                       ; $02ec8
 		eor.b   d3,d0                                     ; $02ecc
 		add.w   (D_02e90).w,d0                            ; $02ece
 		or.w    (D_02e92).w,d0                            ; $02ed2
@@ -2628,7 +2767,7 @@ L_02f9a:
 D_02fda:
 		dc.b	$00,$00,$2f,$ba,$00,$00,$2f,$ca	; $02fda
 L_02fe2:
-		jsr     (L_0785c).l                               ; $02fe2
+		jsr     (Random).l                                ; $02fe2
 		tst.b   d0                                        ; $02fe8
 		bmi.w   L_03024                                   ; $02fea
 		andi.w  #$4,d0                                    ; $02fee
@@ -2637,7 +2776,7 @@ L_02fe2:
 		lea.l   (D_0312c).l,a1                            ; $02ffa
 		move.w  #$18,d7                                   ; $03000
 L_03004:
-		jsr     (L_0785c).l                               ; $03004
+		jsr     (Random).l                                ; $03004
 		andi.w  #$c,d0                                    ; $0300a
 		move.w  (a0,d0.w),$4(a1)                          ; $0300e
 		move.w  $2(a0,d0.w),$6(a1)                        ; $03014
@@ -2648,7 +2787,7 @@ L_03024:
 		lea.l   (D_0312c).l,a1                            ; $03024
 		move.w  #$18,d7                                   ; $0302a
 L_0302e:
-		jsr     (L_0785c).l                               ; $0302e
+		jsr     (Random).l                                ; $0302e
 		andi.w  #$7f,d0                                   ; $03034
 		ori.w   #$20,d0                                   ; $03038
 		tst.w   $4(a1)                                    ; $0303c
@@ -2656,7 +2795,7 @@ L_0302e:
 		neg.w   d0                                        ; $03044
 L_03046:
 		move.w  d0,$4(a1)                                 ; $03046
-		jsr     (L_0785c).l                               ; $0304a
+		jsr     (Random).l                                ; $0304a
 		andi.w  #$7f,d0                                   ; $03050
 		tst.w   $6(a1)                                    ; $03054
 		bpl.w   L_0305e                                   ; $03058
@@ -3315,7 +3454,7 @@ D_05042:
 L_05062:
 		jsr     (L_05a3e).l                               ; $05062
 		movem.l (D_05042).w,d0-d7                         ; $05068
-		movem.l d0-d7,(D_02a5a).w                         ; $0506e
+		movem.l d0-d7,(PaletteWork).w                     ; $0506e
 		jsr     (L_05ac6).l                               ; $05074
 		move.w  #$1,(D_00962).w                           ; $0507a
 		rts                                               ; $05080
@@ -3342,7 +3481,7 @@ L_050c0:
 L_050c2:
 		lea.l   $7190a.l,a4                               ; $050c2
 		move.w  #$77,d7                                   ; $050c8
-		movem.l (D_02a1a).w,d0-d4                         ; $050cc
+		movem.l (Palette).w,d0-d4                         ; $050cc
 L_050d2:
 		movem.l d0-d4,(a4)                                ; $050d2
 		movem.l d0-d4,$28(a4)                             ; $050d6
@@ -3350,7 +3489,7 @@ L_050d2:
 		movem.l d0-d4,$78(a4)                             ; $050e2
 		lea.l   $a0(a4),a4                                ; $050e8
 		dbra    d7,L_050d2                                ; $050ec
-		movem.l (D_02a1a).w,d0-d3                         ; $050f0
+		movem.l (Palette).w,d0-d3                         ; $050f0
 		movem.l d0-d3,(D_02a6a).w                         ; $050f6
 		move.w  #$1,(D_00962).w                           ; $050fc
 		rts                                               ; $05102
@@ -3360,7 +3499,7 @@ L_05104:
 		move.w  #$1,(D_00962).w                           ; $0510e
 L_05114:
 		rts                                               ; $05114
-D_05116:
+PaletteTitle:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05116
 		dc.b	$06,$66,$00,$00,$04,$00,$08,$00,$0e,$00,$0a,$00,$06,$00,$04,$00	; $05126
 L_05136:
@@ -3369,12 +3508,12 @@ L_05136:
 		clr.w   (D_052d0).l                               ; $05142
 		clr.w   (D_05180).l                               ; $05148
 		clr.w   (D_05182).l                               ; $0514e
-		jsr     (L_0785c).l                               ; $05154
+		jsr     (Random).l                                ; $05154
 		andi.w  #$6,d0                                    ; $0515a
 		lea.l   (D_05186).l,a0                            ; $0515e
 		move.w  (a0,d0.w),(D_05184).l                     ; $05164
-		movem.l (D_05116).w,d0-d7                         ; $0516c
-		movem.l d0-d7,(D_02a5a).w                         ; $05172
+		movem.l (PaletteTitle).w,d0-d7                    ; $0516c
+		movem.l d0-d7,(PaletteWork).w                     ; $05172
 		move.w  #$1,(D_00962).w                           ; $05178
 		rts                                               ; $0517e
 D_05180:
@@ -3399,7 +3538,7 @@ L_05206:
 		jsr     (L_055bc).l                               ; $05206
 		move.w  (D_05180).w,d7                            ; $0520c
 		move.w  (D_05182).w,d6                            ; $05210
-		move.b  (D_00608).w,d0                            ; $05214
+		move.b  (FrameCounter).w,d0                       ; $05214
 		andi.w  #$0,d0                                    ; $05218
 		bne.w   L_05296                                   ; $0521c
 		lea.l   (D_0518e).w,a6                            ; $05220
@@ -3490,7 +3629,7 @@ D_053ba:
 		dc.l	L_05504		; $053c6
 L_053ca:
 		jsr     (L_055bc).l                               ; $053ca
-		move.b  (D_00608).w,d0                            ; $053d0
+		move.b  (FrameCounter).w,d0                       ; $053d0
 		andi.w  #$0,d0                                    ; $053d4
 		bne.w   L_0546e                                   ; $053d8
 		move.w  #$e,d7                                    ; $053dc
@@ -3645,7 +3784,7 @@ L_055a4:
 L_055ba:
 		rts                                               ; $055ba
 L_055bc:
-		move.b  (D_00608).w,d0                            ; $055bc
+		move.b  (FrameCounter).w,d0                       ; $055bc
 		andi.w  #$3,d0                                    ; $055c0
 		bne.w   L_055d8                                   ; $055c4
 		movem.w (D_02a6c).w,d0-d6                         ; $055c8
@@ -3666,7 +3805,7 @@ L_055de:
 L_055f6:
 		jsr     (L_055bc).w                               ; $055f6
 		jsr     (L_0562e).l                               ; $055fa
-		btst.b  #$0,(D_00608).w                           ; $05600
+		btst.b  #$0,(FrameCounter).w                      ; $05600
 		beq.w   L_05610                                   ; $05606
 		jsr     (L_056aa).l                               ; $0560a
 L_05610:
@@ -3752,7 +3891,7 @@ L_05720:
 		cmp.w   d0,d1                                     ; $05730
 		blt.w   L_0578a                                   ; $05732
 		clr.w   (D_0095e).w                               ; $05736
-		lea.l   (D_02a5a).w,a0                            ; $0573a
+		lea.l   (PaletteWork).w,a0                        ; $0573a
 		move.w  #$f,d7                                    ; $0573e
 L_05742:
 		move.w  #$f,d2                                    ; $05742
@@ -3846,7 +3985,7 @@ L_05940:
 L_05972:
 		rts                                               ; $05972
 L_05974:
-		lea.l   (D_248ca).l,a0                            ; $05974
+		lea.l   (TitlePicture).l,a0                       ; $05974
 		lea.l   $7190a.l,a1                               ; $0597a
 		move.w  #$78,d7                                   ; $05980
 L_05984:
@@ -4009,7 +4148,7 @@ L_05b6e:
 		clr.b   (D_00683).w                               ; $05bac
 		clr.b   (D_00684).w                               ; $05bb0
 		clr.b   (D_00685).w                               ; $05bb4
-		jsr     (L_0785c).l                               ; $05bb8
+		jsr     (Random).l                                ; $05bb8
 		andi.w  #$1,d0                                    ; $05bbe
 		bne.w   L_05be4                                   ; $05bc2
 		move.b  #$0,(D_0067a).w                           ; $05bc6
@@ -4055,7 +4194,7 @@ L_05c4e:
 		jsr     (L_065a6).l                               ; $05c66
 		tst.w   (D_0094a).w                               ; $05c6c
 		beq.w   L_05c78                                   ; $05c70
-		jsr     (L_013f6).w                               ; $05c74
+		jsr     (SfxFromAnimation).w                      ; $05c74
 L_05c78:
 		jsr     (L_0615a).l                               ; $05c78
 		bne.w   L_05be4                                   ; $05c7e
@@ -4075,7 +4214,7 @@ L_05c9c:
 		move.b  $3(a1,d2.w),(a2,d2.w)                     ; $05cb6
 		dbra    d2,L_05c9c                                ; $05cbc
 		clr.w   d2                                        ; $05cc0
-		move.b  #$1,(D_00678).w                           ; $05cc2
+		move.b  #$1,(GameState).w                         ; $05cc2
 		rts                                               ; $05cc8
 D_05cca:
 		dc.b	$00,$01,$00	; $05cca
@@ -4166,7 +4305,7 @@ L_05e04:
 		lsr.b   #$4,d0                                    ; $05e1c
 		move.b  (D_00693).w,d1                            ; $05e1e
 		bne.w   L_05e38                                   ; $05e22
-		jsr     (L_0785c).l                               ; $05e26
+		jsr     (Random).l                                ; $05e26
 		andi.w  #$1f,d0                                   ; $05e2c
 		lea.l   (D_05cec).w,a0                            ; $05e30
 		move.b  (a0,d0.w),d0                              ; $05e34
@@ -4207,11 +4346,11 @@ L_05eae:
 		lea.l   (L_00be0+2).w,a0                          ; $05eb4
 		tst.w   -$5c8(a0)                                 ; $05eb8
 		beq.w   L_05ec6                                   ; $05ebc
-		move.l  #L_00f8a,(a7)                             ; $05ec0
+		move.l  #PauseSpin,(a7)                           ; $05ec0
 L_05ec6:
 		tst.w   (D_00958).w                               ; $05ec6
 		bne.w   L_05ed2                                   ; $05eca
-		jsr     (L_013f6).w                               ; $05ece
+		jsr     (SfxFromAnimation).w                      ; $05ece
 L_05ed2:
 		jsr     (L_06548).l                               ; $05ed2
 		tst.b   (D_007d1).w                               ; $05ed8
@@ -4284,7 +4423,7 @@ L_05fd0:
 		move.b  #$23,(D_00691).w                          ; $05ff0
 		move.b  #$c8,(D_007d1).w                          ; $05ff6
 		jsr     (L_0656c).l                               ; $05ffc
-		move.b  #$8,(D_00678).w                           ; $06002
+		move.b  #$8,(GameState).w                         ; $06002
 		clr.b   (D_008f8).w                               ; $06008
 		jmp     (L_061d2).l                               ; $0600c
 L_06012:
@@ -4333,7 +4472,7 @@ L_0609c:
 		bne.w   L_0619e                                   ; $060c8
 		move.b  #$4,d1                                    ; $060cc
 L_060d0:
-		move.b  d1,(D_00678).w                            ; $060d0
+		move.b  d1,(GameState).w                          ; $060d0
 		move.b  (D_008eb).w,d2                            ; $060d4
 		lea.l   (D_05cd0).w,a0                            ; $060d8
 		move.b  (a0,d2.w),d0                              ; $060dc
@@ -4361,7 +4500,7 @@ L_060ec:
 		clr.w   (D_00954).w                               ; $06132
 		move.b  #$14,(D_007d1).w                          ; $06136
 		jsr     (L_0656c).l                               ; $0613c
-		move.b  (D_00678).w,d0                            ; $06142
+		move.b  (GameState).w,d0                          ; $06142
 		cmpi.b  #$4,d0                                    ; $06146
 		beq.w   L_061d2                                   ; $0614a
 		jsr     (L_0623c).l                               ; $0614e
@@ -4371,7 +4510,7 @@ L_0615a:
 		bne.w   L_0619c                                   ; $0615e
 		cmpi.b  #$39,(D_00986).w                          ; $06162
 		beq.w   L_0618a                                   ; $06168
-		cmpi.b  #$6,(D_00678).w                           ; $0616c
+		cmpi.b  #$6,(GameState).w                         ; $0616c
 		bne.w   L_06198                                   ; $06172
 		btst.b  #$4,(D_00850).w                           ; $06176
 		bne.w   L_0618a                                   ; $0617c
@@ -4388,7 +4527,7 @@ L_0619c:
 		rts                                               ; $0619c
 L_0619e:
 		move.b  (D_00697).w,(D_0085a).w                   ; $0619e
-		move.b  #$4,(D_00678).w                           ; $061a4
+		move.b  #$4,(GameState).w                         ; $061a4
 		move.b  #$11,(D_00691).w                          ; $061aa
 		move.b  #$c8,(D_007d1).w                          ; $061b0
 		jsr     (L_0656c).l                               ; $061b6
@@ -4510,7 +4649,7 @@ L_0632e:
 		beq.w   L_06356                                   ; $0634e
 		move.b  #$7,d0                                    ; $06352
 L_06356:
-		move.b  d0,(D_00678).w                            ; $06356
+		move.b  d0,(GameState).w                          ; $06356
 		clr.b   (D_0080e).w                               ; $0635a
 		clr.b   (D_0080f).w                               ; $0635e
 		clr.b   (D_00810).w                               ; $06362
@@ -4576,7 +4715,7 @@ L_06402:
 		move.b  $3(a1,d2.w),d0                            ; $06440
 L_06444:
 		move.b  d0,$6(a0)                                 ; $06444
-		jsr     (L_0785c).l                               ; $06448
+		jsr     (Random).l                                ; $06448
 		andi.w  #$3,d0                                    ; $0644e
 		add.b   -$3(a1,d2.w),d0                           ; $06452
 		move.b  d0,$3(a0)                                 ; $06456
@@ -4661,7 +4800,7 @@ D_065a0:
 L_065a6:
 		clr.w   d2                                        ; $065a6
 		move.b  (D_0060f).w,d2                            ; $065a8
-		add.b   (D_00612).w,d2                            ; $065ac
+		add.b   (MusicSlowFlag).w,d2                      ; $065ac
 		lea.l   (D_065a0).w,a0                            ; $065b0
 		clr.w   d1                                        ; $065b4
 		move.b  (a0,d2.w),d1                              ; $065b6
@@ -4684,7 +4823,7 @@ L_065c4:
 		move.l  (a0,d0.w),(D_00638).w                     ; $065f6
 		move.l  $8(a0,d0.w),(D_0063c).w                   ; $065fc
 		move.l  (D_0063c).w,(D_00640).w                   ; $06602
-		move.l  $10(a0,d0.w),(D_00634).w                  ; $06608
+		move.l  $10(a0,d0.w),(ScreenFront).w              ; $06608
 		move.l  $18(a0,d0.w),(D_096cc).l                  ; $0660e
 		move.l  $20(a0,d0.w),(D_096d0).l                  ; $06616
 		move.l  $28(a0,d0.w),(D_096d4).l                  ; $0661e
@@ -4700,26 +4839,26 @@ D_0663c:
 D_06674:
 		dc.b	$40,$41,$42,$43,$44,$00	; $06674
 L_0667a:
-		cmpi.b  #$5,(D_00678).w                           ; $0667a
+		cmpi.b  #$5,(GameState).w                         ; $0667a
 		beq.w   L_0668e                                   ; $06680
-		cmpi.b  #$7,(D_00678).w                           ; $06684
+		cmpi.b  #$7,(GameState).w                         ; $06684
 		bne.w   L_06698                                   ; $0668a
 L_0668e:
-		btst.b  #$0,(D_00608).w                           ; $0668e
+		btst.b  #$0,(FrameCounter).w                      ; $0668e
 		beq.w   L_06a4a                                   ; $06694
 L_06698:
 		lea.l   (D_00986).w,a1                            ; $06698
 		jsr     (L_06a4c).l                               ; $0669c
-		tst.w   (D_0094c).w                               ; $066a2
+		tst.w   (PauseFlag).w                             ; $066a2
 		beq.w   L_066b8                                   ; $066a6
 		tst.b   (a1)                                      ; $066aa
 		beq.w   L_06a4a                                   ; $066ac
-		clr.w   (D_0094c).w                               ; $066b0
+		clr.w   (PauseFlag).w                             ; $066b0
 		bra.w   L_06a26                                   ; $066b4
 L_066b8:
 		cmpi.l  #$a19392ac,(D_00976).w                    ; $066b8
 		bne.w   L_066ce                                   ; $066c0
-		move.w  #$1,(D_0094c).w                           ; $066c4
+		move.w  #$1,(PauseFlag).w                         ; $066c4
 		bra.w   L_06a26                                   ; $066ca
 L_066ce:
 		clr.w   d0                                        ; $066ce
@@ -4729,11 +4868,11 @@ L_066ce:
 		jmp     (L_06a4a).l                               ; $066de
 		dc.b	$0c,$38,$00,$19,$06,$08,$6d,$00,$03,$5e,$60,$00,$03,$3e	; $066e4
 L_066f2:
-		cmpi.b  #$5,(D_00678).w                           ; $066f2
+		cmpi.b  #$5,(GameState).w                         ; $066f2
 		beq.w   L_0673a                                   ; $066f8
-		cmpi.b  #$7,(D_00678).w                           ; $066fc
+		cmpi.b  #$7,(GameState).w                         ; $066fc
 		beq.w   L_0673a                                   ; $06702
-		cmpi.b  #$8,(D_00678).w                           ; $06706
+		cmpi.b  #$8,(GameState).w                         ; $06706
 		beq.w   L_0673a                                   ; $0670c
 		move.w  #$4,d2                                    ; $06710
 		lea.l   (D_06674).w,a0                            ; $06714
@@ -4759,9 +4898,9 @@ L_06750:
 		beq.b   L_06742                                   ; $06754
 		cmpi.l  #$a19e9f14,(D_00976).w                    ; $06756
 		bne.w   L_0676e                                   ; $0675e
-		jsr     (L_0133c).w                               ; $06762
-		jsr     (L_0133c).w                               ; $06766
-		jsr     (L_0133c).w                               ; $0676a
+		jsr     (MusicTick).w                             ; $06762
+		jsr     (MusicTick).w                             ; $06766
+		jsr     (MusicTick).w                             ; $0676a
 L_0676e:
 		cmpi.l  #$a197a614,(D_00976).w                    ; $0676e
 		bne.w   L_067a4                                   ; $06776
@@ -4798,7 +4937,7 @@ L_067f4:
 		bra.w   L_06a26                                   ; $06808
 L_0680c:
 		cmpi.l  #$94979426,(D_00976).w                    ; $0680c
-		beq.w   L_017a0                                   ; $06814
+		beq.w   Init                                      ; $06814
 		cmpi.b  #$1f,(a1)                                 ; $06818
 		bne.w   L_06838                                   ; $0681c
 		move.l  #$4440333,d0                              ; $06820
@@ -4815,9 +4954,9 @@ L_06838:
 		cmpi.b  #$4e,(a1)                                 ; $06840
 		bne.w   L_0685a                                   ; $06844
 L_06848:
-		cmpi.w  #$f,(D_00626).w                           ; $06848
+		cmpi.w  #$f,(MusicVolume).w                       ; $06848
 		beq.w   L_0687a                                   ; $0684e
-		addq.w  #$1,(D_00626).w                           ; $06852
+		addq.w  #$1,(MusicVolume).w                       ; $06852
 		bra.w   L_06a26                                   ; $06856
 L_0685a:
 		cmpi.b  #$c,(a1)                                  ; $0685a
@@ -4825,9 +4964,9 @@ L_0685a:
 		cmpi.b  #$4a,(a1)                                 ; $06862
 		bne.w   L_0687a                                   ; $06866
 L_0686a:
-		tst.w   (D_00626).w                               ; $0686a
+		tst.w   (MusicVolume).w                           ; $0686a
 		beq.w   L_0687a                                   ; $0686e
-		subq.w  #$1,(D_00626).w                           ; $06872
+		subq.w  #$1,(MusicVolume).w                       ; $06872
 		bra.w   L_06a26                                   ; $06876
 L_0687a:
 		move.l  (D_00976).w,d0                            ; $0687a
@@ -4844,7 +4983,7 @@ L_06892:
 L_068aa:
 		cmpi.b  #$30,(a1)                                 ; $068aa
 		bne.b   L_068ca                                   ; $068ae
-		cmpi.b  #$5,(D_00678).w                           ; $068b0
+		cmpi.b  #$5,(GameState).w                         ; $068b0
 		bne.w   L_068ca                                   ; $068b6
 		eori.w  #$1,(D_00948).w                           ; $068ba
 		andi.w  #$1,(D_00948).w                           ; $068c0
@@ -4852,7 +4991,7 @@ L_068aa:
 L_068ca:
 		cmpi.b  #$19,(a1)                                 ; $068ca
 		bne.w   L_068ec                                   ; $068ce
-		cmpi.b  #$6,(D_00678).w                           ; $068d2
+		cmpi.b  #$6,(GameState).w                         ; $068d2
 		bne.w   L_068ec                                   ; $068d8
 		eori.w  #$1,(D_0094a).w                           ; $068dc
 		andi.w  #$1,(D_0094a).w                           ; $068e2
@@ -4870,9 +5009,9 @@ L_06904:
 L_0690c:
 		tst.w   (D_00952).w                               ; $0690c
 		bne.w   L_06994                                   ; $06910
-		cmpi.b  #$1,(D_00678).w                           ; $06914
+		cmpi.b  #$1,(GameState).w                         ; $06914
 		beq.w   L_06928                                   ; $0691a
-		cmpi.b  #$3,(D_00678).w                           ; $0691e
+		cmpi.b  #$3,(GameState).w                         ; $0691e
 		bne.w   L_06994                                   ; $06924
 L_06928:
 		clr.w   d0                                        ; $06928
@@ -4899,7 +5038,7 @@ L_06960:
 		move.b  (a0,d0.w),d2                              ; $0696c
 		add.w   d2,(D_00628).w                            ; $06970
 		cmpi.w  #$1,(D_00628).w                           ; $06974
-		bgt.w   L_017a0                                   ; $0697a
+		bgt.w   Init                                      ; $0697a
 		move.w  #$fa,(D_00952).w                          ; $0697e
 		move.b  #$2,(D_0060f).w                           ; $06984
 		jsr     (L_06c22).l                               ; $0698a
@@ -4907,22 +5046,22 @@ L_06960:
 L_06994:
 		cmpi.b  #$3d,(a1)                                 ; $06994
 		bne.w   L_069ba                                   ; $06998
-		tst.b   (D_00610).w                               ; $0699c
+		tst.b   (MusicEnabled).w                          ; $0699c
 		beq.w   L_069ac                                   ; $069a0
-		jsr     (L_01368).w                               ; $069a4
+		jsr     (StopAllAudio).w                          ; $069a4
 		bra.w   L_06a26                                   ; $069a8
 L_069ac:
-		move.b  #$1,(D_00610).w                           ; $069ac
-		jsr     (L_013be).w                               ; $069b2
+		move.b  #$1,(MusicEnabled).w                      ; $069ac
+		jsr     (MusicOn).w                               ; $069b2
 		bra.w   L_06a26                                   ; $069b6
 L_069ba:
 		cmpi.b  #$3e,(a1)                                 ; $069ba
 		bne.w   L_069d2                                   ; $069be
-		eori.b  #$1,(D_00611).w                           ; $069c2
-		andi.b  #$1,(D_00611).w                           ; $069c8
+		eori.b  #$1,(SfxEnabled).w                        ; $069c2
+		andi.b  #$1,(SfxEnabled).w                        ; $069c8
 		bra.w   L_06a26                                   ; $069ce
 L_069d2:
-		move.b  (D_00608).w,d0                            ; $069d2
+		move.b  (FrameCounter).w,d0                       ; $069d2
 		andi.w  #$ff,d0                                   ; $069d6
 		cmpi.w  #$19,d0                                   ; $069da
 		blt.w   L_06a4a                                   ; $069de
@@ -5012,7 +5151,7 @@ D_06b37:
 D_06b3c:
 		dc.b	$54,$49,$4d,$45,$3d,$00	; $06b3c
 L_06b42:
-		cmpi.b  #$6,(D_00678).w                           ; $06b42
+		cmpi.b  #$6,(GameState).w                         ; $06b42
 		beq.w   L_06b80                                   ; $06b48
 		lea.l   (D_06b3c).w,a0                            ; $06b4c
 		tst.w   (D_00632).w                               ; $06b50
@@ -5029,7 +5168,7 @@ L_06b7a:
 		move.w  #$20,d1                                   ; $06b7a
 		bra.b   L_06b9c                                   ; $06b7e
 L_06b80:
-		move.b  (D_00608).w,d0                            ; $06b80
+		move.b  (FrameCounter).w,d0                       ; $06b80
 		lsr.w   #$4,d0                                    ; $06b84
 		andi.w  #$1,d0                                    ; $06b86
 		lea.l   (D_06b30).w,a0                            ; $06b8a
@@ -5051,7 +5190,7 @@ D_06bb8:
 		dc.b	$01,$07	; $06bb8
 L_06bba:
 		move.b  #$6,(D_0092d).w                           ; $06bba
-		cmpi.b  #$1,(D_00678).w                           ; $06bc0
+		cmpi.b  #$1,(GameState).w                         ; $06bc0
 		bne.w   L_06be8                                   ; $06bc6
 		cmpi.b  #$6,(D_007df).w                           ; $06bca
 		bge.w   L_06be8                                   ; $06bd0
@@ -5078,7 +5217,7 @@ L_06c22:
 		clr.w   d0                                        ; $06c22
 		move.b  (D_0060f).w,d0                            ; $06c24
 		clr.w   d1                                        ; $06c28
-		move.b  (D_00612).w,d1                            ; $06c2a
+		move.b  (MusicSlowFlag).w,d1                      ; $06c2a
 		sub.w   d1,d0                                     ; $06c2e
 		lsl.w   #$2,d0                                    ; $06c30
 		lea.l   (D_06c0e).w,a0                            ; $06c32
@@ -5157,7 +5296,7 @@ L_06d24:
 		move.b  (a0,d2.w),d0                              ; $06d30
 		beq.w   L_06e42                                   ; $06d34
 L_06d38:
-		move.b  (D_00678).w,d0                            ; $06d38
+		move.b  (GameState).w,d0                          ; $06d38
 		cmpi.w  #$3,d0                                    ; $06d3c
 		bne.w   L_06d4e                                   ; $06d40
 		move.w  d7,d2                                     ; $06d44
@@ -5333,7 +5472,7 @@ L_06ff0:
 		clr.w   d0                                        ; $06ff0
 		clr.w   d1                                        ; $06ff2
 		clr.w   d2                                        ; $06ff4
-		move.b  (D_00678).w,d0                            ; $06ff6
+		move.b  (GameState).w,d0                          ; $06ff6
 		cmpi.b  #$1,d0                                    ; $06ffa
 		beq.w   L_0700a                                   ; $06ffe
 		tst.b   (D_008f8).w                               ; $07002
@@ -5395,7 +5534,7 @@ L_070a0:
 		cmpi.b  #$2,d2                                    ; $070cc
 		bne.w   L_07132                                   ; $070d0
 L_070d4:
-		jsr     (L_0785c).l                               ; $070d4
+		jsr     (Random).l                                ; $070d4
 		clr.w   d3                                        ; $070da
 		move.b  (D_008ff).w,d1                            ; $070dc
 		bmi.w   L_070f4                                   ; $070e0
@@ -5423,7 +5562,7 @@ L_07110:
 		move.b  (a0,d1.w),d0                              ; $07128
 		jmp     (L_0727e).l                               ; $0712c
 L_07132:
-		jsr     (L_0785c).l                               ; $07132
+		jsr     (Random).l                                ; $07132
 		clr.w   d1                                        ; $07138
 		move.b  (D_008ff).w,d1                            ; $0713a
 		bmi.w   L_07154                                   ; $0713e
@@ -5447,7 +5586,7 @@ L_07176:
 		clr.w   d1                                        ; $07176
 		move.b  (D_00900).w,d1                            ; $07178
 		bmi.w   L_07198                                   ; $0717c
-		jsr     (L_0785c).l                               ; $07180
+		jsr     (Random).l                                ; $07180
 		lea.l   (D_072ae).l,a0                            ; $07186
 		clr.w   d3                                        ; $0718c
 		move.b  (a0,d1.w),d3                              ; $0718e
@@ -5562,7 +5701,7 @@ D_073d3:
 L_073de:
 		move.l  d0,-(a7)                                  ; $073de
 L_073e0:
-		jsr     (L_0785c).l                               ; $073e0
+		jsr     (Random).l                                ; $073e0
 		andi.w  #$1f,d0                                   ; $073e6
 		andi.w  #$ff,d1                                   ; $073ea
 		cmp.w   d1,d0                                     ; $073ee
@@ -5740,11 +5879,11 @@ L_07736:
 L_0773a:
 		rts                                               ; $0773a
 L_0773c:
-		cmpi.b  #$0,(D_00678).w                           ; $0773c
+		cmpi.b  #$0,(GameState).w                         ; $0773c
 		beq.w   L_0775a                                   ; $07742
-		move.b  (D_00608).w,d0                            ; $07746
+		move.b  (FrameCounter).w,d0                       ; $07746
 L_0774a:
-		cmp.b   (D_00608).w,d0                            ; $0774a
+		cmp.b   (FrameCounter).w,d0                       ; $0774a
 		beq.b   L_0774a                                   ; $0774e
 		tst.w   d1                                        ; $07750
 		beq.w   L_0775a                                   ; $07752
@@ -5781,10 +5920,10 @@ L_0778e:
 		blt.b   L_0778e                                   ; $077a6
 		rts                                               ; $077a8
 L_077aa:
-		move.b  #$0,(D_00678).w                           ; $077aa
-		jsr     (L_013cc).w                               ; $077b0
+		move.b  #$0,(GameState).w                         ; $077aa
+		jsr     (SfxReset).w                              ; $077b0
 		jsr     (L_077c6).l                               ; $077b4
-		move.b  #$1,(D_00678).w                           ; $077ba
+		move.b  #$1,(GameState).w                         ; $077ba
 		jsr     (L_065c4).w                               ; $077c0
 		rts                                               ; $077c4
 L_077c6:
@@ -5796,7 +5935,7 @@ L_077ce:
 		clr.w   d0                                        ; $077d6
 		move.b  #$4,(D_00615).w                           ; $077d8
 		move.l  #$78000,(D_00638).w                       ; $077de
-		move.l  #$70000,(D_00634).w                       ; $077e6
+		move.l  #$70000,(ScreenFront).w                   ; $077e6
 		move.l  #$66e20,(D_096d4).l                       ; $077ee
 		move.l  #$6ae20,(D_096d8).l                       ; $077f8
 		move.l  #$68e20,(D_096cc).l                       ; $07802
@@ -5820,7 +5959,7 @@ D_07858:
 		dc.b	$00,$00	; $07858
 D_0785a:
 		dc.b	$00,$00	; $0785a
-L_0785c:
+Random:
 		jsr     (L_0786a).l                               ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
 		rts                                               ; $07868
@@ -5832,9 +5971,9 @@ L_0786a:
 		addi.w  #$2b3,(D_0785a).w                         ; $0787e
 		clr.l   d0                                        ; $07884
 		move.w  (D_0092e).w,d0                            ; $07886
-		lea.l   (L_0785c).w,a0                            ; $0788a
+		lea.l   (Random).w,a0                             ; $0788a
 		move.b  (a0,d0.w),d0                              ; $0788e
-		add.b   (D_00608).w,d0                            ; $07892
+		add.b   (FrameCounter).w,d0                       ; $07892
 		move.b  $64(a0,d0.w),d3                           ; $07896
 		eor.b   d3,d0                                     ; $0789a
 		sub.b   (D_0092e).w,d0                            ; $0789c
@@ -6115,7 +6254,7 @@ L_07c32:
 		move.b  (D_0092d).w,d4                            ; $07c6e
 		andi.w  #$f,d4                                    ; $07c72
 		lsl.w   #$3,d4                                    ; $07c76
-		lea.l   (D_08e1e).l,a3                            ; $07c78
+		lea.l   (TextColourTable).l,a3                    ; $07c78
 		movem.w (a3,d4.w),d4-d7                           ; $07c7e
 		moveq   #7,d3                                     ; $07c84
 L_07c86:
@@ -6319,7 +6458,7 @@ L_07ee4:
 		move.w  #$8a,d2                                   ; $07ef2
 		move.w  #$7,d6                                    ; $07ef6
 		movea.l #D_22e7e,a0                               ; $07efa
-		movea.l (D_00634).w,a1                            ; $07f00
+		movea.l (ScreenFront).w,a1                        ; $07f00
 		suba.l  a5,a5                                     ; $07f04
 		jsr     (L_1bcbc).l                               ; $07f06
 		movea.l (D_00638).w,a1                            ; $07f0c
@@ -6343,7 +6482,7 @@ L_07f44:
 		clr.w   d1                                        ; $07f46
 		clr.w   d2                                        ; $07f48
 		clr.w   d3                                        ; $07f4a
-		cmpi.b  #$6,(D_00678).w                           ; $07f4c
+		cmpi.b  #$6,(GameState).w                         ; $07f4c
 		bne.w   L_07f62                                   ; $07f52
 		move.b  #$22,(D_00874).w                          ; $07f56
 		jmp     (L_08146).l                               ; $07f5c
@@ -6556,7 +6695,7 @@ L_081e8:
 		asl.b   #$2,d0                                    ; $081f0
 		addi.w  #$14,d0                                   ; $081f2
 		move.b  d0,(D_00680).w                            ; $081f6
-		jsr     (L_093c8).l                               ; $081fa
+		jsr     (DrawFighterWhite).l                      ; $081fa
 		movem.w (a7)+,d0-d2                               ; $08200
 		move.b  d2,(D_00680).w                            ; $08204
 		move.b  d1,(D_00683).w                            ; $08208
@@ -6585,10 +6724,10 @@ L_0827a:
 		tst.b   (D_008ea).w                               ; $08286
 		beq.w   L_082f2                                   ; $0828a
 		subq.b  #$1,(D_008ea).w                           ; $0828e
-		jsr     (L_0785c).w                               ; $08292
+		jsr     (Random).w                                ; $08292
 		andi.w  #$1f,d0                                   ; $08296
 		move.b  (a3,d0.w),(a4,d7.w)                       ; $0829a
-		jsr     (L_0785c).w                               ; $082a0
+		jsr     (Random).w                                ; $082a0
 		andi.w  #$1f,d0                                   ; $082a4
 		move.b  $21(a3,d0.w),$8(a4,d7.w)                  ; $082a8
 		move.b  #$3,-$8(a4,d7.w)                          ; $082ae
@@ -6906,12 +7045,12 @@ L_08c2a:
 		move.b  (D_00886).w,d2                            ; $08c50
 		andi.w  #$3f,d2                                   ; $08c54
 		adda.l  d2,a0                                     ; $08c58
-		lea.l   (D_0909e).l,a1                            ; $08c5a
+		lea.l   (Font).l,a1                               ; $08c5a
 		lea.l   (a1,d0.w),a1                              ; $08c60
 		move.b  (D_0092c).w,d0                            ; $08c64
 		andi.w  #$f,d0                                    ; $08c68
 		lsl.w   #$3,d0                                    ; $08c6c
-		lea.l   (D_08e1e).l,a2                            ; $08c6e
+		lea.l   (TextColourTable).l,a2                    ; $08c6e
 		movem.w (a2,d0.w),d4-d7                           ; $08c74
 		clr.w   d1                                        ; $08c7a
 L_08c7c:
@@ -6938,7 +7077,7 @@ L_08ca8:
 		move.b  (D_0092c).w,d0                            ; $08cc0
 		andi.w  #$f,d0                                    ; $08cc4
 		lsl.w   #$3,d0                                    ; $08cc8
-		lea.l   (D_08e1e).l,a0                            ; $08cca
+		lea.l   (TextColourTable).l,a0                    ; $08cca
 		movem.w (a0,d0.w),d4-d7                           ; $08cd0
 		jsr     (L_08d5e).l                               ; $08cd6
 		move.w  #$0,d3                                    ; $08cdc
@@ -7022,7 +7161,7 @@ L_08dd0:
 		movea.l #D_04920,a5                               ; $08dd4
 		movea.l a5,a6                                     ; $08dda
 		adda.l  (D_00638).w,a6                            ; $08ddc
-		adda.l  #D_2c5ca,a5                               ; $08de0
+		adda.l  #ArenaPicture,a5                          ; $08de0
 		move.w  #$14,d7                                   ; $08de6
 L_08dea:
 		movem.l (a5)+,d0-d6/a0-a2                         ; $08dea
@@ -7037,7 +7176,7 @@ L_08dea:
 		dbra    d7,L_08dea                                ; $08e14
 		movem.l (a7)+,d0-d7/a0-a6                         ; $08e18
 		rts                                               ; $08e1c
-D_08e1e:
+TextColourTable:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$ff,$ff,$00,$00,$00,$00,$00,$00	; $08e1e
 		dc.b	$00,$00,$ff,$ff,$00,$00,$00,$00,$ff,$ff,$ff,$ff,$00,$00,$00,$00	; $08e2e
 		dc.b	$00,$00,$00,$00,$ff,$ff,$00,$00,$ff,$ff,$00,$00,$ff,$ff,$00,$00	; $08e3e
@@ -7079,7 +7218,14 @@ D_08e9e:
 		dc.b	$0e,$10,$26,$3f,$20,$20,$1f,$00,$dc,$c2,$01,$ff,$01,$01,$fe,$00	; $0906e
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$c5,$c8,$08,$09,$87,$00,$00	; $0907e
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0908e
-D_0909e:
+
+;-----------------------------------------------------------------------------
+; Font - 48 characters, 8x5 pixels, 1 bitplane, character codes $30-$5f
+; Text uses this mapping: 0-9 A-Z as normal, @ = space, < = full stop,
+; : = comma, ; = !, = = +, [ = equals, \ = -, ] = apostrophe, ^ = /,
+; _ = umlaut.
+;-----------------------------------------------------------------------------
+Font:
 		dc.b	$3c,$66,$66,$66,$3c,$18,$38,$18,$18,$3c,$3c,$66,$0e,$38,$7e,$3c	; $0909e
 		dc.b	$06,$1c,$06,$3c,$60,$6c,$6c,$7e,$0c,$3e,$30,$7c,$06,$7c,$3c,$60	; $090ae
 		dc.b	$7c,$66,$3c,$7e,$06,$0c,$18,$30,$3c,$66,$3c,$66,$3c,$3c,$66,$3e	; $090be
@@ -7220,13 +7366,17 @@ L_092fe:
 		jsr     (L_1bb12).l                               ; $0935e
 L_09364:
 		rts                                               ; $09364
-D_09366:
-		dc.l	L_093c8		; $09366
-		dc.l	L_094c8		; $0936a
-		dc.l	L_095ce		; $0936e
-		dc.l	L_095ce		; $09372
+
+;-----------------------------------------------------------------------------
+; DrawFighterTable - one routine per fighter, chosen by $67a
+;-----------------------------------------------------------------------------
+DrawFighterTable:
+		dc.l	DrawFighterWhite		; $09366
+		dc.l	DrawFighterRed		; $0936a
+		dc.l	DrawFighterBlue		; $0936e
+		dc.l	DrawFighterBlue		; $09372
 L_09376:
-		lea.l   (D_09366).l,a0                            ; $09376
+		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (D_0067a).w,d0                            ; $0937c
 		andi.w  #$3,d0                                    ; $09380
 		move.w  d0,(D_0093e).w                            ; $09384
@@ -7246,15 +7396,26 @@ L_09376:
 		jsr     (L_092fe).l                               ; $093c0
 L_093c6:
 		rts                                               ; $093c6
-L_093c8:
+
+;-----------------------------------------------------------------------------
+; DrawFighterWhite - CPU-drawn masked fighter
+; Frame from FighterFrameTable (or the mirrored table when facing left).
+; Each run: screen offset + line count; each line = 3 words (one 16-pixel
+; column) shifted by 0-14 (2-pixel steps) with ror.l. Mask = w0|w1|w2.
+; White: plane1=w0, plane2=w1, plane3=w2 (plane0 cleared).
+; Red ($94c8) also writes w1 to plane0; blue ($95ce) w1 to plane0 and
+; nothing to plane2 - one set of frames, three colour schemes.
+; If shadows are on, the mask is also OR-ed into a 1-plane buffer.
+;-----------------------------------------------------------------------------
+DrawFighterWhite:
 		clr.w   d0                                        ; $093c8
 		suba.l  a1,a1                                     ; $093ca
 		move.b  (D_0067d).w,d0                            ; $093cc
 		asl.w   #$2,d0                                    ; $093d0
-		lea.l   (D_48220).l,a0                            ; $093d2
+		lea.l   (FighterFrameTable).l,a0                  ; $093d2
 		tst.b   (D_00683).w                               ; $093d8
 		beq.w   L_093e6                                   ; $093dc
-		lea.l   (D_57820).l,a0                            ; $093e0
+		lea.l   (FighterFrameTableMirrored).l,a0          ; $093e0
 L_093e6:
 		move.l  (a0,d0.w),d0                              ; $093e6
 		tst.l   d0                                        ; $093ea
@@ -7334,18 +7495,18 @@ L_094b4:
 		move.l  a3,(D_00640).w                            ; $094b4
 		move.b  (D_0067d).w,d0                            ; $094b8
 		move.b  (D_00683).w,d1                            ; $094bc
-		jsr     (L_0af7e).l                               ; $094c0
+		jsr     (DrawShadow).l                            ; $094c0
 L_094c6:
 		rts                                               ; $094c6
-L_094c8:
+DrawFighterRed:
 		clr.w   d0                                        ; $094c8
 		suba.l  a1,a1                                     ; $094ca
 		move.b  (D_0067e).w,d0                            ; $094cc
 		asl.w   #$2,d0                                    ; $094d0
-		lea.l   (D_48220).l,a0                            ; $094d2
+		lea.l   (FighterFrameTable).l,a0                  ; $094d2
 		tst.b   (D_00684).w                               ; $094d8
 		beq.w   L_094e6                                   ; $094dc
-		lea.l   (D_57820).l,a0                            ; $094e0
+		lea.l   (FighterFrameTableMirrored).l,a0          ; $094e0
 L_094e6:
 		move.l  (a0,d0.w),d0                              ; $094e6
 		tst.l   d0                                        ; $094ea
@@ -7428,18 +7589,18 @@ L_095ba:
 		move.l  a3,(D_00640).w                            ; $095ba
 		move.b  (D_0067e).w,d0                            ; $095be
 		move.b  (D_00684).w,d1                            ; $095c2
-		jsr     (L_0af7e).l                               ; $095c6
+		jsr     (DrawShadow).l                            ; $095c6
 L_095cc:
 		rts                                               ; $095cc
-L_095ce:
+DrawFighterBlue:
 		clr.w   d0                                        ; $095ce
 		suba.l  a1,a1                                     ; $095d0
 		move.b  (D_0067f).w,d0                            ; $095d2
 		asl.w   #$2,d0                                    ; $095d6
-		lea.l   (D_48220).l,a0                            ; $095d8
+		lea.l   (FighterFrameTable).l,a0                  ; $095d8
 		tst.b   (D_00685).w                               ; $095de
 		beq.w   L_095ec                                   ; $095e2
-		lea.l   (D_57820).l,a0                            ; $095e6
+		lea.l   (FighterFrameTableMirrored).l,a0          ; $095e6
 L_095ec:
 		move.l  (a0,d0.w),d0                              ; $095ec
 		tst.l   d0                                        ; $095f0
@@ -7519,7 +7680,7 @@ L_096b8:
 		move.l  a3,(D_00640).w                            ; $096b8
 		move.b  (D_0067f).w,d0                            ; $096bc
 		move.b  (D_00685).w,d1                            ; $096c0
-		jsr     (L_0af7e).l                               ; $096c4
+		jsr     (DrawShadow).l                            ; $096c4
 L_096ca:
 		rts                                               ; $096ca
 D_096cc:
@@ -7617,7 +7778,7 @@ L_097ec:
 		jmp     (L_0983a).l                               ; $097ee
 L_097f4:
 		move.w  d0,-(a7)                                  ; $097f4
-		jsr     (L_0785c).w                               ; $097f6
+		jsr     (Random).w                                ; $097f6
 		move.b  d0,d1                                     ; $097fa
 		move.w  (a7)+,d0                                  ; $097fc
 		andi.w  #$7f,d1                                   ; $097fe
@@ -7628,7 +7789,7 @@ L_0980a:
 		lea.l   (D_007fc).w,a0                            ; $0980e
 		move.b  d0,(a0,d2.w)                              ; $09812
 		move.w  d0,d1                                     ; $09816
-		jsr     (L_0785c).w                               ; $09818
+		jsr     (Random).w                                ; $09818
 		andi.w  #$3f,d0                                   ; $0981c
 		addq.b  #$1,d0                                    ; $09820
 		lea.l   (D_00811).w,a0                            ; $09822
@@ -7680,7 +7841,7 @@ L_098f8:
 		clr.w   d1                                        ; $098fa
 		clr.w   d2                                        ; $098fc
 		move.b  (D_0067a).w,d2                            ; $098fe
-		move.b  (D_00678).w,d0                            ; $09902
+		move.b  (GameState).w,d0                          ; $09902
 		cmpi.b  #$6,d0                                    ; $09906
 		bne.w   L_09914                                   ; $0990a
 		jmp     (L_09a2c).l                               ; $0990e
@@ -7811,7 +7972,7 @@ L_09a92:
 		lea.l   (D_00609).w,a0                            ; $09ad2
 		move.b  (a0,d2.w),d0                              ; $09ad6
 		beq.w   L_09be6                                   ; $09ada
-		move.b  (D_00678).w,d0                            ; $09ade
+		move.b  (GameState).w,d0                          ; $09ade
 		cmpi.b  #$6,d0                                    ; $09ae2
 		beq.w   L_09be6                                   ; $09ae6
 		lea.l   (D_0081a).w,a0                            ; $09aea
@@ -8231,7 +8392,7 @@ L_0a2e6:
 		jsr     (L_0adce).l                               ; $0a2f8
 		jsr     (L_08dc8).l                               ; $0a2fe
 L_0a304:
-		move.b  #$8,(D_00678).w                           ; $0a304
+		move.b  #$8,(GameState).w                         ; $0a304
 		clr.w   d0                                        ; $0a30a
 		move.b  d0,(D_00609).w                            ; $0a30c
 		move.b  d0,(D_0060a).w                            ; $0a310
@@ -8259,7 +8420,7 @@ L_0a334:
 		move.b  d0,(a0,d2.w)                              ; $0a35a
 		subq.b  #$1,d2                                    ; $0a35e
 		bpl.b   L_0a334                                   ; $0a360
-		jsr     (L_0785c).w                               ; $0a362
+		jsr     (Random).w                                ; $0a362
 		andi.w  #$1,d0                                    ; $0a366
 		move.b  d0,(D_0082a).w                            ; $0a36a
 		move.b  #$12,(D_00680).w                          ; $0a36e
@@ -8318,7 +8479,7 @@ L_0a440:
 L_0a450:
 		move.b  #$1,(D_008f8).w                           ; $0a450
 		clr.b   (D_00862).w                               ; $0a456
-		andi.b  #$f,(D_00608).w                           ; $0a45a
+		andi.b  #$f,(FrameCounter).w                      ; $0a45a
 		jsr     (L_0a468).l                               ; $0a460
 		rts                                               ; $0a466
 L_0a468:
@@ -8351,7 +8512,7 @@ L_0a4d0:
 		add.w   (D_00944).w,d1                            ; $0a4e0
 		move.w  #$78,d2                                   ; $0a4e4
 		move.w  #$3,d6                                    ; $0a4e8
-		movea.l (D_00634).w,a1                            ; $0a4ec
+		movea.l (ScreenFront).w,a1                        ; $0a4ec
 		suba.l  a5,a5                                     ; $0a4f0
 		lea.l   (L_1bca8).l,a6                            ; $0a4f2
 		clr.w   (D_0a5b0).l                               ; $0a4f8
@@ -8446,12 +8607,12 @@ L_0a5f4:
 		adda.w  (D_00950).w,a0                            ; $0a622
 		adda.w  (D_00950).w,a1                            ; $0a626
 		mulu.w  #$5,d0                                    ; $0a62a
-		lea.l   (D_0909e).l,a2                            ; $0a62e
+		lea.l   (Font).l,a2                               ; $0a62e
 		adda.w  d0,a2                                     ; $0a634
 		move.b  (D_00935).w,d4                            ; $0a636
 		andi.w  #$f,d4                                    ; $0a63a
 		lsl.w   #$3,d4                                    ; $0a63e
-		lea.l   (D_08e1e).l,a3                            ; $0a640
+		lea.l   (TextColourTable).l,a3                    ; $0a640
 		movem.w (a3,d4.w),d4-d7                           ; $0a646
 		move.w  #$4,(D_0093c).w                           ; $0a64c
 		clr.w   d0                                        ; $0a652
@@ -8579,7 +8740,7 @@ L_0a7e8:
 		move.b  d0,(D_0085d).w                            ; $0a7e8
 L_0a7ec:
 		move.b  #$4,d1                                    ; $0a7ec
-		move.b  (D_00608).w,d0                            ; $0a7f0
+		move.b  (FrameCounter).w,d0                       ; $0a7f0
 		andi.w  #$1f,d0                                   ; $0a7f4
 		cmpi.w  #$18,d0                                   ; $0a7f8
 		blt.w   L_0a804                                   ; $0a7fc
@@ -8605,9 +8766,9 @@ L_0a826:
 		move.b  (D_0085d).w,(a0,d2.w)                     ; $0a848
 		move.b  #$11,(D_0085d).w                          ; $0a84e
 		clr.b   (D_0085c).w                               ; $0a854
-		move.b  (D_00608).w,d0                            ; $0a858
+		move.b  (FrameCounter).w,d0                       ; $0a858
 		andi.w  #$7,d0                                    ; $0a85c
-		move.b  d0,(D_00608).w                            ; $0a860
+		move.b  d0,(FrameCounter).w                       ; $0a860
 		move.b  (D_00861).w,d0                            ; $0a864
 		cmpi.b  #$2,d0                                    ; $0a868
 		bge.w   L_0a880                                   ; $0a86c
@@ -8669,7 +8830,7 @@ L_0a91c:
 		rts                                               ; $0a936
 L_0a938:
 		move.w  #$cc0,(D_00622).w                         ; $0a938
-		cmpi.b  #$6,(D_00678).w                           ; $0a93e
+		cmpi.b  #$6,(GameState).w                         ; $0a93e
 		bne.w   L_0a958                                   ; $0a944
 		move.w  #$c00,(D_0061e).w                         ; $0a948
 		move.w  #$e6e,(D_00620).w                         ; $0a94e
@@ -8942,7 +9103,7 @@ L_0adce:
 		rts                                               ; $0adf2
 L_0adf4:
 		movea.l (D_00638).w,a0                            ; $0adf4
-		movea.l #D_2c5ca,a1                               ; $0adf8
+		movea.l #ArenaPicture,a1                          ; $0adf8
 		adda.l  #D_04920,a0                               ; $0adfe
 		adda.l  #D_04920,a1                               ; $0ae04
 		move.w  #$52,d7                                   ; $0ae0a
@@ -9040,7 +9201,7 @@ L_0af00:
 		movem.l d0-d7/a0,-(a3)                            ; $0af3e
 		rts                                               ; $0af42
 L_0af44:
-		movea.l #D_2c5ca,a0                               ; $0af44
+		movea.l #ArenaPicture,a0                          ; $0af44
 		jsr     (L_0af56).l                               ; $0af4a
 		rts                                               ; $0af50
 L_0af52:
@@ -9063,13 +9224,18 @@ L_0af60:
 		lea.l   $78(a0),a0                                ; $0af74
 		dbra    d1,L_0af60                                ; $0af78
 		rts                                               ; $0af7c
-L_0af7e:
-		cmpi.b  #$8,(D_00678).w                           ; $0af7e
+
+;-----------------------------------------------------------------------------
+; DrawShadow - 8-line, 80-pixel shadow for the current frame
+; (ShadowFrames: 96 x 8 x 10 bytes)
+;-----------------------------------------------------------------------------
+DrawShadow:
+		cmpi.b  #$8,(GameState).w                         ; $0af7e
 		beq.w   L_0b008                                   ; $0af84
 		andi.w  #$ff,d0                                   ; $0af88
 		andi.w  #$ff,d1                                   ; $0af8c
 		mulu.w  #$50,d0                                   ; $0af90
-		lea.l   (D_483a0).l,a0                            ; $0af94
+		lea.l   (ShadowFrames).l,a0                       ; $0af94
 		tst.w   d1                                        ; $0af9a
 		beq.w   L_0afa6                                   ; $0af9c
 		lea.l   (D_579a0).l,a0                            ; $0afa0
@@ -9698,7 +9864,7 @@ L_0b8c4:
 		clr.b   (D_0069f).w                               ; $0b8ea
 		move.w  #$1,d1                                    ; $0b8ee
 		jsr     (L_0773c).w                               ; $0b8f2
-		move.b  #$1,(D_00678).w                           ; $0b8f6
+		move.b  #$1,(GameState).w                         ; $0b8f6
 		rts                                               ; $0b8fc
 L_0b8fe:
 		move.w  #$57,d0                                   ; $0b8fe
@@ -9807,7 +9973,7 @@ L_0ba82:
 L_0ba8c:
 		rts                                               ; $0ba8c
 L_0ba8e:
-		cmpi.b  #$5,(D_00678).w                           ; $0ba8e
+		cmpi.b  #$5,(GameState).w                         ; $0ba8e
 		bne.w   L_0bc5c                                   ; $0ba94
 		clr.w   d0                                        ; $0ba98
 		clr.w   d1                                        ; $0ba9a
@@ -9843,7 +10009,7 @@ L_0babc:
 		bne.w   L_0bb10                                   ; $0bb08
 		move.w  #$b,d1                                    ; $0bb0c
 L_0bb10:
-		jsr     (L_0159a).w                               ; $0bb10
+		jsr     (PlaySfx).w                               ; $0bb10
 		move.b  #$1e,(D_006a2).w                          ; $0bb14
 		move.w  (a7)+,d1                                  ; $0bb1a
 		move.w  #$13,d0                                   ; $0bb1c
@@ -9872,7 +10038,7 @@ L_0bb50:
 		jsr     (L_0beb2).l                               ; $0bb74
 		move.w  d1,-(a7)                                  ; $0bb7a
 		move.w  #$3,d1                                    ; $0bb7c
-		jsr     (L_0159a).w                               ; $0bb80
+		jsr     (PlaySfx).w                               ; $0bb80
 		move.w  (a7)+,d1                                  ; $0bb84
 		jmp     (L_0bc24).l                               ; $0bb86
 L_0bb8c:
@@ -9881,7 +10047,7 @@ L_0bb8c:
 		move.b  #$7f,(D_00723).w                          ; $0bb98
 		move.w  d1,-(a7)                                  ; $0bb9e
 		move.w  #$11,d1                                   ; $0bba0
-		jsr     (L_0159a).w                               ; $0bba4
+		jsr     (PlaySfx).w                               ; $0bba4
 		move.b  #$32,(D_006a2).w                          ; $0bba8
 		move.b  #$32,(D_006a3).w                          ; $0bbae
 		move.w  (a7)+,d1                                  ; $0bbb4
@@ -9957,7 +10123,7 @@ L_0bca2:
 		andi.w  #$20,d0                                   ; $0bcaa
 		beq.w   L_0bcd2                                   ; $0bcae
 		lea.l   (D_00729).w,a0                            ; $0bcb2
-		move.b  (D_00608).w,d0                            ; $0bcb6
+		move.b  (FrameCounter).w,d0                       ; $0bcb6
 		andi.w  #$7,d0                                    ; $0bcba
 		bne.w   L_0bcd2                                   ; $0bcbe
 		move.b  (a0,d1.w),d0                              ; $0bcc2
@@ -10016,7 +10182,7 @@ L_0bcdc:
 		bne.w   L_0bd90                                   ; $0bd7e
 		move.b  #$a,(D_006a3).w                           ; $0bd82
 		move.w  #$3,d1                                    ; $0bd88
-		jsr     (L_0159a).w                               ; $0bd8c
+		jsr     (PlaySfx).w                               ; $0bd8c
 L_0bd90:
 		clr.w   d1                                        ; $0bd90
 		move.b  (D_006a1).w,d1                            ; $0bd92
@@ -10188,7 +10354,7 @@ L_0bfae:
 		move.w  #$55,d0                                   ; $0bfc4
 		lea.l   (D_0071f).w,a0                            ; $0bfc8
 		move.b  d0,(a0,d1.w)                              ; $0bfcc
-		move.b  (D_00608).w,d0                            ; $0bfd0
+		move.b  (FrameCounter).w,d0                       ; $0bfd0
 		ror.b   #$4,d0                                    ; $0bfd4
 		move.b  (D_18869).l,d3                            ; $0bfd6
 		eor.b   d3,d0                                     ; $0bfdc
@@ -10251,7 +10417,7 @@ L_0c0a2:
 L_0c0b2:
 		clr.w   d1                                        ; $0c0b2
 		move.b  (D_006a1).w,d1                            ; $0c0b4
-		jsr     (L_0785c).w                               ; $0c0b8
+		jsr     (Random).w                                ; $0c0b8
 		andi.w  #$7,d0                                    ; $0c0bc
 		lea.l   (D_00733).w,a0                            ; $0c0c0
 		move.b  d0,(a0,d1.w)                              ; $0c0c4
@@ -10265,7 +10431,7 @@ L_0c0b2:
 		blt.w   L_0c122                                   ; $0c0e0
 		lea.l   (D_0070b).w,a0                            ; $0c0e4
 		move.b  #$31,(a0,d1.w)                            ; $0c0e8
-		move.b  (D_00608).w,d0                            ; $0c0ee
+		move.b  (FrameCounter).w,d0                       ; $0c0ee
 		add.b   (D_1886f).l,d0                            ; $0c0f2
 		andi.w  #$1,d0                                    ; $0c0f8
 		move.w  d0,d2                                     ; $0c0fc
@@ -10366,7 +10532,7 @@ L_0c256:
 		movea.l a6,a1                                     ; $0c264
 		adda.w  d1,a1                                     ; $0c266
 		move.w  #$7,d6                                    ; $0c268
-		cmpi.b  #$7,(D_00678).w                           ; $0c26c
+		cmpi.b  #$7,(GameState).w                         ; $0c26c
 		bne.w   L_0c294                                   ; $0c272
 		move.b  (D_006a1).w,d1                            ; $0c276
 		lea.l   (D_006f7).w,a5                            ; $0c27a
@@ -10700,7 +10866,7 @@ L_0c77e:
 		move.b  d0,(D_0060f).w                            ; $0c7b0
 		move.w  #$1,d1                                    ; $0c7b4
 		jsr     (L_0773c).w                               ; $0c7b8
-		move.b  #$1,(D_00678).w                           ; $0c7bc
+		move.b  #$1,(GameState).w                         ; $0c7bc
 		rts                                               ; $0c7c2
 L_0c7c4:
 		move.w  #$57,d0                                   ; $0c7c4
@@ -10744,7 +10910,7 @@ L_0c852:
 		jsr     (L_0ccfc).l                               ; $0c86e
 		jsr     (L_0b00a).l                               ; $0c874
 		jsr     (L_065a6).w                               ; $0c87a
-		jsr     (L_013f6).w                               ; $0c87e
+		jsr     (SfxFromAnimation).w                      ; $0c87e
 		tst.b   (D_007d1).w                               ; $0c882
 		bne.b   L_0c82e                                   ; $0c886
 		rts                                               ; $0c888
@@ -10802,7 +10968,7 @@ L_0c92e:
 L_0c930:
 		tst.b   (D_006a0).w                               ; $0c930
 		beq.w   L_0c990                                   ; $0c934
-		cmpi.b  #$7,(D_00678).w                           ; $0c938
+		cmpi.b  #$7,(GameState).w                         ; $0c938
 		bne.w   L_0c990                                   ; $0c93e
 		clr.b   (D_0069e).w                               ; $0c942
 		clr.b   (D_006a1).w                               ; $0c946
@@ -10895,7 +11061,7 @@ L_0ca2a:
 		move.b  (a2,d0.w),d4                              ; $0ca98
 		cmpi.w  #$6,d0                                    ; $0ca9c
 		blt.w   L_0cab0                                   ; $0caa0
-		jsr     (L_0785c).w                               ; $0caa4
+		jsr     (Random).w                                ; $0caa4
 		andi.w  #$f,d0                                    ; $0caa8
 		addq.w  #$3,d0                                    ; $0caac
 		move.w  d0,d4                                     ; $0caae
@@ -10967,7 +11133,7 @@ L_0cbfc:
 		jsr     (L_0d15a).l                               ; $0cbfc
 		clr.w   d1                                        ; $0cc02
 		move.b  (D_006a1).w,d1                            ; $0cc04
-		move.b  (D_00608).w,d0                            ; $0cc08
+		move.b  (FrameCounter).w,d0                       ; $0cc08
 		andi.w  #$3,d0                                    ; $0cc0c
 		bne.w   L_0cc4c                                   ; $0cc10
 		clr.w   d1                                        ; $0cc14
@@ -11014,7 +11180,7 @@ L_0cca2:
 		rts                                               ; $0cca2
 L_0cca4:
 		jsr     (L_0d15a).l                               ; $0cca4
-		move.b  (D_00608).w,d0                            ; $0ccaa
+		move.b  (FrameCounter).w,d0                       ; $0ccaa
 		andi.w  #$3,d0                                    ; $0ccae
 		bne.w   L_0ccd8                                   ; $0ccb2
 		lea.l   (D_00751).w,a0                            ; $0ccb6
@@ -11073,7 +11239,7 @@ L_0cd36:
 		move.b  (a0,d7.w),d0                              ; $0cd7c
 		bne.w   L_0cd8c                                   ; $0cd80
 		move.w  #$10,d1                                   ; $0cd84
-		jsr     (L_0159a).w                               ; $0cd88
+		jsr     (PlaySfx).w                               ; $0cd88
 L_0cd8c:
 		addq.b  #$1,(a0,d7.w)                             ; $0cd8c
 		andi.w  #$f,d0                                    ; $0cd90
@@ -11088,7 +11254,7 @@ L_0cda4:
 		clr.b   $3c(a2,d7.w)                              ; $0cdb4
 		bra.w   L_0cdc2                                   ; $0cdb8
 L_0cdbc:
-		jsr     (L_095ce).l                               ; $0cdbc
+		jsr     (DrawFighterBlue).l                       ; $0cdbc
 L_0cdc2:
 		movem.w (a7)+,d0-d3                               ; $0cdc2
 		move.w  d3,(D_096dc).l                            ; $0cdc6
@@ -11110,7 +11276,7 @@ L_0cdda:
 		move.w  d1,d0                                     ; $0ce04
 		andi.w  #$3,d0                                    ; $0ce06
 		asl.w   #$2,d0                                    ; $0ce0a
-		move.b  (D_00608).w,d2                            ; $0ce0c
+		move.b  (FrameCounter).w,d2                       ; $0ce0c
 		andi.w  #$3,d2                                    ; $0ce10
 		add.b   d2,d0                                     ; $0ce14
 		lea.l   (D_0ce36).l,a0                            ; $0ce16
@@ -11162,7 +11328,7 @@ L_0ce46:
 		move.w  #$11,d1                                   ; $0cebe
 		move.b  d1,(D_0086f).w                            ; $0cec2
 		move.b  #$3,(D_0086e).w                           ; $0cec6
-		jsr     (L_0159a).w                               ; $0cecc
+		jsr     (PlaySfx).w                               ; $0cecc
 		move.b  #$32,(D_006a3).w                          ; $0ced0
 		clr.w   d1                                        ; $0ced6
 		move.b  (D_006a1).w,d1                            ; $0ced8
@@ -11266,13 +11432,13 @@ L_0d00c:
 		move.b  (a0,d1.w),(a0,d2.w)                       ; $0d064
 		move.b  $a(a0,d1.w),$a(a0,d2.w)                   ; $0d06a
 		lea.l   (D_0cf8c).l,a1                            ; $0d070
-		jsr     (L_0785c).w                               ; $0d076
+		jsr     (Random).w                                ; $0d076
 		andi.w  #$1e,d0                                   ; $0d07a
 		move.w  (a1,d0.w),d4                              ; $0d07e
 		add.b   d4,$a(a0,d2.w)                            ; $0d082
 		lsr.w   #$8,d4                                    ; $0d086
 		add.b   d4,(a0,d2.w)                              ; $0d088
-		jsr     (L_0785c).w                               ; $0d08c
+		jsr     (Random).w                                ; $0d08c
 		andi.w  #$1e,d0                                   ; $0d090
 		move.w  $20(a1,d0.w),d4                           ; $0d094
 		move.b  d4,-$28(a0,d2.w)                          ; $0d098
@@ -11416,27 +11582,34 @@ L_0d278:
 		clr.l   (a4,d7.w)                                 ; $0d27e
 L_0d282:
 		rts                                               ; $0d282
-L_0d284:
-		lea.l   (D_0d5d4).l,a0                            ; $0d284
+
+;-----------------------------------------------------------------------------
+; MusicPlayer - once per frame, four channels
+; Channel 3 writes go to MusicDummyRegs while a sound effect plays.
+; Stream format: word > $64 = note period + duration; else a command offset
+; into MusicCommandTable. See tools/ikmusic.py for a full re-implementation.
+;-----------------------------------------------------------------------------
+MusicPlayer:
+		lea.l   (MusicChannel0).l,a0                      ; $0d284
 		lea.l   $dff0a0.l,a2                              ; $0d28a
 		move.w  #$8201,d1                                 ; $0d290
 		move.w  #$1,d5                                    ; $0d294
-		jsr     (L_0d308).l                               ; $0d298
-		lea.l   (D_0d612).l,a0                            ; $0d29e
+		jsr     (MusicChannel).l                          ; $0d298
+		lea.l   (MusicChannel1).l,a0                      ; $0d29e
 		lea.l   $dff0b0.l,a2                              ; $0d2a4
 		move.w  #$8202,d1                                 ; $0d2aa
 		move.w  #$2,d5                                    ; $0d2ae
-		jsr     (L_0d308).l                               ; $0d2b2
-		lea.l   (D_0d650).l,a0                            ; $0d2b8
+		jsr     (MusicChannel).l                          ; $0d2b2
+		lea.l   (MusicChannel2).l,a0                      ; $0d2b8
 		lea.l   $dff0c0.l,a2                              ; $0d2be
 		move.w  #$8204,d1                                 ; $0d2c4
 		move.w  #$4,d5                                    ; $0d2c8
-		jsr     (L_0d308).l                               ; $0d2cc
-		lea.l   (D_0d68e).l,a0                            ; $0d2d2
+		jsr     (MusicChannel).l                          ; $0d2cc
+		lea.l   (MusicChannel3).l,a0                      ; $0d2d2
 		lea.l   $dff0d0.l,a2                              ; $0d2d8
-		tst.w   (D_0094e).w                               ; $0d2de
+		tst.w   (SfxBusy).w                               ; $0d2de
 		beq.w   L_0d2f8                                   ; $0d2e2
-		lea.l   (D_0faf4).l,a2                            ; $0d2e6
+		lea.l   (MusicDummyRegs).l,a2                     ; $0d2e6
 		move.w  #$8200,d1                                 ; $0d2ec
 		move.w  #$0,d5                                    ; $0d2f0
 		bra.w   L_0d300                                   ; $0d2f4
@@ -11444,19 +11617,19 @@ L_0d2f8:
 		move.w  #$8208,d1                                 ; $0d2f8
 		move.w  #$8,d5                                    ; $0d2fc
 L_0d300:
-		jsr     (L_0d308).l                               ; $0d300
+		jsr     (MusicChannel).l                          ; $0d300
 		rts                                               ; $0d306
-L_0d308:
+MusicChannel:
 		cmpi.w  #$0,(a0)                                  ; $0d308
 		beq.w   L_0d312                                   ; $0d30c
 		rts                                               ; $0d310
 L_0d312:
 		cmpi.w  #$0,$2(a0)                                ; $0d312
-		beq.w   L_0d448                                   ; $0d318
+		beq.w   Music_ReadStream                          ; $0d318
 		cmpi.w  #$1,$2(a0)                                ; $0d31c
 		beq.w   L_0d4ca                                   ; $0d322
 		cmpi.w  #$3,$4(a0)                                ; $0d326
-		beq.w   L_0d430                                   ; $0d32c
+		beq.w   Music_NoteLoop                            ; $0d32c
 		subq.w  #$1,$2(a0)                                ; $0d330
 L_0d334:
 		clr.w   (D_0d5d2).l                               ; $0d334
@@ -11515,7 +11688,7 @@ L_0d3de:
 L_0d3f0:
 		movea.l $12(a0),a1                                ; $0d3f0
 		move.w  -$2(a1),d0                                ; $0d3f4
-		move.w  (D_00626).w,d7                            ; $0d3f8
+		move.w  (MusicVolume).w,d7                        ; $0d3f8
 		cmpi.w  #$ff,(a1)                                 ; $0d3fc
 		beq.w   L_0d406                                   ; $0d400
 		move.w  (a1)+,d0                                  ; $0d404
@@ -11526,19 +11699,19 @@ L_0d406:
 		move.w  d0,$8(a2)                                 ; $0d40e
 		move.l  a1,$12(a0)                                ; $0d412
 		rts                                               ; $0d416
-L_0d418:
+Music_NoteAttack:
 		move.w  #$3,$4(a0)                                ; $0d418
 		move.l  $26(a0),(a2)                              ; $0d41e
 		move.w  $2a(a0),$4(a2)                            ; $0d422
 		move.w  d1,$dff096.l                              ; $0d428
 		bra.b   L_0d3f0                                   ; $0d42e
-L_0d430:
+Music_NoteLoop:
 		move.l  $2c(a0),(a2)                              ; $0d430
 		move.w  $30(a0),$4(a2)                            ; $0d434
 		subq.w  #$1,$2(a0)                                ; $0d43a
 		move.w  #$1,$4(a0)                                ; $0d43e
 		bra.w   L_0d334                                   ; $0d444
-L_0d448:
+Music_ReadStream:
 		movea.l $16(a0),a1                                ; $0d448
 L_0d44c:
 		move.w  (a1)+,d0                                  ; $0d44c
@@ -11557,11 +11730,11 @@ L_0d44c:
 L_0d484:
 		cmpi.w  #$0,$4(a0)                                ; $0d484
 		beq.w   L_0d490                                   ; $0d48a
-		bra.b   L_0d418                                   ; $0d48e
+		bra.b   Music_NoteAttack                          ; $0d48e
 L_0d490:
 		move.w  d1,$dff096.l                              ; $0d490
 		bra.w   L_0d3f0                                   ; $0d496
-L_0d49a:
+MCmd_Rest:
 		move.w  (a1)+,$2(a0)                              ; $0d49a
 		subq.w  #$1,$2(a0)                                ; $0d49e
 		move.l  a1,$16(a0)                                ; $0d4a2
@@ -11580,31 +11753,36 @@ L_0d4da:
 		subq.w  #$1,$2(a0)                                ; $0d4da
 		bra.w   L_0d334                                   ; $0d4de
 L_0d4e2:
-		movea.l #D_0d4ee,a3                               ; $0d4e2
+		movea.l #MusicCommandTable,a3                     ; $0d4e2
 		movea.l (a3,d0.w),a4                              ; $0d4e8
 		jmp     (a4)                                      ; $0d4ec
-D_0d4ee:
-		dc.l	L_0d51a		; $0d4ee
-		dc.l	L_0d536		; $0d4f2
-		dc.l	L_0d566		; $0d4f6
-		dc.l	L_0d580		; $0d4fa
-		dc.l	L_0d588		; $0d4fe
-		dc.l	L_0d594		; $0d502
-		dc.l	L_0d5aa		; $0d506
-		dc.l	L_0d5b2		; $0d50a
-		dc.l	L_0d49a		; $0d50e
-		dc.l	L_0d51e		; $0d512
-		dc.l	L_0d52a		; $0d516
-L_0d51a:
+
+;-----------------------------------------------------------------------------
+; MusicCommandTable - stop, instrument, next pattern, envelope, slide,
+; vibrato, slide off, vibrato off, rest, filter on, filter off
+;-----------------------------------------------------------------------------
+MusicCommandTable:
+		dc.l	MCmd_Stop		; $0d4ee
+		dc.l	MCmd_Instrument		; $0d4f2
+		dc.l	MCmd_NextPattern		; $0d4f6
+		dc.l	MCmd_Envelope		; $0d4fa
+		dc.l	MCmd_Slide		; $0d4fe
+		dc.l	MCmd_Vibrato		; $0d502
+		dc.l	MCmd_SlideOff		; $0d506
+		dc.l	MCmd_VibratoOff		; $0d50a
+		dc.l	MCmd_Rest		; $0d50e
+		dc.l	MCmd_FilterOn		; $0d512
+		dc.l	MCmd_FilterOff		; $0d516
+MCmd_Stop:
 		nop                                               ; $0d51a
 		rts                                               ; $0d51c
-L_0d51e:
+MCmd_FilterOn:
 		bclr.b  #$1,$bfe001.l                             ; $0d51e
 		bra.w   L_0d44c                                   ; $0d526
-L_0d52a:
+MCmd_FilterOff:
 		bset.b  #$1,$bfe001.l                             ; $0d52a
 		bra.w   L_0d44c                                   ; $0d532
-L_0d536:
+MCmd_Instrument:
 		movea.l (a1)+,a3                                  ; $0d536
 		cmpi.w  #$0,(a3)                                  ; $0d538
 		bne.w   L_0d550                                   ; $0d53c
@@ -11618,30 +11796,30 @@ L_0d550:
 		move.l  (a3)+,$2a(a0)                             ; $0d558
 		move.l  (a3),$2e(a0)                              ; $0d55c
 		jmp     (L_0d44c).l                               ; $0d560
-L_0d566:
+MCmd_NextPattern:
 		movea.l $1a(a0),a1                                ; $0d566
 		cmpi.l  #$0,(a1)                                  ; $0d56a
 		beq.w   L_0d5ba                                   ; $0d570
 		addq.l  #$4,$1a(a0)                               ; $0d574
 		movea.l (a1),a1                                   ; $0d578
 		jmp     (L_0d44c).l                               ; $0d57a
-L_0d580:
+MCmd_Envelope:
 		move.l  (a1)+,$22(a0)                             ; $0d580
 		bra.w   L_0d44c                                   ; $0d584
-L_0d588:
+MCmd_Slide:
 		move.l  (a1)+,$8(a0)                              ; $0d588
 		move.l  (a1)+,$c(a0)                              ; $0d58c
 		bra.w   L_0d44c                                   ; $0d590
-L_0d594:
+MCmd_Vibrato:
 		move.w  #$1,$10(a0)                               ; $0d594
 		move.l  (a1)+,$32(a0)                             ; $0d59a
 		move.l  (a1)+,$36(a0)                             ; $0d59e
 		move.l  (a1)+,$3a(a0)                             ; $0d5a2
 		bra.w   L_0d44c                                   ; $0d5a6
-L_0d5aa:
+MCmd_SlideOff:
 		clr.w   $8(a0)                                    ; $0d5aa
 		bra.w   L_0d44c                                   ; $0d5ae
-L_0d5b2:
+MCmd_VibratoOff:
 		clr.w   $10(a0)                                   ; $0d5b2
 		bra.w   L_0d44c                                   ; $0d5b6
 L_0d5ba:
@@ -11653,148 +11831,165 @@ L_0d5ba:
 		jmp     (L_0d44c).l                               ; $0d5cc
 D_0d5d2:
 		dc.b	$00,$00	; $0d5d2
-D_0d5d4:
+
+;-----------------------------------------------------------------------------
+; Music channel blocks ($3e bytes each)
+; +$00 active(0=play) +$02 duration +$04 instr type/state +$06 period
+; +$08 slide dir,step,target,delay  +$10 vibrato state
+; +$12 envelope ptr +$16 stream ptr +$1a order list ptr +$1e order list
+; start +$22 envelope start +$26 attack ptr/len +$2c loop ptr/len
+; +$32 vibrato delay/reload/up/down
+;-----------------------------------------------------------------------------
+MusicChannel0:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d5d4
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$d6,$d4,$00,$00,$d6,$cc,$00,$00	; $0d5e4
 		dc.b	$da,$92,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d5f4
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d604
-D_0d612:
+MusicChannel1:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d612
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$d6,$d4,$00,$00,$d6,$cc,$00,$00	; $0d622
 		dc.b	$d6,$d6,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d632
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d642
-D_0d650:
+MusicChannel2:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d650
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$d6,$d4,$00,$00,$d6,$cc,$00,$00	; $0d660
 		dc.b	$de,$6e,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d670
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d680
-D_0d68e:
+MusicChannel3:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d68e
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$d6,$d4,$00,$00,$d6,$cc,$00,$00	; $0d69e
 		dc.b	$e1,$02,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d6ae
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0d6be
-		dc.b	$00,$00,$00,$00,$00,$01,$00,$08,$00,$00,$f8,$20,$00,$00,$f8,$68	; $0d6ce
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d6de
-		dc.b	$00,$00,$f3,$86,$00,$00,$e7,$b8,$00,$00,$e7,$b8,$00,$00,$e7,$b8	; $0d6ee
-		dc.b	$00,$00,$e7,$b8,$00,$00,$e7,$b8,$00,$00,$e7,$b8,$00,$00,$e7,$b8	; $0d6fe
-		dc.b	$00,$00,$e7,$b8,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72	; $0d70e
-		dc.b	$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72	; $0d71e
-		dc.b	$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72	; $0d72e
-		dc.b	$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72	; $0d73e
-		dc.b	$00,$00,$e7,$72,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d74e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d75e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c	; $0d76e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c	; $0d77e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d78e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c	; $0d79e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d7ae
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$d2,$00,$00,$e8,$d2,$00,$00,$e8,$d2	; $0d7be
-		dc.b	$00,$00,$e8,$d2,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e9,$18	; $0d7ce
-		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c	; $0d7de
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$d2	; $0d7ee
-		dc.b	$00,$00,$e8,$d2,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$8c	; $0d7fe
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$d2	; $0d80e
-		dc.b	$00,$00,$e8,$d2,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$8c	; $0d81e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d82e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d83e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$e8,$4c	; $0d84e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$4c	; $0d85e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$f8,$68	; $0d86e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d87e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f6,$66,$00,$00,$f6,$66,$00,$00,$f6,$66	; $0d88e
-		dc.b	$00,$00,$ef,$02,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d89e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$e9,$18	; $0d8ae
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d8be
-		dc.b	$00,$00,$ef,$5a,$00,$00,$ef,$5a,$00,$00,$ef,$5a,$00,$00,$f8,$68	; $0d8ce
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f3,$fc,$00,$00,$e9,$18	; $0d8de
-		dc.b	$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$f5,$48	; $0d8ee
-		dc.b	$00,$00,$f5,$48,$00,$00,$f5,$48,$00,$00,$f3,$fc,$00,$00,$f8,$68	; $0d8fe
-		dc.b	$00,$00,$e9,$5e,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d90e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$e9,$7e	; $0d91e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d92e
-		dc.b	$00,$00,$e9,$7e,$00,$00,$e9,$7e,$00,$00,$f6,$94,$00,$00,$f6,$94	; $0d93e
-		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f5,$48,$00,$00,$f5,$48	; $0d94e
-		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f5,$48,$00,$00,$f5,$48	; $0d95e
-		dc.b	$00,$00,$f8,$6e,$00,$00,$f8,$6e,$00,$00,$f7,$4e,$00,$00,$e8,$8c	; $0d96e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e7,$72	; $0d97e
-		dc.b	$00,$00,$e7,$72,$00,$00,$e9,$b8,$00,$00,$e9,$b8,$00,$00,$e7,$72	; $0d98e
-		dc.b	$00,$00,$e7,$72,$00,$00,$e9,$b8,$00,$00,$e9,$b8,$00,$00,$e8,$4c	; $0d99e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d9ae
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$4c	; $0d9be
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d9ce
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$4c	; $0d9de
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d9ee
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$4c	; $0d9fe
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0da0e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$4c	; $0da1e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0da2e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$4c	; $0da3e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0da4e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$4c	; $0da5e
-		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0da6e
-		dc.b	$00,$00,$e8,$8c,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$00,$00	; $0da7e
-		dc.b	$00,$00,$00,$01,$00,$00,$f3,$10,$00,$00,$f3,$10,$00,$00,$f3,$10	; $0da8e
-		dc.b	$00,$00,$f3,$10,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0da9e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0daae
-		dc.b	$00,$00,$f5,$96,$00,$00,$f4,$40,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dabe
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dace
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dade
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0daee
-		dc.b	$00,$00,$f2,$fe,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dafe
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db0e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db1e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db2e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$fe,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db3e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db4e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db5e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db6e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db7e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db8e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db9e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbae
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbbe
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbce
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbde
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbee
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbfe
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dc0e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dc1e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dc2e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dc3e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f8,$68,$00,$00,$f4,$22	; $0dc4e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dc5e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f6,$94	; $0dc6e
-		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$7a,$00,$00,$f6,$94,$00,$00,$f6,$7a	; $0dc7e
-		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$7a,$00,$00,$f6,$94,$00,$00,$f6,$7a	; $0dc8e
-		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$7a,$00,$00,$f6,$94,$00,$00,$f6,$46	; $0dc9e
-		dc.b	$00,$00,$f6,$8a,$00,$00,$f6,$46,$00,$00,$f6,$8a,$00,$00,$f4,$22	; $0dcae
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcbe
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcce
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcde
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f5,$f2,$00,$00,$f4,$22	; $0dcee
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcfe
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd0e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd1e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd2e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd3e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd4e
-		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd5e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd6e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd7e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd8e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd9e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddae
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddbe
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddce
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddde
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddee
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddfe
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de0e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de1e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de2e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de3e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de4e
-		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$00,$00,$00,$00,$00,$01	; $0de5e
+		dc.b	$00,$00,$00,$00,$00,$01,$00,$08	; $0d6ce
+
+;-----------------------------------------------------------------------------
+; Music order lists (one per channel, 0-terminated, loop to start)
+;-----------------------------------------------------------------------------
+MusicOrder1:
+		dc.b	$00,$00,$f8,$20,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d6d6
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f3,$86,$00,$00,$e7,$b8	; $0d6e6
+		dc.b	$00,$00,$e7,$b8,$00,$00,$e7,$b8,$00,$00,$e7,$b8,$00,$00,$e7,$b8	; $0d6f6
+		dc.b	$00,$00,$e7,$b8,$00,$00,$e7,$b8,$00,$00,$e7,$b8,$00,$00,$e7,$72	; $0d706
+		dc.b	$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72	; $0d716
+		dc.b	$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72	; $0d726
+		dc.b	$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72	; $0d736
+		dc.b	$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e8,$4c	; $0d746
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d756
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d766
+		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c	; $0d776
+		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$4c	; $0d786
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d796
+		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$4c	; $0d7a6
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$d2	; $0d7b6
+		dc.b	$00,$00,$e8,$d2,$00,$00,$e8,$d2,$00,$00,$e8,$d2,$00,$00,$e9,$18	; $0d7c6
+		dc.b	$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e8,$8c	; $0d7d6
+		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0d7e6
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$d2,$00,$00,$e8,$d2,$00,$00,$e9,$18	; $0d7f6
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0d806
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$d2,$00,$00,$e8,$d2,$00,$00,$e9,$18	; $0d816
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$4c	; $0d826
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$4c	; $0d836
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$f8,$68	; $0d846
+		dc.b	$00,$00,$f8,$68,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d856
+		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$8c	; $0d866
+		dc.b	$00,$00,$e8,$8c,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d876
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f6,$66	; $0d886
+		dc.b	$00,$00,$f6,$66,$00,$00,$f6,$66,$00,$00,$ef,$02,$00,$00,$f8,$68	; $0d896
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d8a6
+		dc.b	$00,$00,$f8,$68,$00,$00,$e9,$18,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d8b6
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$ef,$5a,$00,$00,$ef,$5a	; $0d8c6
+		dc.b	$00,$00,$ef,$5a,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d8d6
+		dc.b	$00,$00,$f3,$fc,$00,$00,$e9,$18,$00,$00,$e9,$18,$00,$00,$e9,$18	; $0d8e6
+		dc.b	$00,$00,$e9,$18,$00,$00,$f5,$48,$00,$00,$f5,$48,$00,$00,$f5,$48	; $0d8f6
+		dc.b	$00,$00,$f3,$fc,$00,$00,$f8,$68,$00,$00,$e9,$5e,$00,$00,$f8,$68	; $0d906
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d916
+		dc.b	$00,$00,$f8,$68,$00,$00,$e9,$7e,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0d926
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$e9,$7e,$00,$00,$e9,$7e	; $0d936
+		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f6,$94	; $0d946
+		dc.b	$00,$00,$f5,$48,$00,$00,$f5,$48,$00,$00,$f6,$94,$00,$00,$f6,$94	; $0d956
+		dc.b	$00,$00,$f5,$48,$00,$00,$f5,$48,$00,$00,$f8,$6e,$00,$00,$f8,$6e	; $0d966
+		dc.b	$00,$00,$f7,$4e,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c	; $0d976
+		dc.b	$00,$00,$e8,$8c,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e9,$b8	; $0d986
+		dc.b	$00,$00,$e9,$b8,$00,$00,$e7,$72,$00,$00,$e7,$72,$00,$00,$e9,$b8	; $0d996
+		dc.b	$00,$00,$e9,$b8,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d9a6
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e8,$8c	; $0d9b6
+		dc.b	$00,$00,$e8,$8c,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d9c6
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0d9d6
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0d9e6
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0d9f6
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0da06
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0da16
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0da26
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0da36
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0da46
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0da56
+		dc.b	$00,$00,$e9,$18,$00,$00,$e8,$4c,$00,$00,$e8,$4c,$00,$00,$e8,$4c	; $0da66
+		dc.b	$00,$00,$e8,$4c,$00,$00,$e8,$8c,$00,$00,$e8,$8c,$00,$00,$e9,$18	; $0da76
+		dc.b	$00,$00,$e9,$18,$00,$00,$00,$00,$00,$00,$00,$01	; $0da86
+MusicOrder0:
+		dc.b	$00,$00,$f3,$10,$00,$00,$f3,$10,$00,$00,$f3,$10,$00,$00,$f3,$10	; $0da92
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0daa2
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f5,$96	; $0dab2
+		dc.b	$00,$00,$f4,$40,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dac2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dad2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dae2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$fe	; $0daf2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db02
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db12
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db22
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db32
+		dc.b	$00,$00,$f2,$fe,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db42
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db52
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db62
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db72
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db82
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0db92
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dba2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbb2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbc2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbd2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbe2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dbf2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dc02
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dc12
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dc22
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dc32
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dc42
+		dc.b	$00,$00,$f4,$22,$00,$00,$f8,$68,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dc52
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dc62
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f6,$94,$00,$00,$f6,$94	; $0dc72
+		dc.b	$00,$00,$f6,$7a,$00,$00,$f6,$94,$00,$00,$f6,$7a,$00,$00,$f6,$94	; $0dc82
+		dc.b	$00,$00,$f6,$7a,$00,$00,$f6,$94,$00,$00,$f6,$7a,$00,$00,$f6,$94	; $0dc92
+		dc.b	$00,$00,$f6,$7a,$00,$00,$f6,$94,$00,$00,$f6,$46,$00,$00,$f6,$8a	; $0dca2
+		dc.b	$00,$00,$f6,$46,$00,$00,$f6,$8a,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcb2
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcc2
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcd2
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dce2
+		dc.b	$00,$00,$f4,$22,$00,$00,$f5,$f2,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dcf2
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd02
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd12
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd22
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd32
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd42
+		dc.b	$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22,$00,$00,$f4,$22	; $0dd52
+		dc.b	$00,$00,$f4,$22,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd62
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd72
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd82
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dd92
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dda2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddb2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddc2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddd2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0dde2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0ddf2
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de02
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de12
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de22
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de32
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de42
+		dc.b	$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8,$00,$00,$f2,$e8	; $0de52
+		dc.b	$00,$00,$f2,$e8,$00,$00,$00,$00,$00,$00,$00,$01	; $0de62
+MusicOrder2:
 		dc.b	$00,$00,$e7,$64,$00,$00,$e9,$f0,$00,$00,$ea,$66,$00,$00,$e9,$f0	; $0de6e
 		dc.b	$00,$00,$ea,$66,$00,$00,$e9,$f0,$00,$00,$ea,$66,$00,$00,$e9,$f0	; $0de7e
 		dc.b	$00,$00,$ea,$66,$00,$00,$ea,$78,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0de8e
@@ -11836,277 +12031,284 @@ D_0d68e:
 		dc.b	$00,$00,$f1,$16,$00,$00,$f1,$be,$00,$00,$f1,$be,$00,$00,$f2,$62	; $0e0ce
 		dc.b	$00,$00,$f2,$62,$00,$00,$f2,$a4,$00,$00,$f2,$62,$00,$00,$f2,$62	; $0e0de
 		dc.b	$00,$00,$f2,$a4,$00,$00,$f1,$be,$00,$00,$f1,$be,$00,$00,$00,$00	; $0e0ee
-		dc.b	$00,$00,$00,$01,$00,$00,$f3,$86,$00,$00,$f3,$86,$00,$00,$f3,$86	; $0e0fe
-		dc.b	$00,$00,$f8,$68,$00,$00,$f3,$fc,$00,$00,$f8,$7a,$00,$00,$f4,$72	; $0e10e
-		dc.b	$00,$00,$f8,$7a,$00,$00,$f4,$72,$00,$00,$f8,$7a,$00,$00,$f4,$72	; $0e11e
-		dc.b	$00,$00,$f8,$7a,$00,$00,$f4,$72,$00,$00,$f8,$7a,$00,$00,$f4,$72	; $0e12e
-		dc.b	$00,$00,$f8,$7a,$00,$00,$f4,$72,$00,$00,$f8,$7a,$00,$00,$f4,$72	; $0e13e
-		dc.b	$00,$00,$f4,$40,$00,$00,$f5,$c4,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e14e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e15e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e16e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e17e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f6,$1e,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e18e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e19e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e1ae
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e1be
-		dc.b	$00,$00,$f4,$56,$00,$00,$f6,$1e,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e1ce
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e1de
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e1ee
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e1fe
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e20e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e21e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e22e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e23e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e24e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e25e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e26e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e27e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e28e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e29e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e2ae
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e2be
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e2ce
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e2de
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e2ee
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e2fe
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e30e
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e31e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e32e
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e33e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e34e
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e35e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e36e
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e37e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e38e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e39e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e3ae
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e3be
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e3ce
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e3de
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e3ee
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e3fe
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f5,$f2,$00,$00,$f6,$94	; $0e40e
-		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f6,$94	; $0e41e
-		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f7,$20	; $0e42e
-		dc.b	$00,$00,$f8,$6e,$00,$00,$f8,$6e,$00,$00,$f7,$20,$00,$00,$f8,$6e	; $0e43e
-		dc.b	$00,$00,$f8,$6e,$00,$00,$f7,$20,$00,$00,$f6,$66,$00,$00,$f7,$7c	; $0e44e
-		dc.b	$00,$00,$f7,$20,$00,$00,$f7,$4e,$00,$00,$f6,$ee,$00,$00,$f7,$c0	; $0e45e
-		dc.b	$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2	; $0e46e
-		dc.b	$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2	; $0e47e
-		dc.b	$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2	; $0e48e
-		dc.b	$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e49e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4ae
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4be
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$ef,$fa,$00,$00,$f8,$68	; $0e4ce
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4de
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4ee
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4fe
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e50e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e51e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e52e
-		dc.b	$00,$00,$f8,$68,$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f8,$68	; $0e53e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e54e
-		dc.b	$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f5,$1a	; $0e55e
-		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e56e
-		dc.b	$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f5,$1a	; $0e57e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e58e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e59e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e5ae
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f6,$aa,$00,$00,$f8,$6e	; $0e5be
-		dc.b	$00,$00,$f6,$d0,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e5ce
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e5de
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e5ee
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e5fe
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e60e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e61e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e62e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e63e
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e64e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e65e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e66e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e67e
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e68e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e69e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e6ae
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e6be
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e6ce
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e6de
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e6ee
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e6fe
-		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e70e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e71e
-		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e72e
-		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f5,$f2	; $0e73e
-		dc.b	$00,$00,$00,$00,$00,$00,$00,$01,$00,$04,$00,$00,$f8,$cc,$00,$0c	; $0e74e
-		dc.b	$00,$00,$fa,$32,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00	; $0e75e
-		dc.b	$f8,$86,$00,$08,$00,$04,$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32	; $0e76e
-		dc.b	$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$f0,$00,$06	; $0e77e
-		dc.b	$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$b4,$00,$06,$01,$40,$00,$0c	; $0e78e
-		dc.b	$01,$40,$00,$06,$01,$0d,$00,$0c,$01,$e0,$00,$06,$00,$f0,$00,$06	; $0e79e
-		dc.b	$01,$0d,$00,$06,$01,$0d,$00,$06,$00,$08,$00,$04,$00,$00,$f8,$cc	; $0e7ae
-		dc.b	$00,$0c,$00,$00,$fa,$32,$02,$1a,$00,$06,$01,$e0,$00,$06,$01,$e0	; $0e7be
-		dc.b	$00,$06,$01,$e0,$00,$06,$00,$20,$00,$48,$00,$08,$00,$04,$00,$00	; $0e7ce
-		dc.b	$f8,$86,$00,$0c,$00,$00,$fa,$68,$01,$2e,$00,$0c,$01,$68,$00,$18	; $0e7de
-		dc.b	$01,$68,$00,$48,$01,$0d,$00,$0c,$01,$2e,$00,$30,$01,$2e,$00,$06	; $0e7ee
-		dc.b	$01,$2e,$00,$06,$01,$2e,$00,$06,$01,$2e,$00,$06,$01,$2e,$00,$0c	; $0e7fe
-		dc.b	$01,$68,$00,$18,$01,$68,$00,$24,$01,$68,$00,$0c,$01,$2e,$00,$0c	; $0e80e
-		dc.b	$01,$0d,$00,$0c,$01,$0d,$00,$0c,$01,$2e,$00,$48,$01,$2e,$00,$0c	; $0e81e
-		dc.b	$01,$68,$00,$18,$01,$68,$00,$3c,$01,$0d,$00,$0c,$01,$2e,$00,$0c	; $0e82e
-		dc.b	$01,$0d,$00,$0c,$01,$2e,$00,$06,$01,$94,$00,$36,$00,$08,$00,$04	; $0e83e
-		dc.b	$00,$00,$f8,$cc,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$06	; $0e84e
-		dc.b	$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$06,$01,$40,$00,$06	; $0e85e
-		dc.b	$01,$1d,$00,$0c,$01,$1d,$00,$06,$00,$f0,$00,$0c,$00,$d6,$00,$06	; $0e86e
-		dc.b	$00,$d6,$00,$06,$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$08,$00,$04	; $0e87e
-		dc.b	$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32,$01,$1d,$00,$06,$01,$1d	; $0e88e
-		dc.b	$00,$06,$01,$1d,$00,$06,$01,$1d,$00,$06,$01,$1d,$00,$06,$01,$1d	; $0e89e
-		dc.b	$00,$06,$01,$ac,$00,$06,$01,$7d,$00,$0c,$01,$7d,$00,$06,$01,$40	; $0e8ae
-		dc.b	$00,$0c,$01,$1d,$00,$06,$01,$1d,$00,$06,$01,$40,$00,$06,$01,$40	; $0e8be
-		dc.b	$00,$06,$00,$08,$00,$04,$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32	; $0e8ce
-		dc.b	$00,$be,$00,$06,$00,$be,$00,$06,$00,$be,$00,$06,$00,$be,$00,$06	; $0e8de
-		dc.b	$00,$be,$00,$06,$00,$be,$00,$06,$01,$1d,$00,$06,$00,$fe,$00,$0c	; $0e8ee
-		dc.b	$00,$fe,$00,$06,$00,$d6,$00,$0c,$00,$be,$00,$06,$00,$be,$00,$06	; $0e8fe
-		dc.b	$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$08,$00,$04,$00,$00,$f8,$cc	; $0e90e
-		dc.b	$00,$0c,$00,$00,$fa,$32,$00,$a0,$00,$06,$00,$a0,$00,$06,$00,$a0	; $0e91e
-		dc.b	$00,$06,$00,$a0,$00,$06,$00,$a0,$00,$06,$00,$a0,$00,$06,$00,$f0	; $0e92e
-		dc.b	$00,$06,$00,$d6,$00,$0c,$00,$d6,$00,$06,$00,$b4,$00,$0c,$00,$a0	; $0e93e
-		dc.b	$00,$06,$00,$a0,$00,$06,$00,$b4,$00,$06,$00,$b4,$00,$06,$00,$08	; $0e94e
-		dc.b	$00,$04,$00,$00,$f9,$44,$00,$0c,$00,$00,$fa,$3a,$00,$14,$00,$01	; $0e95e
-		dc.b	$00,$01,$00,$05,$00,$05,$00,$08,$00,$08,$01,$53,$01,$20,$00,$08	; $0e96e
-		dc.b	$00,$04,$00,$00,$f9,$44,$00,$0c,$00,$00,$fa,$3a,$00,$14,$00,$01	; $0e97e
-		dc.b	$00,$01,$00,$01,$00,$01,$00,$08,$00,$08,$00,$10,$00,$02,$00,$0a	; $0e98e
-		dc.b	$00,$aa,$00,$24,$01,$53,$00,$54,$00,$10,$00,$01,$00,$0a,$01,$53	; $0e99e
-		dc.b	$00,$00,$00,$aa,$00,$6c,$00,$1c,$00,$08,$00,$04,$00,$00,$f8,$cc	; $0e9ae
-		dc.b	$00,$b4,$00,$06,$00,$b4,$00,$06,$00,$b4,$00,$06,$00,$b4,$00,$06	; $0e9be
-		dc.b	$00,$b4,$00,$06,$00,$b4,$00,$06,$01,$0d,$00,$06,$00,$f0,$00,$0c	; $0e9ce
-		dc.b	$00,$f0,$00,$06,$00,$ca,$00,$0c,$00,$b4,$00,$0c,$00,$b4,$00,$0c	; $0e9de
-		dc.b	$00,$08,$00,$ca,$00,$0c,$00,$f0,$00,$18,$00,$f0,$00,$48,$00,$b4	; $0e9ee
-		dc.b	$00,$0c,$00,$ca,$00,$30,$00,$ca,$00,$06,$00,$ca,$00,$06,$00,$ca	; $0e9fe
-		dc.b	$00,$06,$00,$ca,$00,$06,$00,$ca,$00,$0c,$00,$f0,$00,$18,$00,$f0	; $0ea0e
-		dc.b	$00,$24,$00,$f0,$00,$0c,$00,$ca,$00,$0c,$00,$b4,$00,$0c,$00,$b4	; $0ea1e
-		dc.b	$00,$0c,$00,$ca,$00,$48,$00,$ca,$00,$0c,$00,$f0,$00,$18,$00,$f0	; $0ea2e
-		dc.b	$00,$3c,$00,$b4,$00,$0c,$00,$ca,$00,$0c,$00,$b4,$00,$0c,$00,$ca	; $0ea3e
-		dc.b	$00,$06,$01,$0d,$00,$1e,$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$f0	; $0ea4e
-		dc.b	$00,$06,$00,$f0,$00,$06,$00,$08,$00,$ca,$00,$0c,$00,$f0,$00,$18	; $0ea5e
-		dc.b	$00,$f0,$00,$3c,$00,$20,$00,$60,$00,$08,$00,$0c,$00,$00,$fa,$42	; $0ea6e
-		dc.b	$00,$04,$00,$00,$f8,$be,$00,$f0,$00,$06,$00,$d6,$00,$06,$00,$d6	; $0ea7e
-		dc.b	$00,$0c,$00,$d6,$00,$0c,$00,$d6,$00,$06,$00,$f0,$00,$06,$00,$d6	; $0ea8e
-		dc.b	$00,$0c,$00,$d6,$00,$06,$00,$f0,$00,$06,$00,$d6,$00,$06,$00,$b4	; $0ea9e
-		dc.b	$00,$06,$00,$d6,$00,$0c,$00,$f0,$00,$06,$00,$d6,$00,$06,$00,$d6	; $0eaae
-		dc.b	$00,$0c,$00,$d6,$00,$0c,$00,$f0,$00,$06,$00,$d6,$00,$06,$01,$1d	; $0eabe
-		dc.b	$00,$30,$00,$08,$00,$0c,$00,$00,$fa,$42,$00,$04,$00,$00,$f8,$be	; $0eace
-		dc.b	$01,$40,$00,$06,$01,$1d,$00,$06,$01,$1d,$00,$0c,$01,$1d,$00,$0c	; $0eade
-		dc.b	$01,$1d,$00,$06,$01,$40,$00,$06,$01,$1d,$00,$06,$00,$f0,$00,$06	; $0eaee
-		dc.b	$01,$1d,$00,$06,$01,$40,$00,$06,$01,$1d,$00,$0c,$01,$40,$00,$0c	; $0eafe
-		dc.b	$01,$7d,$00,$06,$01,$40,$00,$06,$01,$7d,$00,$06,$01,$ac,$00,$06	; $0eb0e
-		dc.b	$01,$7d,$00,$0c,$01,$ac,$00,$0c,$01,$7d,$00,$30,$00,$08,$00,$0c	; $0eb1e
-		dc.b	$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$d6,$00,$12,$00,$f0	; $0eb2e
-		dc.b	$00,$12,$00,$d6,$00,$18,$00,$a0,$00,$06,$00,$b4,$00,$06,$00,$a0	; $0eb3e
-		dc.b	$00,$06,$00,$a0,$00,$06,$00,$b4,$00,$0c,$00,$d6,$00,$12,$00,$f0	; $0eb4e
-		dc.b	$00,$12,$00,$d6,$00,$12,$01,$1d,$00,$06,$00,$f0,$00,$06,$01,$1d	; $0eb5e
-		dc.b	$00,$06,$00,$f0,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$0c,$00,$08	; $0eb6e
-		dc.b	$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$be,$00,$12	; $0eb7e
-		dc.b	$00,$d6,$00,$12,$00,$be,$00,$18,$00,$a0,$00,$06,$00,$8f,$00,$06	; $0eb8e
-		dc.b	$00,$a0,$00,$06,$00,$8f,$00,$06,$00,$a0,$00,$06,$00,$8f,$00,$06	; $0eb9e
-		dc.b	$00,$be,$00,$12,$00,$d6,$00,$12,$00,$be,$00,$12,$00,$fe,$00,$06	; $0ebae
-		dc.b	$00,$d6,$00,$06,$00,$fe,$00,$06,$00,$d6,$00,$06,$00,$be,$00,$06	; $0ebbe
-		dc.b	$00,$be,$00,$06,$00,$be,$00,$06,$00,$08,$00,$0c,$00,$00,$fa,$68	; $0ebce
-		dc.b	$00,$04,$00,$00,$f8,$86,$00,$a0,$00,$0c,$00,$b4,$00,$06,$00,$a0	; $0ebde
-		dc.b	$00,$0c,$00,$b4,$00,$06,$00,$a0,$00,$12,$00,$a0,$00,$06,$00,$87	; $0ebee
-		dc.b	$00,$06,$00,$a0,$00,$06,$00,$f0,$00,$06,$00,$87,$00,$06,$00,$f0	; $0ebfe
-		dc.b	$00,$06,$00,$87,$00,$06,$00,$a0,$00,$0c,$00,$b4,$00,$06,$00,$a0	; $0ec0e
-		dc.b	$00,$0c,$00,$b4,$00,$06,$00,$a0,$00,$18,$00,$a0,$00,$06,$00,$b4	; $0ec1e
-		dc.b	$00,$06,$00,$a0,$00,$06,$00,$a0,$00,$06,$00,$b4,$00,$06,$00,$d6	; $0ec2e
-		dc.b	$00,$06,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86	; $0ec3e
-		dc.b	$00,$8f,$00,$0c,$00,$a0,$00,$06,$00,$8f,$00,$0c,$00,$a0,$00,$06	; $0ec4e
-		dc.b	$00,$8f,$00,$18,$00,$8f,$00,$06,$00,$a0,$00,$06,$00,$8f,$00,$06	; $0ec5e
-		dc.b	$00,$8f,$00,$06,$00,$a0,$00,$06,$00,$8f,$00,$06,$00,$08,$00,$0c	; $0ec6e
-		dc.b	$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$01,$ac,$00,$06,$01,$40	; $0ec7e
-		dc.b	$00,$06,$01,$7d,$00,$06,$01,$e0,$00,$06,$01,$7d,$00,$06,$01,$ac	; $0ec8e
-		dc.b	$00,$06,$01,$7d,$00,$06,$01,$ac,$00,$06,$01,$7d,$00,$06,$01,$e0	; $0ec9e
-		dc.b	$00,$06,$01,$ac,$00,$24,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04	; $0ecae
-		dc.b	$00,$00,$f8,$86,$00,$fe,$00,$06,$00,$be,$00,$06,$00,$d6,$00,$06	; $0ecbe
-		dc.b	$00,$fe,$00,$06,$00,$d6,$00,$06,$00,$fe,$00,$06,$01,$1d,$00,$06	; $0ecce
-		dc.b	$01,$40,$00,$06,$01,$1d,$00,$06,$01,$40,$00,$06,$01,$7d,$00,$24	; $0ecde
-		dc.b	$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$01,$7d	; $0ecee
-		dc.b	$00,$18,$01,$7d,$00,$06,$01,$40,$00,$06,$01,$7d,$00,$06,$01,$ac	; $0ecfe
-		dc.b	$00,$06,$01,$7d,$00,$18,$01,$7d,$00,$06,$01,$40,$00,$06,$01,$7d	; $0ed0e
-		dc.b	$00,$06,$01,$ac,$00,$06,$00,$08,$00,$0c,$00,$00,$fa,$d8,$00,$04	; $0ed1e
-		dc.b	$00,$00,$f9,$4c,$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68,$00,$06	; $0ed2e
-		dc.b	$01,$ac,$00,$06,$01,$68,$00,$0c,$01,$40,$00,$0c,$01,$1d,$00,$0c	; $0ed3e
-		dc.b	$00,$f0,$00,$0c,$01,$1d,$00,$0c,$01,$40,$00,$0c,$01,$68,$00,$06	; $0ed4e
-		dc.b	$01,$ac,$00,$06,$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68,$00,$0c	; $0ed5e
-		dc.b	$01,$40,$00,$0c,$01,$1d,$00,$0c,$01,$40,$00,$0c,$01,$68,$00,$0c	; $0ed6e
-		dc.b	$01,$ac,$00,$0c,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00	; $0ed7e
-		dc.b	$f8,$86,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$06,$00,$a0	; $0ed8e
-		dc.b	$00,$06,$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$8f,$00,$0c,$00,$a0	; $0ed9e
-		dc.b	$00,$0c,$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$06,$00,$a0	; $0edae
-		dc.b	$00,$06,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$0c,$00,$a0	; $0edbe
-		dc.b	$00,$0c,$00,$be,$00,$0c,$00,$d6,$00,$0c,$00,$f0,$00,$0c,$01,$1d	; $0edce
-		dc.b	$00,$0c,$00,$08,$00,$0c,$00,$00,$fa,$3e,$00,$04,$00,$00,$f8,$b0	; $0edde
-		dc.b	$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68,$00,$06,$01,$ac,$00,$06	; $0edee
-		dc.b	$01,$68,$00,$0c,$01,$40,$00,$0c,$01,$1d,$00,$0c,$00,$f0,$00,$0c	; $0edfe
-		dc.b	$01,$1d,$00,$0c,$01,$40,$00,$0c,$01,$68,$00,$06,$01,$ac,$00,$06	; $0ee0e
-		dc.b	$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68,$00,$0c,$01,$40,$00,$0c	; $0ee1e
-		dc.b	$01,$1d,$00,$0c,$01,$40,$00,$0c,$01,$68,$00,$0c,$01,$ac,$00,$0c	; $0ee2e
-		dc.b	$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$be	; $0ee3e
-		dc.b	$00,$06,$00,$a0,$00,$06,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be	; $0ee4e
-		dc.b	$00,$0c,$00,$a0,$00,$0c,$00,$8f,$00,$0c,$00,$a0,$00,$0c,$00,$be	; $0ee5e
-		dc.b	$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be	; $0ee6e
-		dc.b	$00,$06,$00,$a0,$00,$06,$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$be	; $0ee7e
-		dc.b	$00,$0c,$00,$d6,$00,$0c,$00,$f0,$00,$0c,$01,$1d,$00,$0c,$00,$08	; $0ee8e
-		dc.b	$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$d6,$00,$06	; $0ee9e
-		dc.b	$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$f0,$00,$0c	; $0eeae
-		dc.b	$00,$f0,$00,$0c,$01,$1d,$00,$0c,$01,$1d,$00,$0c,$00,$f0,$00,$18	; $0eebe
-		dc.b	$00,$08,$00,$0c,$00,$00,$fa,$d4,$00,$04,$00,$00,$f9,$4c,$00,$d6	; $0eece
-		dc.b	$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$f0	; $0eede
-		dc.b	$00,$0c,$00,$f0,$00,$0c,$01,$1d,$00,$0c,$01,$1d,$00,$0c,$00,$f0	; $0eeee
-		dc.b	$00,$18,$00,$08,$00,$0c,$00,$00,$fa,$36,$00,$04,$00,$00,$f8,$cc	; $0eefe
-		dc.b	$01,$ac,$00,$06,$01,$ac,$00,$06,$01,$ac,$00,$06,$01,$ac,$00,$06	; $0ef0e
-		dc.b	$01,$e0,$00,$0c,$01,$e0,$00,$0c,$02,$3a,$00,$0c,$02,$3a,$00,$0c	; $0ef1e
-		dc.b	$01,$e0,$00,$18,$00,$08,$00,$20,$00,$06,$01,$e0,$00,$12,$01,$e0	; $0ef2e
-		dc.b	$00,$0c,$01,$68,$00,$06,$01,$40,$00,$12,$01,$0d,$00,$0c,$00,$f0	; $0ef3e
-		dc.b	$00,$06,$00,$f0,$00,$06,$00,$20,$00,$0c,$00,$08,$00,$0c,$00,$00	; $0ef4e
-		dc.b	$fa,$36,$00,$04,$00,$00,$f8,$cc,$00,$20,$00,$06,$01,$e0,$00,$12	; $0ef5e
-		dc.b	$01,$e0,$00,$0c,$01,$68,$00,$06,$01,$40,$00,$12,$01,$0d,$00,$0c	; $0ef6e
-		dc.b	$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$20,$00,$0c,$00,$08,$00,$0c	; $0ef7e
-		dc.b	$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$02,$a6,$00,$0c,$02,$80	; $0ef8e
-		dc.b	$00,$0c,$01,$fc,$00,$0c,$01,$c5,$00,$0c,$01,$53,$00,$0c,$01,$40	; $0ef9e
-		dc.b	$00,$0c,$00,$fe,$00,$0c,$00,$e2,$00,$0c,$00,$08,$00,$04,$00,$00	; $0efae
-		dc.b	$f9,$4c,$00,$0c,$00,$00,$fa,$d4,$00,$14,$00,$01,$00,$01,$00,$02	; $0efbe
-		dc.b	$00,$02,$00,$06,$00,$06,$00,$aa,$00,$24,$00,$be,$00,$0c,$00,$aa	; $0efce
-		dc.b	$00,$48,$00,$be,$00,$18,$00,$8f,$00,$18,$00,$7f,$00,$18,$00,$aa	; $0efde
-		dc.b	$00,$24,$00,$be,$00,$0c,$00,$aa,$00,$30,$00,$08,$00,$04,$00,$00	; $0efee
-		dc.b	$f9,$4c,$00,$0c,$00,$00,$fa,$f0,$00,$14,$00,$01,$00,$01,$00,$02	; $0effe
-		dc.b	$00,$02,$00,$06,$00,$06,$00,$fe,$00,$24,$01,$1d,$00,$0c,$00,$fe	; $0f00e
-		dc.b	$00,$48,$01,$1d,$00,$18,$00,$d6,$00,$18,$00,$be,$00,$18,$00,$fe	; $0f01e
-		dc.b	$00,$24,$01,$1d,$00,$0c,$00,$fe,$00,$30,$00,$08,$00,$0c,$00,$00	; $0f02e
-		dc.b	$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$be,$00,$0c,$00,$e2,$00,$0c	; $0f03e
-		dc.b	$00,$fe,$00,$0c,$01,$40,$00,$0c,$01,$53,$00,$0c,$01,$c5,$00,$0c	; $0f04e
-		dc.b	$01,$fc,$00,$0c,$02,$80,$00,$0c,$00,$fe,$00,$24,$01,$1d,$00,$0c	; $0f05e
-		dc.b	$00,$fe,$00,$48,$01,$1d,$00,$18,$00,$fe,$00,$18,$00,$e2,$00,$18	; $0f06e
-		dc.b	$00,$fe,$00,$0c,$01,$7d,$00,$0c,$01,$53,$00,$48,$00,$08,$00,$0c	; $0f07e
-		dc.b	$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$be,$00,$06,$00,$a0	; $0f08e
-		dc.b	$00,$06,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$0c,$00,$a0	; $0f09e
-		dc.b	$00,$0c,$00,$8f,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$0c,$00,$a0	; $0f0ae
-		dc.b	$00,$0c,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$06,$00,$a0	; $0f0be
-		dc.b	$00,$06,$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$0c,$00,$d6	; $0f0ce
-		dc.b	$00,$0c,$00,$f0,$00,$0c,$01,$1d,$00,$0c,$00,$08,$01,$94,$00,$0c	; $0f0de
-		dc.b	$01,$e0,$00,$18,$01,$e0,$00,$24,$00,$20,$00,$18,$00,$08,$00,$0c	; $0f0ee
-		dc.b	$00,$00,$fa,$e4,$00,$04,$00,$00,$f9,$2e,$00,$df,$00,$0c,$01,$11	; $0f0fe
-		dc.b	$00,$18,$00,$df,$00,$3c,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04	; $0f10e
-		dc.b	$00,$00,$f8,$86,$01,$68,$00,$0c,$01,$ac,$00,$18,$01,$ac,$00,$18	; $0f11e
-		dc.b	$00,$20,$00,$30,$01,$40,$00,$0c,$01,$68,$00,$18,$00,$20,$00,$18	; $0f12e
-		dc.b	$01,$68,$00,$06,$01,$68,$00,$06,$01,$68,$00,$06,$01,$68,$00,$06	; $0f13e
-		dc.b	$01,$68,$00,$0c,$01,$ac,$00,$18,$01,$ac,$00,$18,$00,$20,$00,$0c	; $0f14e
-		dc.b	$01,$ac,$00,$0c,$01,$68,$00,$0c,$01,$40,$00,$0c,$01,$40,$00,$0c	; $0f15e
-		dc.b	$01,$68,$00,$18,$00,$20,$00,$30,$01,$68,$00,$0c,$01,$ac,$00,$18	; $0f16e
-		dc.b	$01,$ac,$00,$18,$00,$20,$00,$24,$01,$40,$00,$0c,$01,$68,$00,$0c	; $0f17e
-		dc.b	$01,$40,$00,$0c,$01,$68,$00,$06,$01,$e0,$00,$1e,$01,$ac,$00,$06	; $0f18e
-		dc.b	$01,$ac,$00,$06,$01,$ac,$00,$06,$01,$ac,$00,$06,$00,$08,$01,$68	; $0f19e
-		dc.b	$00,$0c,$01,$ac,$00,$18,$01,$ac,$00,$24,$00,$20,$00,$18,$00,$08	; $0f1ae
-		dc.b	$00,$04,$00,$00,$f9,$54,$00,$0c,$00,$00,$fa,$e8,$00,$14,$00,$01	; $0f1be
-		dc.b	$00,$01,$00,$02,$00,$02,$00,$05,$00,$05,$00,$b4,$00,$24,$00,$be	; $0f1ce
-		dc.b	$00,$0c	; $0f1de
+		dc.b	$00,$00,$00,$01	; $0e0fe
+MusicOrder3:
+		dc.b	$00,$00,$f3,$86,$00,$00,$f3,$86,$00,$00,$f3,$86,$00,$00,$f8,$68	; $0e102
+		dc.b	$00,$00,$f3,$fc,$00,$00,$f8,$7a,$00,$00,$f4,$72,$00,$00,$f8,$7a	; $0e112
+		dc.b	$00,$00,$f4,$72,$00,$00,$f8,$7a,$00,$00,$f4,$72,$00,$00,$f8,$7a	; $0e122
+		dc.b	$00,$00,$f4,$72,$00,$00,$f8,$7a,$00,$00,$f4,$72,$00,$00,$f8,$7a	; $0e132
+		dc.b	$00,$00,$f4,$72,$00,$00,$f8,$7a,$00,$00,$f4,$72,$00,$00,$f4,$40	; $0e142
+		dc.b	$00,$00,$f5,$c4,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e152
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e162
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e172
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e182
+		dc.b	$00,$00,$f6,$1e,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e192
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e1a2
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e1b2
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56	; $0e1c2
+		dc.b	$00,$00,$f6,$1e,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e1d2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e1e2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e1f2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e202
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e212
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e222
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e232
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e242
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e252
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e262
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e272
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e282
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e292
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e2a2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e2b2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e2c2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e2d2
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e2e2
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e2f2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e302
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e312
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e322
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e332
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e342
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e352
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e362
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e372
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e382
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e392
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e3a2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e3b2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e3c2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f4,$90	; $0e3d2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be	; $0e3e2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$90	; $0e3f2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be	; $0e402
+		dc.b	$00,$00,$f4,$be,$00,$00,$f5,$f2,$00,$00,$f6,$94,$00,$00,$f6,$94	; $0e412
+		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f6,$94	; $0e422
+		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f7,$20,$00,$00,$f8,$6e	; $0e432
+		dc.b	$00,$00,$f8,$6e,$00,$00,$f7,$20,$00,$00,$f8,$6e,$00,$00,$f8,$6e	; $0e442
+		dc.b	$00,$00,$f7,$20,$00,$00,$f6,$66,$00,$00,$f7,$7c,$00,$00,$f7,$20	; $0e452
+		dc.b	$00,$00,$f7,$4e,$00,$00,$f6,$ee,$00,$00,$f7,$c0,$00,$00,$f7,$f2	; $0e462
+		dc.b	$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2	; $0e472
+		dc.b	$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2	; $0e482
+		dc.b	$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2,$00,$00,$f7,$f2	; $0e492
+		dc.b	$00,$00,$f7,$f2,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4a2
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4b2
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4c2
+		dc.b	$00,$00,$f8,$68,$00,$00,$ef,$fa,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4d2
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4e2
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e4f2
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e502
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e512
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e522
+		dc.b	$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68,$00,$00,$f8,$68	; $0e532
+		dc.b	$00,$00,$f6,$94,$00,$00,$f6,$94,$00,$00,$f8,$68,$00,$00,$f4,$56	; $0e542
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f5,$1a	; $0e552
+		dc.b	$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f4,$56	; $0e562
+		dc.b	$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f4,$56,$00,$00,$f5,$1a	; $0e572
+		dc.b	$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f5,$1a,$00,$00,$f4,$90	; $0e582
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e592
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$be	; $0e5a2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e5b2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f6,$aa,$00,$00,$f8,$6e,$00,$00,$f6,$d0	; $0e5c2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e5d2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e5e2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e5f2
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e602
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e612
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e622
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e632
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e642
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e652
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e662
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e672
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e682
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e692
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e6a2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e6b2
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e6c2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e6d2
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e6e2
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e6f2
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f4,$ec	; $0e702
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e712
+		dc.b	$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90,$00,$00,$f4,$90	; $0e722
+		dc.b	$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be,$00,$00,$f4,$be	; $0e732
+		dc.b	$00,$00,$f4,$ec,$00,$00,$f4,$ec,$00,$00,$f5,$f2,$00,$00,$00,$00	; $0e742
+		dc.b	$00,$00,$00,$01,$00,$04,$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32	; $0e752
+		dc.b	$00,$08	; $0e762
+
+;-----------------------------------------------------------------------------
+; Music patterns (79)
+;-----------------------------------------------------------------------------
+MusicPatterns:
+		dc.b	$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$08,$00,$04	; $0e764
+		dc.b	$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32,$00,$f0,$00,$06,$00,$f0	; $0e774
+		dc.b	$00,$06,$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$f0	; $0e784
+		dc.b	$00,$06,$00,$b4,$00,$06,$01,$40,$00,$0c,$01,$40,$00,$06,$01,$0d	; $0e794
+		dc.b	$00,$0c,$01,$e0,$00,$06,$00,$f0,$00,$06,$01,$0d,$00,$06,$01,$0d	; $0e7a4
+		dc.b	$00,$06,$00,$08,$00,$04,$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32	; $0e7b4
+		dc.b	$02,$1a,$00,$06,$01,$e0,$00,$06,$01,$e0,$00,$06,$01,$e0,$00,$06	; $0e7c4
+		dc.b	$00,$20,$00,$48,$00,$08,$00,$04,$00,$00,$f8,$86,$00,$0c,$00,$00	; $0e7d4
+		dc.b	$fa,$68,$01,$2e,$00,$0c,$01,$68,$00,$18,$01,$68,$00,$48,$01,$0d	; $0e7e4
+		dc.b	$00,$0c,$01,$2e,$00,$30,$01,$2e,$00,$06,$01,$2e,$00,$06,$01,$2e	; $0e7f4
+		dc.b	$00,$06,$01,$2e,$00,$06,$01,$2e,$00,$0c,$01,$68,$00,$18,$01,$68	; $0e804
+		dc.b	$00,$24,$01,$68,$00,$0c,$01,$2e,$00,$0c,$01,$0d,$00,$0c,$01,$0d	; $0e814
+		dc.b	$00,$0c,$01,$2e,$00,$48,$01,$2e,$00,$0c,$01,$68,$00,$18,$01,$68	; $0e824
+		dc.b	$00,$3c,$01,$0d,$00,$0c,$01,$2e,$00,$0c,$01,$0d,$00,$0c,$01,$2e	; $0e834
+		dc.b	$00,$06,$01,$94,$00,$36,$00,$08,$00,$04,$00,$00,$f8,$cc,$00,$d6	; $0e844
+		dc.b	$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$d6	; $0e854
+		dc.b	$00,$06,$00,$d6,$00,$06,$01,$40,$00,$06,$01,$1d,$00,$0c,$01,$1d	; $0e864
+		dc.b	$00,$06,$00,$f0,$00,$0c,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$f0	; $0e874
+		dc.b	$00,$06,$00,$f0,$00,$06,$00,$08,$00,$04,$00,$00,$f8,$cc,$00,$0c	; $0e884
+		dc.b	$00,$00,$fa,$32,$01,$1d,$00,$06,$01,$1d,$00,$06,$01,$1d,$00,$06	; $0e894
+		dc.b	$01,$1d,$00,$06,$01,$1d,$00,$06,$01,$1d,$00,$06,$01,$ac,$00,$06	; $0e8a4
+		dc.b	$01,$7d,$00,$0c,$01,$7d,$00,$06,$01,$40,$00,$0c,$01,$1d,$00,$06	; $0e8b4
+		dc.b	$01,$1d,$00,$06,$01,$40,$00,$06,$01,$40,$00,$06,$00,$08,$00,$04	; $0e8c4
+		dc.b	$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32,$00,$be,$00,$06,$00,$be	; $0e8d4
+		dc.b	$00,$06,$00,$be,$00,$06,$00,$be,$00,$06,$00,$be,$00,$06,$00,$be	; $0e8e4
+		dc.b	$00,$06,$01,$1d,$00,$06,$00,$fe,$00,$0c,$00,$fe,$00,$06,$00,$d6	; $0e8f4
+		dc.b	$00,$0c,$00,$be,$00,$06,$00,$be,$00,$06,$00,$d6,$00,$06,$00,$d6	; $0e904
+		dc.b	$00,$06,$00,$08,$00,$04,$00,$00,$f8,$cc,$00,$0c,$00,$00,$fa,$32	; $0e914
+		dc.b	$00,$a0,$00,$06,$00,$a0,$00,$06,$00,$a0,$00,$06,$00,$a0,$00,$06	; $0e924
+		dc.b	$00,$a0,$00,$06,$00,$a0,$00,$06,$00,$f0,$00,$06,$00,$d6,$00,$0c	; $0e934
+		dc.b	$00,$d6,$00,$06,$00,$b4,$00,$0c,$00,$a0,$00,$06,$00,$a0,$00,$06	; $0e944
+		dc.b	$00,$b4,$00,$06,$00,$b4,$00,$06,$00,$08,$00,$04,$00,$00,$f9,$44	; $0e954
+		dc.b	$00,$0c,$00,$00,$fa,$3a,$00,$14,$00,$01,$00,$01,$00,$05,$00,$05	; $0e964
+		dc.b	$00,$08,$00,$08,$01,$53,$01,$20,$00,$08,$00,$04,$00,$00,$f9,$44	; $0e974
+		dc.b	$00,$0c,$00,$00,$fa,$3a,$00,$14,$00,$01,$00,$01,$00,$01,$00,$01	; $0e984
+		dc.b	$00,$08,$00,$08,$00,$10,$00,$02,$00,$0a,$00,$aa,$00,$24,$01,$53	; $0e994
+		dc.b	$00,$54,$00,$10,$00,$01,$00,$0a,$01,$53,$00,$00,$00,$aa,$00,$6c	; $0e9a4
+		dc.b	$00,$1c,$00,$08,$00,$04,$00,$00,$f8,$cc,$00,$b4,$00,$06,$00,$b4	; $0e9b4
+		dc.b	$00,$06,$00,$b4,$00,$06,$00,$b4,$00,$06,$00,$b4,$00,$06,$00,$b4	; $0e9c4
+		dc.b	$00,$06,$01,$0d,$00,$06,$00,$f0,$00,$0c,$00,$f0,$00,$06,$00,$ca	; $0e9d4
+		dc.b	$00,$0c,$00,$b4,$00,$0c,$00,$b4,$00,$0c,$00,$08,$00,$ca,$00,$0c	; $0e9e4
+		dc.b	$00,$f0,$00,$18,$00,$f0,$00,$48,$00,$b4,$00,$0c,$00,$ca,$00,$30	; $0e9f4
+		dc.b	$00,$ca,$00,$06,$00,$ca,$00,$06,$00,$ca,$00,$06,$00,$ca,$00,$06	; $0ea04
+		dc.b	$00,$ca,$00,$0c,$00,$f0,$00,$18,$00,$f0,$00,$24,$00,$f0,$00,$0c	; $0ea14
+		dc.b	$00,$ca,$00,$0c,$00,$b4,$00,$0c,$00,$b4,$00,$0c,$00,$ca,$00,$48	; $0ea24
+		dc.b	$00,$ca,$00,$0c,$00,$f0,$00,$18,$00,$f0,$00,$3c,$00,$b4,$00,$0c	; $0ea34
+		dc.b	$00,$ca,$00,$0c,$00,$b4,$00,$0c,$00,$ca,$00,$06,$01,$0d,$00,$1e	; $0ea44
+		dc.b	$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$f0,$00,$06,$00,$f0,$00,$06	; $0ea54
+		dc.b	$00,$08,$00,$ca,$00,$0c,$00,$f0,$00,$18,$00,$f0,$00,$3c,$00,$20	; $0ea64
+		dc.b	$00,$60,$00,$08,$00,$0c,$00,$00,$fa,$42,$00,$04,$00,$00,$f8,$be	; $0ea74
+		dc.b	$00,$f0,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$0c,$00,$d6,$00,$0c	; $0ea84
+		dc.b	$00,$d6,$00,$06,$00,$f0,$00,$06,$00,$d6,$00,$0c,$00,$d6,$00,$06	; $0ea94
+		dc.b	$00,$f0,$00,$06,$00,$d6,$00,$06,$00,$b4,$00,$06,$00,$d6,$00,$0c	; $0eaa4
+		dc.b	$00,$f0,$00,$06,$00,$d6,$00,$06,$00,$d6,$00,$0c,$00,$d6,$00,$0c	; $0eab4
+		dc.b	$00,$f0,$00,$06,$00,$d6,$00,$06,$01,$1d,$00,$30,$00,$08,$00,$0c	; $0eac4
+		dc.b	$00,$00,$fa,$42,$00,$04,$00,$00,$f8,$be,$01,$40,$00,$06,$01,$1d	; $0ead4
+		dc.b	$00,$06,$01,$1d,$00,$0c,$01,$1d,$00,$0c,$01,$1d,$00,$06,$01,$40	; $0eae4
+		dc.b	$00,$06,$01,$1d,$00,$06,$00,$f0,$00,$06,$01,$1d,$00,$06,$01,$40	; $0eaf4
+		dc.b	$00,$06,$01,$1d,$00,$0c,$01,$40,$00,$0c,$01,$7d,$00,$06,$01,$40	; $0eb04
+		dc.b	$00,$06,$01,$7d,$00,$06,$01,$ac,$00,$06,$01,$7d,$00,$0c,$01,$ac	; $0eb14
+		dc.b	$00,$0c,$01,$7d,$00,$30,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04	; $0eb24
+		dc.b	$00,$00,$f8,$86,$00,$d6,$00,$12,$00,$f0,$00,$12,$00,$d6,$00,$18	; $0eb34
+		dc.b	$00,$a0,$00,$06,$00,$b4,$00,$06,$00,$a0,$00,$06,$00,$a0,$00,$06	; $0eb44
+		dc.b	$00,$b4,$00,$0c,$00,$d6,$00,$12,$00,$f0,$00,$12,$00,$d6,$00,$12	; $0eb54
+		dc.b	$01,$1d,$00,$06,$00,$f0,$00,$06,$01,$1d,$00,$06,$00,$f0,$00,$06	; $0eb64
+		dc.b	$00,$d6,$00,$06,$00,$d6,$00,$0c,$00,$08,$00,$0c,$00,$00,$fa,$68	; $0eb74
+		dc.b	$00,$04,$00,$00,$f8,$86,$00,$be,$00,$12,$00,$d6,$00,$12,$00,$be	; $0eb84
+		dc.b	$00,$18,$00,$a0,$00,$06,$00,$8f,$00,$06,$00,$a0,$00,$06,$00,$8f	; $0eb94
+		dc.b	$00,$06,$00,$a0,$00,$06,$00,$8f,$00,$06,$00,$be,$00,$12,$00,$d6	; $0eba4
+		dc.b	$00,$12,$00,$be,$00,$12,$00,$fe,$00,$06,$00,$d6,$00,$06,$00,$fe	; $0ebb4
+		dc.b	$00,$06,$00,$d6,$00,$06,$00,$be,$00,$06,$00,$be,$00,$06,$00,$be	; $0ebc4
+		dc.b	$00,$06,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86	; $0ebd4
+		dc.b	$00,$a0,$00,$0c,$00,$b4,$00,$06,$00,$a0,$00,$0c,$00,$b4,$00,$06	; $0ebe4
+		dc.b	$00,$a0,$00,$12,$00,$a0,$00,$06,$00,$87,$00,$06,$00,$a0,$00,$06	; $0ebf4
+		dc.b	$00,$f0,$00,$06,$00,$87,$00,$06,$00,$f0,$00,$06,$00,$87,$00,$06	; $0ec04
+		dc.b	$00,$a0,$00,$0c,$00,$b4,$00,$06,$00,$a0,$00,$0c,$00,$b4,$00,$06	; $0ec14
+		dc.b	$00,$a0,$00,$18,$00,$a0,$00,$06,$00,$b4,$00,$06,$00,$a0,$00,$06	; $0ec24
+		dc.b	$00,$a0,$00,$06,$00,$b4,$00,$06,$00,$d6,$00,$06,$00,$08,$00,$0c	; $0ec34
+		dc.b	$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$8f,$00,$0c,$00,$a0	; $0ec44
+		dc.b	$00,$06,$00,$8f,$00,$0c,$00,$a0,$00,$06,$00,$8f,$00,$18,$00,$8f	; $0ec54
+		dc.b	$00,$06,$00,$a0,$00,$06,$00,$8f,$00,$06,$00,$8f,$00,$06,$00,$a0	; $0ec64
+		dc.b	$00,$06,$00,$8f,$00,$06,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04	; $0ec74
+		dc.b	$00,$00,$f8,$86,$01,$ac,$00,$06,$01,$40,$00,$06,$01,$7d,$00,$06	; $0ec84
+		dc.b	$01,$e0,$00,$06,$01,$7d,$00,$06,$01,$ac,$00,$06,$01,$7d,$00,$06	; $0ec94
+		dc.b	$01,$ac,$00,$06,$01,$7d,$00,$06,$01,$e0,$00,$06,$01,$ac,$00,$24	; $0eca4
+		dc.b	$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$fe	; $0ecb4
+		dc.b	$00,$06,$00,$be,$00,$06,$00,$d6,$00,$06,$00,$fe,$00,$06,$00,$d6	; $0ecc4
+		dc.b	$00,$06,$00,$fe,$00,$06,$01,$1d,$00,$06,$01,$40,$00,$06,$01,$1d	; $0ecd4
+		dc.b	$00,$06,$01,$40,$00,$06,$01,$7d,$00,$24,$00,$08,$00,$0c,$00,$00	; $0ece4
+		dc.b	$fa,$68,$00,$04,$00,$00,$f8,$86,$01,$7d,$00,$18,$01,$7d,$00,$06	; $0ecf4
+		dc.b	$01,$40,$00,$06,$01,$7d,$00,$06,$01,$ac,$00,$06,$01,$7d,$00,$18	; $0ed04
+		dc.b	$01,$7d,$00,$06,$01,$40,$00,$06,$01,$7d,$00,$06,$01,$ac,$00,$06	; $0ed14
+		dc.b	$00,$08,$00,$0c,$00,$00,$fa,$d8,$00,$04,$00,$00,$f9,$4c,$01,$68	; $0ed24
+		dc.b	$00,$06,$01,$ac,$00,$06,$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68	; $0ed34
+		dc.b	$00,$0c,$01,$40,$00,$0c,$01,$1d,$00,$0c,$00,$f0,$00,$0c,$01,$1d	; $0ed44
+		dc.b	$00,$0c,$01,$40,$00,$0c,$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68	; $0ed54
+		dc.b	$00,$06,$01,$ac,$00,$06,$01,$68,$00,$0c,$01,$40,$00,$0c,$01,$1d	; $0ed64
+		dc.b	$00,$0c,$01,$40,$00,$0c,$01,$68,$00,$0c,$01,$ac,$00,$0c,$00,$08	; $0ed74
+		dc.b	$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$be,$00,$06	; $0ed84
+		dc.b	$00,$a0,$00,$06,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$0c	; $0ed94
+		dc.b	$00,$a0,$00,$0c,$00,$8f,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$0c	; $0eda4
+		dc.b	$00,$a0,$00,$0c,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$06	; $0edb4
+		dc.b	$00,$a0,$00,$06,$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$0c	; $0edc4
+		dc.b	$00,$d6,$00,$0c,$00,$f0,$00,$0c,$01,$1d,$00,$0c,$00,$08,$00,$0c	; $0edd4
+		dc.b	$00,$00,$fa,$3e,$00,$04,$00,$00,$f8,$b0,$01,$68,$00,$06,$01,$ac	; $0ede4
+		dc.b	$00,$06,$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68,$00,$0c,$01,$40	; $0edf4
+		dc.b	$00,$0c,$01,$1d,$00,$0c,$00,$f0,$00,$0c,$01,$1d,$00,$0c,$01,$40	; $0ee04
+		dc.b	$00,$0c,$01,$68,$00,$06,$01,$ac,$00,$06,$01,$68,$00,$06,$01,$ac	; $0ee14
+		dc.b	$00,$06,$01,$68,$00,$0c,$01,$40,$00,$0c,$01,$1d,$00,$0c,$01,$40	; $0ee24
+		dc.b	$00,$0c,$01,$68,$00,$0c,$01,$ac,$00,$0c,$00,$08,$00,$0c,$00,$00	; $0ee34
+		dc.b	$fa,$68,$00,$04,$00,$00,$f8,$86,$00,$be,$00,$06,$00,$a0,$00,$06	; $0ee44
+		dc.b	$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$0c,$00,$a0,$00,$0c	; $0ee54
+		dc.b	$00,$8f,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$0c,$00,$a0,$00,$0c	; $0ee64
+		dc.b	$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$06,$00,$a0,$00,$06	; $0ee74
+		dc.b	$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$0c,$00,$d6,$00,$0c	; $0ee84
+		dc.b	$00,$f0,$00,$0c,$01,$1d,$00,$0c,$00,$08,$00,$0c,$00,$00,$fa,$68	; $0ee94
+		dc.b	$00,$04,$00,$00,$f8,$86,$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$d6	; $0eea4
+		dc.b	$00,$06,$00,$d6,$00,$06,$00,$f0,$00,$0c,$00,$f0,$00,$0c,$01,$1d	; $0eeb4
+		dc.b	$00,$0c,$01,$1d,$00,$0c,$00,$f0,$00,$18,$00,$08,$00,$0c,$00,$00	; $0eec4
+		dc.b	$fa,$d4,$00,$04,$00,$00,$f9,$4c,$00,$d6,$00,$06,$00,$d6,$00,$06	; $0eed4
+		dc.b	$00,$d6,$00,$06,$00,$d6,$00,$06,$00,$f0,$00,$0c,$00,$f0,$00,$0c	; $0eee4
+		dc.b	$01,$1d,$00,$0c,$01,$1d,$00,$0c,$00,$f0,$00,$18,$00,$08,$00,$0c	; $0eef4
+		dc.b	$00,$00,$fa,$36,$00,$04,$00,$00,$f8,$cc,$01,$ac,$00,$06,$01,$ac	; $0ef04
+		dc.b	$00,$06,$01,$ac,$00,$06,$01,$ac,$00,$06,$01,$e0,$00,$0c,$01,$e0	; $0ef14
+		dc.b	$00,$0c,$02,$3a,$00,$0c,$02,$3a,$00,$0c,$01,$e0,$00,$18,$00,$08	; $0ef24
+		dc.b	$00,$20,$00,$06,$01,$e0,$00,$12,$01,$e0,$00,$0c,$01,$68,$00,$06	; $0ef34
+		dc.b	$01,$40,$00,$12,$01,$0d,$00,$0c,$00,$f0,$00,$06,$00,$f0,$00,$06	; $0ef44
+		dc.b	$00,$20,$00,$0c,$00,$08,$00,$0c,$00,$00,$fa,$36,$00,$04,$00,$00	; $0ef54
+		dc.b	$f8,$cc,$00,$20,$00,$06,$01,$e0,$00,$12,$01,$e0,$00,$0c,$01,$68	; $0ef64
+		dc.b	$00,$06,$01,$40,$00,$12,$01,$0d,$00,$0c,$00,$f0,$00,$06,$00,$f0	; $0ef74
+		dc.b	$00,$06,$00,$20,$00,$0c,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04	; $0ef84
+		dc.b	$00,$00,$f8,$86,$02,$a6,$00,$0c,$02,$80,$00,$0c,$01,$fc,$00,$0c	; $0ef94
+		dc.b	$01,$c5,$00,$0c,$01,$53,$00,$0c,$01,$40,$00,$0c,$00,$fe,$00,$0c	; $0efa4
+		dc.b	$00,$e2,$00,$0c,$00,$08,$00,$04,$00,$00,$f9,$4c,$00,$0c,$00,$00	; $0efb4
+		dc.b	$fa,$d4,$00,$14,$00,$01,$00,$01,$00,$02,$00,$02,$00,$06,$00,$06	; $0efc4
+		dc.b	$00,$aa,$00,$24,$00,$be,$00,$0c,$00,$aa,$00,$48,$00,$be,$00,$18	; $0efd4
+		dc.b	$00,$8f,$00,$18,$00,$7f,$00,$18,$00,$aa,$00,$24,$00,$be,$00,$0c	; $0efe4
+		dc.b	$00,$aa,$00,$30,$00,$08,$00,$04,$00,$00,$f9,$4c,$00,$0c,$00,$00	; $0eff4
+		dc.b	$fa,$f0,$00,$14,$00,$01,$00,$01,$00,$02,$00,$02,$00,$06,$00,$06	; $0f004
+		dc.b	$00,$fe,$00,$24,$01,$1d,$00,$0c,$00,$fe,$00,$48,$01,$1d,$00,$18	; $0f014
+		dc.b	$00,$d6,$00,$18,$00,$be,$00,$18,$00,$fe,$00,$24,$01,$1d,$00,$0c	; $0f024
+		dc.b	$00,$fe,$00,$30,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00	; $0f034
+		dc.b	$f8,$86,$00,$be,$00,$0c,$00,$e2,$00,$0c,$00,$fe,$00,$0c,$01,$40	; $0f044
+		dc.b	$00,$0c,$01,$53,$00,$0c,$01,$c5,$00,$0c,$01,$fc,$00,$0c,$02,$80	; $0f054
+		dc.b	$00,$0c,$00,$fe,$00,$24,$01,$1d,$00,$0c,$00,$fe,$00,$48,$01,$1d	; $0f064
+		dc.b	$00,$18,$00,$fe,$00,$18,$00,$e2,$00,$18,$00,$fe,$00,$0c,$01,$7d	; $0f074
+		dc.b	$00,$0c,$01,$53,$00,$48,$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04	; $0f084
+		dc.b	$00,$00,$f8,$86,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$06	; $0f094
+		dc.b	$00,$a0,$00,$06,$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$8f,$00,$0c	; $0f0a4
+		dc.b	$00,$a0,$00,$0c,$00,$be,$00,$0c,$00,$a0,$00,$0c,$00,$be,$00,$06	; $0f0b4
+		dc.b	$00,$a0,$00,$06,$00,$be,$00,$06,$00,$a0,$00,$06,$00,$be,$00,$0c	; $0f0c4
+		dc.b	$00,$a0,$00,$0c,$00,$be,$00,$0c,$00,$d6,$00,$0c,$00,$f0,$00,$0c	; $0f0d4
+		dc.b	$01,$1d,$00,$0c,$00,$08,$01,$94,$00,$0c,$01,$e0,$00,$18,$01,$e0	; $0f0e4
+		dc.b	$00,$24,$00,$20,$00,$18,$00,$08,$00,$0c,$00,$00,$fa,$e4,$00,$04	; $0f0f4
+		dc.b	$00,$00,$f9,$2e,$00,$df,$00,$0c,$01,$11,$00,$18,$00,$df,$00,$3c	; $0f104
+		dc.b	$00,$08,$00,$0c,$00,$00,$fa,$68,$00,$04,$00,$00,$f8,$86,$01,$68	; $0f114
+		dc.b	$00,$0c,$01,$ac,$00,$18,$01,$ac,$00,$18,$00,$20,$00,$30,$01,$40	; $0f124
+		dc.b	$00,$0c,$01,$68,$00,$18,$00,$20,$00,$18,$01,$68,$00,$06,$01,$68	; $0f134
+		dc.b	$00,$06,$01,$68,$00,$06,$01,$68,$00,$06,$01,$68,$00,$0c,$01,$ac	; $0f144
+		dc.b	$00,$18,$01,$ac,$00,$18,$00,$20,$00,$0c,$01,$ac,$00,$0c,$01,$68	; $0f154
+		dc.b	$00,$0c,$01,$40,$00,$0c,$01,$40,$00,$0c,$01,$68,$00,$18,$00,$20	; $0f164
+		dc.b	$00,$30,$01,$68,$00,$0c,$01,$ac,$00,$18,$01,$ac,$00,$18,$00,$20	; $0f174
+		dc.b	$00,$24,$01,$40,$00,$0c,$01,$68,$00,$0c,$01,$40,$00,$0c,$01,$68	; $0f184
+		dc.b	$00,$06,$01,$e0,$00,$1e,$01,$ac,$00,$06,$01,$ac,$00,$06,$01,$ac	; $0f194
+		dc.b	$00,$06,$01,$ac,$00,$06,$00,$08,$01,$68,$00,$0c,$01,$ac,$00,$18	; $0f1a4
+		dc.b	$01,$ac,$00,$24,$00,$20,$00,$18,$00,$08,$00,$04,$00,$00,$f9,$54	; $0f1b4
+		dc.b	$00,$0c,$00,$00,$fa,$e8,$00,$14,$00,$01,$00,$01,$00,$02,$00,$02	; $0f1c4
+		dc.b	$00,$05,$00,$05,$00,$b4,$00,$24,$00,$be,$00,$0c	; $0f1d4
 D_0f1e0:
 		dc.b	$00,$20,$00,$18,$00,$f0,$00,$06,$00,$d6	; $0f1e0
 D_0f1ea:
@@ -12218,47 +12420,52 @@ D_0f600:
 		dc.b	$01,$08,$00,$0c,$00,$08,$00,$04,$00,$00,$f9,$2e,$00,$0c,$00,$00	; $0f850
 		dc.b	$fa,$06,$01,$08,$00,$06,$00,$08,$00,$20,$00,$60,$00,$08,$00,$20	; $0f860
 		dc.b	$00,$18,$00,$08,$00,$20,$00,$0c,$00,$08,$00,$20,$00,$48,$00,$08	; $0f870
-		dc.b	$00,$20,$57,$00,$00,$08,$00,$01,$00,$01,$61,$a8,$05,$b0,$00,$01	; $0f880
-		dc.b	$61,$a8,$00,$10,$00,$01,$00,$01,$41,$a5,$03,$ae,$00,$00,$f9,$d6	; $0f890
-		dc.b	$00,$10,$00,$01,$00,$01,$41,$a5,$01,$d8,$00,$00,$f9,$d6,$00,$10	; $0f8a0
-		dc.b	$00,$01,$00,$01,$61,$a8,$05,$b0,$00,$00,$f9,$d6,$00,$10,$00,$01	; $0f8b0
-		dc.b	$00,$01,$61,$a8,$05,$b0,$00,$01,$61,$a8,$00,$10,$00,$01,$00,$00	; $0f8c0
-		dc.b	$fb,$74,$03,$b0,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01,$49,$05	; $0f8d0
-		dc.b	$01,$f4,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01,$35,$a7,$00,$dc	; $0f8e0
-		dc.b	$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01,$37,$5f,$05,$23,$00,$00	; $0f8f0
-		dc.b	$f9,$d6,$00,$10,$00,$01,$00,$01,$02,$d4,$19,$29,$00,$00,$f9,$d6	; $0f900
-		dc.b	$00,$10,$00,$01,$00,$01,$02,$d4,$19,$29,$00,$00,$f9,$d6,$00,$10	; $0f910
-		dc.b	$00,$01,$00,$01,$02,$d4,$19,$29,$00,$00,$f9,$d6,$00,$10,$00,$01	; $0f920
-		dc.b	$00,$01,$49,$05,$0c,$51,$00,$00,$f9,$d6,$00,$10,$00,$00,$00,$00	; $0f930
-		dc.b	$f9,$d6,$00,$0c,$00,$00,$00,$01,$35,$27,$00,$40,$00,$00,$00,$01	; $0f940
-		dc.b	$6d,$08,$02,$d0,$00,$00,$00,$01,$72,$a8,$0a,$90,$00,$00,$00,$01	; $0f950
-		dc.b	$6d,$08,$02,$d0,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6	; $0f960
-		dc.b	$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6	; $0f970
-		dc.b	$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a	; $0f980
-		dc.b	$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6	; $0f990
-		dc.b	$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6	; $0f9a0
-		dc.b	$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a	; $0f9b0
-		dc.b	$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6	; $0f9c0
-		dc.b	$00,$5a,$7f,$a6,$81,$a6,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0f9d0
-		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0f9e0
-		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0f9f0
-		dc.b	$00,$00,$00,$00,$00,$00,$00,$40,$00,$ff,$00,$14,$00,$ff,$00,$06	; $0fa00
-		dc.b	$00,$ff,$00,$02,$00,$ff,$00,$0c,$00,$ff,$00,$2d,$00,$ff,$00,$27	; $0fa10
-		dc.b	$00,$ff,$00,$40,$00,$ff,$00,$0f,$00,$ff,$00,$32,$00,$ff,$00,$40	; $0fa20
-		dc.b	$00,$ff,$00,$1b,$00,$ff,$00,$28,$00,$ff,$00,$32,$00,$ff,$00,$14	; $0fa30
-		dc.b	$00,$ff,$00,$1e,$00,$1e,$00,$1e,$00,$14,$00,$0a,$00,$00,$00,$14	; $0fa40
-		dc.b	$00,$14,$00,$14,$00,$14,$00,$14,$00,$05,$00,$0f,$00,$14,$00,$14	; $0fa50
-		dc.b	$00,$0a,$00,$02,$00,$01,$00,$ff,$00,$1e,$00,$1e,$00,$1c,$00,$11	; $0fa60
-		dc.b	$00,$0f,$00,$0a,$00,$0a,$00,$0a,$00,$0a,$00,$0a,$00,$05,$00,$05	; $0fa70
-		dc.b	$00,$0a,$00,$14,$00,$0a,$00,$02,$00,$01,$00,$00,$00,$ff,$00,$2d	; $0fa80
-		dc.b	$00,$26,$00,$14,$00,$14,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37	; $0fa90
-		dc.b	$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37	; $0faa0
-		dc.b	$00,$37,$00,$37,$00,$37,$00,$37,$00,$2c,$00,$2c,$00,$2c,$00,$2c	; $0fab0
-		dc.b	$00,$2c,$00,$2c,$00,$21,$00,$21,$00,$21,$00,$21,$00,$16,$00,$16	; $0fac0
-		dc.b	$00,$00,$00,$ff,$00,$3c,$00,$ff,$00,$40,$00,$ff,$00,$1e,$00,$ff	; $0fad0
-		dc.b	$00,$26,$00,$ff,$00,$1e,$00,$ff,$00,$19,$00,$ff,$00,$40,$00,$ff	; $0fae0
-		dc.b	$00,$23,$00,$ff	; $0faf0
-D_0faf4:
+		dc.b	$00,$20,$57,$00,$00,$08	; $0f880
+
+;-----------------------------------------------------------------------------
+; Music instruments (15): type.w, attack ptr.l/len.w, loop ptr.l/len.w
+;-----------------------------------------------------------------------------
+MusicInstruments:
+		dc.b	$00,$01,$00,$01,$61,$a8,$05,$b0,$00,$01,$61,$a8,$00,$10,$00,$01	; $0f886
+		dc.b	$00,$01,$41,$a5,$03,$ae,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01	; $0f896
+		dc.b	$41,$a5,$01,$d8,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01,$61,$a8	; $0f8a6
+		dc.b	$05,$b0,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01,$61,$a8,$05,$b0	; $0f8b6
+		dc.b	$00,$01,$61,$a8,$00,$10,$00,$01,$00,$00,$fb,$74,$03,$b0,$00,$00	; $0f8c6
+		dc.b	$f9,$d6,$00,$10,$00,$01,$00,$01,$49,$05,$01,$f4,$00,$00,$f9,$d6	; $0f8d6
+		dc.b	$00,$10,$00,$01,$00,$01,$35,$a7,$00,$dc,$00,$00,$f9,$d6,$00,$10	; $0f8e6
+		dc.b	$00,$01,$00,$01,$37,$5f,$05,$23,$00,$00,$f9,$d6,$00,$10,$00,$01	; $0f8f6
+		dc.b	$00,$01,$02,$d4,$19,$29,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01	; $0f906
+		dc.b	$02,$d4,$19,$29,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01,$02,$d4	; $0f916
+		dc.b	$19,$29,$00,$00,$f9,$d6,$00,$10,$00,$01,$00,$01,$49,$05,$0c,$51	; $0f926
+		dc.b	$00,$00,$f9,$d6,$00,$10,$00,$00,$00,$00,$f9,$d6,$00,$0c,$00,$00	; $0f936
+		dc.b	$00,$01,$35,$27,$00,$40,$00,$00,$00,$01,$6d,$08,$02,$d0,$00,$00	; $0f946
+		dc.b	$00,$01,$72,$a8,$0a,$90,$00,$00,$00,$01,$6d,$08,$02,$d0,$00,$5a	; $0f956
+		dc.b	$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6	; $0f966
+		dc.b	$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6	; $0f976
+		dc.b	$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a	; $0f986
+		dc.b	$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6	; $0f996
+		dc.b	$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6	; $0f9a6
+		dc.b	$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a	; $0f9b6
+		dc.b	$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6,$00,$5a,$7f,$a6,$81,$a6	; $0f9c6
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0f9d6
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0f9e6
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0f9f6
+		dc.b	$00,$40,$00,$ff,$00,$14,$00,$ff,$00,$06,$00,$ff,$00,$02,$00,$ff	; $0fa06
+		dc.b	$00,$0c,$00,$ff,$00,$2d,$00,$ff,$00,$27,$00,$ff,$00,$40,$00,$ff	; $0fa16
+		dc.b	$00,$0f,$00,$ff,$00,$32,$00,$ff,$00,$40,$00,$ff,$00,$1b,$00,$ff	; $0fa26
+		dc.b	$00,$28,$00,$ff,$00,$32,$00,$ff,$00,$14,$00,$ff,$00,$1e,$00,$1e	; $0fa36
+		dc.b	$00,$1e,$00,$14,$00,$0a,$00,$00,$00,$14,$00,$14,$00,$14,$00,$14	; $0fa46
+		dc.b	$00,$14,$00,$05,$00,$0f,$00,$14,$00,$14,$00,$0a,$00,$02,$00,$01	; $0fa56
+		dc.b	$00,$ff,$00,$1e,$00,$1e,$00,$1c,$00,$11,$00,$0f,$00,$0a,$00,$0a	; $0fa66
+		dc.b	$00,$0a,$00,$0a,$00,$0a,$00,$05,$00,$05,$00,$0a,$00,$14,$00,$0a	; $0fa76
+		dc.b	$00,$02,$00,$01,$00,$00,$00,$ff,$00,$2d,$00,$26,$00,$14,$00,$14	; $0fa86
+		dc.b	$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37	; $0fa96
+		dc.b	$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37,$00,$37	; $0faa6
+		dc.b	$00,$37,$00,$2c,$00,$2c,$00,$2c,$00,$2c,$00,$2c,$00,$2c,$00,$21	; $0fab6
+		dc.b	$00,$21,$00,$21,$00,$21,$00,$16,$00,$16,$00,$00,$00,$ff,$00,$3c	; $0fac6
+		dc.b	$00,$ff,$00,$40,$00,$ff,$00,$1e,$00,$ff,$00,$26,$00,$ff,$00,$1e	; $0fad6
+		dc.b	$00,$ff,$00,$19,$00,$ff,$00,$40,$00,$ff,$00,$23,$00,$ff	; $0fae6
+MusicDummyRegs:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0faf4
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0fb04
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0fb14
@@ -14646,6 +14853,11 @@ D_18930:
 D_18934:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $18934
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $18944
+
+;-----------------------------------------------------------------------------
+; Second code block - entry jumps (init, per-frame tick)
+; Draws and animates sprite-sheet items (bonus round, effects).
+;-----------------------------------------------------------------------------
 L_1894c:
 		jmp     (L_18958).l                               ; $1894c
 L_18952:
@@ -14738,7 +14950,7 @@ L_18c42:
 		jsr     (L_19b6a).l                               ; $18c42
 		jsr     (L_19904).l                               ; $18c48
 		jsr     (L_1a300).l                               ; $18c4e
-		btst.b  #$0,(D_00608).w                           ; $18c54
+		btst.b  #$0,(FrameCounter).w                      ; $18c54
 		bne.w   L_18c64                                   ; $18c5a
 		jsr     (L_18c7e).l                               ; $18c5e
 L_18c64:
@@ -14778,7 +14990,7 @@ L_18ce2:
 		lea.l   (D_188e8).l,a0                            ; $18ce2
 		lea.l   (D_18bb2).l,a1                            ; $18ce8
 		lea.l   (L_030d0).w,a2                            ; $18cee
-		adda.l  (D_00634).w,a2                            ; $18cf2
+		adda.l  (ScreenFront).w,a2                        ; $18cf2
 		move.l  #$ffffffff,d2                             ; $18cf6
 		clr.l   d1                                        ; $18cfc
 		move.w  #$0,d7                                    ; $18cfe
@@ -14797,7 +15009,7 @@ L_18d02:
 		cmpi.w  #$2a,d7                                   ; $18d32
 		blt.b   L_18d02                                   ; $18d36
 		lea.l   (D_03d52).w,a2                            ; $18d38
-		adda.l  (D_00634).w,a2                            ; $18d3c
+		adda.l  (ScreenFront).w,a2                        ; $18d3c
 		move.l  #$c00fffc3,d0                             ; $18d40
 		and.l   d0,(a2)                                   ; $18d46
 		and.l   d0,$28(a2)                                ; $18d48
@@ -14815,7 +15027,7 @@ D_18d9e:
 		dc.b	$00,$08,$00,$05,$00,$17,$00,$18,$00,$1b,$00,$1e,$00,$21,$00,$23	; $18dae
 		dc.b	$00,$24,$00,$26	; $18dbe
 L_18dc2:
-		movea.l (D_00634).w,a3                            ; $18dc2
+		movea.l (ScreenFront).w,a3                        ; $18dc2
 		lea.l   (D_18893).l,a4                            ; $18dc6
 		lea.l   (D_18d9e).l,a5                            ; $18dcc
 		lea.l   (D_18d56).l,a6                            ; $18dd2
@@ -14877,7 +15089,7 @@ L_18f44:
 		move.b  d2,(a2,d1.w)                              ; $18f88
 		move.b  d2,(a3,d1.w)                              ; $18f8c
 		bne.w   L_18faa                                   ; $18f90
-		move.b  (D_00608).w,d0                            ; $18f94
+		move.b  (FrameCounter).w,d0                       ; $18f94
 		add.b   (D_18869).l,d0                            ; $18f98
 		and.w   d7,d0                                     ; $18f9e
 		add.w   d0,d0                                     ; $18fa0
@@ -14896,7 +15108,7 @@ L_18faa:
 		move.b  d2,(a2,d1.w)                              ; $18fcc
 		move.b  d2,(a3,d1.w)                              ; $18fd0
 		bne.w   L_18fee                                   ; $18fd4
-		move.b  (D_00608).w,d0                            ; $18fd8
+		move.b  (FrameCounter).w,d0                       ; $18fd8
 		add.b   (D_1886a).l,d0                            ; $18fdc
 		and.w   d7,d0                                     ; $18fe2
 		add.w   d0,d0                                     ; $18fe4
@@ -14913,7 +15125,7 @@ L_18fee:
 		move.b  d2,(a2,d1.w)                              ; $1900a
 		move.b  d2,(a3,d1.w)                              ; $1900e
 		bne.w   L_1902c                                   ; $19012
-		move.b  (D_00608).w,d0                            ; $19016
+		move.b  (FrameCounter).w,d0                       ; $19016
 		add.b   (D_1886b).l,d0                            ; $1901a
 		and.w   d7,d0                                     ; $19020
 		add.w   d0,d0                                     ; $19022
@@ -14930,7 +15142,7 @@ L_1902c:
 		move.b  d2,(a2,d1.w)                              ; $19048
 		move.b  d2,(a3,d1.w)                              ; $1904c
 		bne.w   L_1906a                                   ; $19050
-		move.b  (D_00608).w,d0                            ; $19054
+		move.b  (FrameCounter).w,d0                       ; $19054
 		add.b   (D_1886c).l,d0                            ; $19058
 		and.w   d7,d0                                     ; $1905e
 		add.w   d0,d0                                     ; $19060
@@ -14947,7 +15159,7 @@ L_1906a:
 		move.b  d2,(a0,d0.w)                              ; $19092
 		move.b  d2,(a1,d0.w)                              ; $19096
 		bne.w   L_190c0                                   ; $1909a
-		move.b  (D_00608).w,d0                            ; $1909e
+		move.b  (FrameCounter).w,d0                       ; $1909e
 		rol.b   #$3,d0                                    ; $190a2
 		move.b  (D_1886e).l,d1                            ; $190a4
 		eor.b   d1,d0                                     ; $190aa
@@ -14963,7 +15175,7 @@ L_190c0:
 		move.b  d2,(a0,d0.w)                              ; $190d0
 		move.b  d2,(a1,d0.w)                              ; $190d4
 		bne.w   L_190fe                                   ; $190d8
-		move.b  (D_00608).w,d0                            ; $190dc
+		move.b  (FrameCounter).w,d0                       ; $190dc
 		rol.b   #$6,d0                                    ; $190e0
 		move.b  (D_1886c).l,d1                            ; $190e2
 		eor.b   d1,d0                                     ; $190e8
@@ -14984,7 +15196,7 @@ L_190fe:
 		move.b  d2,(a0,d0.w)                              ; $1912a
 		move.b  d2,(a1,d0.w)                              ; $1912e
 		bne.w   L_19154                                   ; $19132
-		move.b  (D_00608).w,d0                            ; $19136
+		move.b  (FrameCounter).w,d0                       ; $19136
 		sub.b   (D_1884e).l,d0                            ; $1913a
 		add.b   (D_1886d).l,d0                            ; $19140
 		andi.w  #$3f,d0                                   ; $19146
@@ -14998,7 +15210,7 @@ L_19154:
 		move.b  d2,(a0,d0.w)                              ; $19164
 		move.b  d2,(a1,d0.w)                              ; $19168
 		bne.w   L_1918e                                   ; $1916c
-		move.b  (D_00608).w,d0                            ; $19170
+		move.b  (FrameCounter).w,d0                       ; $19170
 		add.b   (D_1884e).l,d0                            ; $19174
 		add.b   (D_1886b).l,d0                            ; $1917a
 		andi.w  #$3f,d0                                   ; $19180
@@ -15049,7 +15261,7 @@ L_19214:
 		jmp     (a0)                                      ; $1922a
 L_1922c:
 		clr.b   (D_18850).l                               ; $1922c
-		move.b  (D_00678).w,d0                            ; $19232
+		move.b  (GameState).w,d0                          ; $19232
 		cmpi.b  #$5,d0                                    ; $19236
 		beq.w   L_19364                                   ; $1923a
 		cmpi.b  #$7,d0                                    ; $1923e
@@ -15063,14 +15275,14 @@ L_1922c:
 		move.w  #$18,d0                                   ; $19262
 		tst.w   (D_18914).l                               ; $19266
 		bne.w   L_192a0                                   ; $1926c
-		jsr     (L_0785c).w                               ; $19270
+		jsr     (Random).w                                ; $19270
 		andi.w  #$7,d0                                    ; $19274
 		tst.w   (D_18916).l                               ; $19278
 		bne.w   L_192a0                                   ; $1927e
 		move.b  (D_18854).l,d0                            ; $19282
 		andi.w  #$fd,d0                                   ; $19288
 		bne.w   L_19364                                   ; $1928c
-		jsr     (L_0785c).w                               ; $19290
+		jsr     (Random).w                                ; $19290
 		cmpi.w  #$80,d0                                   ; $19294
 		bge.w   L_19c1a                                   ; $19298
 		andi.w  #$1f,d0                                   ; $1929c
@@ -15104,7 +15316,7 @@ L_1930c:
 		clr.b   (D_18853).l                               ; $19334
 		move.b  #$1,(D_18863).l                           ; $1933a
 		clr.b   (D_18865).l                               ; $19342
-		jsr     (L_0785c).w                               ; $19348
+		jsr     (Random).w                                ; $19348
 		move.w  d0,d1                                     ; $1934c
 		andi.w  #$40,d1                                   ; $1934e
 		bne.w   L_19364                                   ; $19352
@@ -15168,7 +15380,7 @@ L_194ea:
 		andi.l  #$7ffe,d0                                 ; $194f4
 		lea.l   $78000.l,a0                               ; $194fa
 		lea.l   $70000.l,a1                               ; $19500
-		lea.l   (D_2c5ca).l,a2                            ; $19506
+		lea.l   (ArenaPicture).l,a2                       ; $19506
 		adda.l  d0,a0                                     ; $1950c
 		adda.l  d0,a1                                     ; $1950e
 		adda.l  d0,a2                                     ; $19510
@@ -15300,7 +15512,7 @@ L_196a2:
 		move.b  (D_18854).l,d0                            ; $196a2
 		andi.b  #$3,d0                                    ; $196a8
 		bne.w   L_19818                                   ; $196ac
-		move.b  (D_00608).w,d0                            ; $196b0
+		move.b  (FrameCounter).w,d0                       ; $196b0
 		andi.b  #$c0,d0                                   ; $196b4
 		bne.w   L_196d2                                   ; $196b8
 		cmpi.b  #$f,(D_1887a).l                           ; $196bc
@@ -15462,7 +15674,7 @@ L_19986:
 		lsl.w   #$1,d3                                    ; $199a6
 		movea.l #D_1ddbc,a0                               ; $199a8
 		adda.l  d3,a0                                     ; $199ae
-		movea.l (D_00634).w,a1                            ; $199b0
+		movea.l (ScreenFront).w,a1                        ; $199b0
 		movea.l #$28,a5                                   ; $199b4
 		jsr     (L_1bb12).l                               ; $199ba
 		move.l  (D_18934).l,(D_18930).l                   ; $199c0
@@ -15481,11 +15693,11 @@ L_19a04:
 		beq.w   L_19a7a                                   ; $19a16
 		clr.b   (D_18868).l                               ; $19a1a
 		clr.w   (D_18914).l                               ; $19a20
-		jsr     (L_0785c).w                               ; $19a26
+		jsr     (Random).w                                ; $19a26
 		andi.w  #$1,d0                                    ; $19a2a
 		addq.w  #$3,d0                                    ; $19a2e
 		move.b  d0,(D_18867).l                            ; $19a30
-		jsr     (L_0785c).w                               ; $19a36
+		jsr     (Random).w                                ; $19a36
 		move.w  d0,d1                                     ; $19a3a
 		andi.w  #$f,d0                                    ; $19a3c
 		lea.l   (D_199d4).l,a0                            ; $19a40
@@ -15541,13 +15753,13 @@ L_19b14:
 		clr.l   d3                                        ; $19b2c
 		move.b  (D_18853).l,d3                            ; $19b2e
 		lsl.w   #$1,d3                                    ; $19b34
-		movea.l #D_1ca5c,a0                               ; $19b36
+		movea.l #SpriteSheetPicture,a0                    ; $19b36
 		adda.l  d3,a0                                     ; $19b3c
 		tst.b   (D_18858).l                               ; $19b3e
 		beq.w   L_19b4e                                   ; $19b44
 		adda.l  #D_008c0,a0                               ; $19b48
 L_19b4e:
-		movea.l (D_00634).w,a1                            ; $19b4e
+		movea.l (ScreenFront).w,a1                        ; $19b4e
 		movea.l #$28,a5                                   ; $19b52
 		jsr     (L_1bb12).l                               ; $19b58
 		move.l  (D_18934).l,(D_1892c).l                   ; $19b5e
@@ -15610,7 +15822,7 @@ L_19c3c:
 		move.b  #$7,(D_18850).l                           ; $19c4c
 		bra.w   L_19c6a                                   ; $19c54
 L_19c58:
-		jsr     (L_0785c).w                               ; $19c58
+		jsr     (Random).w                                ; $19c58
 		andi.w  #$f,d0                                    ; $19c5c
 		move.b  D_19c74(pc,d0.w),d0                       ; $19c60
 		move.b  d0,(D_18850).l                            ; $19c64
@@ -15631,7 +15843,7 @@ L_19ce4:
 		tst.w   (D_19bd4).l                               ; $19ce4
 		beq.w   L_19d20                                   ; $19cea
 		clr.w   (D_19bd4).l                               ; $19cee
-		jsr     (L_0785c).w                               ; $19cf4
+		jsr     (Random).w                                ; $19cf4
 		andi.w  #$1e,d0                                   ; $19cf8
 		lea.l   (D_19ca4).l,a0                            ; $19cfc
 		move.w  (a0,d0.w),(D_19bd0).l                     ; $19d02
@@ -15649,7 +15861,7 @@ L_19d20:
 		jsr     (L_19b92).l                               ; $19d46
 		clr.l   (D_19bcc).l                               ; $19d4c
 L_19d52:
-		jsr     (L_0785c).w                               ; $19d52
+		jsr     (Random).w                                ; $19d52
 		andi.w  #$1e,d0                                   ; $19d56
 		lea.l   (D_19c84).l,a0                            ; $19d5a
 		move.w  (D_19bd0).l,d1                            ; $19d60
@@ -15659,10 +15871,10 @@ L_19d52:
 		bge.w   L_19d82                                   ; $19d78
 		addq.w  #$3,(D_19bd0).l                           ; $19d7c
 L_19d82:
-		btst.b  #$0,(D_00608).w                           ; $19d82
+		btst.b  #$0,(FrameCounter).w                      ; $19d82
 		beq.w   L_19dbc                                   ; $19d88
 		addq.w  #$1,(D_19bd2).l                           ; $19d8c
-		jsr     (L_0785c).w                               ; $19d92
+		jsr     (Random).w                                ; $19d92
 		andi.w  #$7,d0                                    ; $19d96
 		cmpi.w  #$5,d0                                    ; $19d9a
 		blt.w   L_19da6                                   ; $19d9e
@@ -15705,7 +15917,7 @@ L_19e34:
 		clr.l   (D_19bcc).l                               ; $19e4a
 		bra.b   L_19e66                                   ; $19e50
 L_19e52:
-		movea.l (D_00634).w,a1                            ; $19e52
+		movea.l (ScreenFront).w,a1                        ; $19e52
 		jsr     (L_1bafe).l                               ; $19e56
 		move.l  (D_18934).l,(D_19bcc).l                   ; $19e5c
 L_19e66:
@@ -15740,7 +15952,7 @@ L_19f16:
 		jsr     (L_19b92).l                               ; $19f24
 		clr.l   (D_19bcc).l                               ; $19f2a
 L_19f30:
-		move.b  (D_00608).w,d0                            ; $19f30
+		move.b  (FrameCounter).w,d0                       ; $19f30
 		andi.w  #$1,d0                                    ; $19f34
 		bne.w   L_19f54                                   ; $19f38
 		addq.w  #$1,(D_19bd6).l                           ; $19f3c
@@ -15753,7 +15965,7 @@ L_19f54:
 		lsl.w   #$1,d5                                    ; $19f60
 		andi.w  #$6,d5                                    ; $19f62
 		move.w  (a0,d5.w),d4                              ; $19f66
-		move.b  (D_00608).w,d0                            ; $19f6a
+		move.b  (FrameCounter).w,d0                       ; $19f6a
 		andi.w  #$1,d0                                    ; $19f6e
 		bne.w   L_19fa2                                   ; $19f72
 		add.w   d4,(D_19bd0).l                            ; $19f76
@@ -15826,10 +16038,10 @@ L_1a182:
 		clr.w   (D_18922).l                               ; $1a19e
 		clr.w   (D_18924).l                               ; $1a1a4
 		clr.w   (D_18926).l                               ; $1a1aa
-		jsr     (L_0785c).w                               ; $1a1b0
+		jsr     (Random).w                                ; $1a1b0
 		andi.w  #$7,d0                                    ; $1a1b4
 		move.w  d0,(D_1891c).l                            ; $1a1b8
-		jsr     (L_0785c).w                               ; $1a1be
+		jsr     (Random).w                                ; $1a1be
 		andi.w  #$e,d0                                    ; $1a1c2
 		lea.l   (D_1a162).l,a0                            ; $1a1c6
 		move.w  (a0,d0.w),(D_19bd0).l                     ; $1a1cc
@@ -15864,7 +16076,7 @@ L_1a24c:
 		andi.w  #$1f,d7                                   ; $1a24c
 L_1a250:
 		move.w  d7,(D_18922).l                            ; $1a250
-		move.b  (D_00608).w,d0                            ; $1a256
+		move.b  (FrameCounter).w,d0                       ; $1a256
 		andi.w  #$3,d0                                    ; $1a25a
 		bne.w   L_1a268                                   ; $1a25e
 		addq.w  #$1,(D_1891e).l                           ; $1a262
@@ -15882,7 +16094,7 @@ L_1a292:
 		move.w  #$9,d6                                    ; $1a29e
 		clr.w   d0                                        ; $1a2a2
 		movea.l #$28,a5                                   ; $1a2a4
-		movea.l (D_00634).w,a1                            ; $1a2aa
+		movea.l (ScreenFront).w,a1                        ; $1a2aa
 		move.w  (D_18922).l,d7                            ; $1a2ae
 		cmp.w   #$fe,d7                                   ; $1a2b4
 		bne.w   L_1a2c4                                   ; $1a2b8
@@ -17009,7 +17221,11 @@ D_1c5e0:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1ca30
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1ca40
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1ca50
-D_1ca5c:
+
+;-----------------------------------------------------------------------------
+; SpriteSheetPicture - 320x200x4, ST layout (converted at start-up)
+;-----------------------------------------------------------------------------
+SpriteSheetPicture:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1ca5c
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$01,$00,$01,$00,$00,$00,$01,$00	; $1ca6c
 		dc.b	$21,$00,$21,$00,$00,$00,$21,$00,$04,$00,$04,$00,$00,$00,$04,$00	; $1ca7c
@@ -19053,7 +19269,11 @@ D_2399c:
 		dc.b	$00,$07,$08,$95,$00,$03,$08,$d5,$00,$02,$08,$95,$00,$01,$61,$00	; $2489c
 		dc.b	$00,$14,$08,$95,$00,$00,$61,$00,$00,$0c,$08,$d5,$00,$00,$61,$00	; $248ac
 		dc.b	$00,$04,$4e,$75,$72,$ff,$51,$c9,$ff,$fe,$4e,$75,$00,$00	; $248bc
-D_248ca:
+
+;-----------------------------------------------------------------------------
+; TitlePicture - 320x200x4, ST layout
+;-----------------------------------------------------------------------------
+TitlePicture:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $248ca
 		dc.b	$00,$00,$00,$00	; $248da
 D_248de:
@@ -21062,7 +21282,11 @@ D_2acca:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $2c5ba
 D_2c5c8:
 		dc.b	$00,$00	; $2c5c8
-D_2c5ca:
+
+;-----------------------------------------------------------------------------
+; ArenaPicture - 320x200x4, ST layout
+;-----------------------------------------------------------------------------
+ArenaPicture:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $2c5ca
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $2c5da
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $2c5ea
@@ -23063,7 +23287,12 @@ D_2c5ca:
 		dc.b	$00,$00,$ff,$ff,$ff,$ff,$ff,$ff,$00,$00,$ff,$fc,$ff,$fc,$ff,$fc	; $3429a
 		dc.b	$60,$00,$7f,$ff,$7f,$ff,$7f,$ff,$00,$00,$ff,$ff,$ff,$ff,$ff,$ff	; $342aa
 		dc.b	$00,$a0,$ff,$b7,$ff,$b7,$ff,$a7,$00,$00,$ff,$ff,$ff,$ff,$ff,$ff	; $342ba
-D_342ca:
+
+;-----------------------------------------------------------------------------
+; Sound effects: start/end offset tables (32 longs each, 18 used) and
+; 18 signed 8-bit samples
+;-----------------------------------------------------------------------------
+SfxStartTable:
 		dc.b	$00,$00,$00,$00,$00,$00,$0f,$78,$00,$00,$20,$fe,$00,$00,$31,$d6	; $342ca
 		dc.b	$00,$00,$40,$ee,$00,$00,$50,$ea,$00,$00,$63,$06,$00,$00,$7d,$9e	; $342da
 		dc.b	$00,$00,$8e,$06,$00,$00,$a1,$02,$00,$00,$ad,$b2,$00,$00,$b6,$ae	; $342ea
@@ -23072,7 +23301,7 @@ D_342ca:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $3431a
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $3432a
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $3433a
-D_3434a:
+SfxEndTable:
 		dc.b	$00,$00,$0f,$78,$00,$00,$20,$fe,$00,$00,$31,$d6,$00,$00,$40,$ee	; $3434a
 		dc.b	$00,$00,$50,$ea,$00,$00,$63,$06,$00,$00,$7d,$9e,$00,$00,$8e,$06	; $3435a
 		dc.b	$00,$00,$a1,$02,$00,$00,$ad,$b2,$00,$00,$b6,$ae,$00,$00,$c1,$4c	; $3436a
@@ -23081,7 +23310,7 @@ D_3434a:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $3439a
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $343aa
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $343ba
-D_343ca:
+SfxSamples:
 		dc.b	$08,$04,$fc,$f4,$f4,$f8,$f8,$f4,$f0,$fc,$f4,$fc,$04,$08,$04,$04	; $343ca
 		dc.b	$08,$f8,$0c,$04,$fc,$f0,$f0,$f0,$fc,$14,$18,$0c,$00,$f8,$fc,$00	; $343da
 		dc.b	$00,$f8,$f0,$f0,$f4,$04,$08,$10,$10,$08,$00,$fc,$f8,$f0,$f4,$fc	; $343ea
@@ -28176,7 +28405,11 @@ D_343ca:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $481fa
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $4820a
 		dc.b	$00,$00,$00,$00,$00,$00	; $4821a
-D_48220:
+
+;-----------------------------------------------------------------------------
+; FighterFrameTable - 96 longs, offsets from $48220 (0 = unused)
+;-----------------------------------------------------------------------------
+FighterFrameTable:
 		dc.b	$00,$00,$1f,$80,$00,$00,$22,$aa,$00,$00,$25,$dc,$00,$00,$28,$98	; $48220
 		dc.b	$00,$00,$2b,$5a,$00,$00,$2d,$c6,$00,$00,$30,$4c,$00,$00,$33,$24	; $48230
 		dc.b	$00,$00,$36,$02,$00,$00,$38,$4e,$00,$00,$3a,$a8,$00,$00,$3d,$f6	; $48240
@@ -28201,7 +28434,11 @@ D_48220:
 		dc.b	$00,$00,$f3,$c2,$00,$00,$f5,$e4,$00,$00,$f5,$e8,$00,$00,$f5,$ec	; $48370
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $48380
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $48390
-D_483a0:
+
+;-----------------------------------------------------------------------------
+; ShadowFrames - 96 frames x 8 lines x 80 pixels, 1 bitplane
+;-----------------------------------------------------------------------------
+ShadowFrames:
 		dc.b	$ff,$00,$00,$00,$03,$ff,$00,$00,$00,$00,$7f,$00,$00,$00,$03,$fc	; $483a0
 		dc.b	$00,$00,$00,$00,$3f,$00,$00,$00,$07,$f0,$00,$00,$00,$00,$3f,$c0	; $483b0
 		dc.b	$00,$00,$0f,$f0,$00,$00,$00,$00,$3f,$e0,$00,$00,$1f,$f0,$00,$00	; $483c0
@@ -32114,7 +32351,7 @@ D_483a0:
 		dc.b	$00,$00,$40,$00,$fc,$00,$00,$00,$80,$00,$fc,$00,$00,$00,$80,$00	; $577f0
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $57800
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $57810
-D_57820:
+FighterFrameTableMirrored:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $57820
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $57830
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $57840

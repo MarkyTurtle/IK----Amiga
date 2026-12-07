@@ -17,9 +17,44 @@ not analysed.
 | `data/dos/` | files from the AmigaDOS file system (`ik.s`, `ik.bin`, `Trashcan.info`) |
 | `src/bootblock.s` | commented boot block, rebuilds **byte-identical** |
 | `src/loader.s` | commented stage-2 loader + Rob Northen trackloader, rebuilds **byte-identical** |
+| `src/main.s` | the whole game (generated, labelled, partly commented), rebuilds **byte-identical** |
+| `docs/FORMATS.md` | display, picture, fighter, font, sound-effect and music formats |
+| `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font (PNG) |
+| `data/assets/audio/` | 18 sound effects and 15 music instruments (WAV), with tables |
 | `data/disk/residue.bin` + `.map` | the 348 sectors that can't be generated (see below) |
 | `tools/` | IPF decoder, OFS extractor, ADF builder, labelled disassembler, boot-block checksum fixer |
 | `build.sh` | rebuilds the original disk from source and verifies it |
+
+## Disassembly of the game
+
+`src/main.s` is generated, so annotate it through the tool rather than by hand:
+
+1. `tools/trace_main.py` traces the code by recursive descent from the entry point, the
+   interrupt handlers and the jump tables it finds. That gives about 40 KB of code, in
+   `$600`–`$D5D2` and `$1894C`–`$1C18E`. The rest of the image is data.
+2. `tools/gen_main.py` turns the trace into labelled source that vasm can assemble.
+3. Names and comments come from `tools/main_ann.py`. Add to that file and regenerate:
+
+```
+python3 tools/trace_main.py data/main_0600.bin build/trace.json
+python3 tools/gen_main.py   data/main_0600.bin build/trace.json tools/main_ann.py src/main.s
+```
+
+The display, interrupts, input, picture conversion, fighter drawing, sound effects and music
+player are named and commented. The game logic, AI, bonus round and title-sequence steps
+still mostly carry `L_xxxxx` / `D_xxxxx` labels.
+
+## Extracting the assets
+
+```
+python3 tools/extract_gfx.py   data/main_0600.bin data/assets/gfx
+python3 tools/extract_audio.py data/main_0600.bin data/assets/audio [--render music.wav]
+python3 tools/ikmusic.py       data/main_0600.bin --render music.wav     # 7m37s, 44.1 kHz
+```
+
+These need `numpy` and `pillow` (graphics) and `capstone` (the tracer). `ikmusic.py`
+re-implements the game's music player in Python, frame for frame, so the render is the tune
+as the game plays it.
 
 ## Rebuilding the original disk
 
@@ -123,7 +158,7 @@ reserving the game's space. Then sectors 2–6 and 100–807 were written raw. T
 48 of `ik.bin`'s blocks (2–6 and 100–142), and the bitmap marks 143–868 free. The result is
 a disk that Workbench sees as valid while the game boots without DOS.
 
-## Inside the game image (first look)
+## Inside the game image
 
 - Text is stored twice, English at about `$8300` and German at about `$1B340`, in a custom
   character mapping (`@` = space, `<` = `.`, `:` = `,`, `_` = umlaut).
@@ -131,7 +166,7 @@ a disk that Workbench sees as valid while the game boots without DOS.
   *"A.S. PRODUCTION VERSION 20TH DEC 1988"*. Cheat and secret-key hints are at about
   `$8660`–`$8810`: `*` changes the ripples, `T` drops the trousers, `S` changes the shadow
   colour, `B` and `P` work in bonus/pause, F6–F10 set game speed.
-- From the byte patterns, `$FC00`–`$19A00` looks like 8-bit sound samples and the area from about `$29000` looks like graphics. Both are unconfirmed.
+- The full memory map is at the top of `src/main.s`, and the formats are in `docs/FORMATS.md`.
 - **A development-machine symbol table** sits at about `$57E00`–`$58E00`. It holds assembler
   symbol records such as `ENCODESECTOR_ST`, `DECODEBLOCK`, `ENCODEBLOCK`, `DISKERRORAGAIN`,
   `KEYRELEASED`, `MYSTUFFOUT_`, `PRINTSTRING`. It is leftover RAM saved along with the

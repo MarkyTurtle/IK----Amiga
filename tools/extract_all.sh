@@ -1,7 +1,7 @@
 #!/bin/sh
 # Re-extract everything from the IPF, then rebuild and verify:
 #   tools/extract_all.sh [disk/IK.ipf]
-# Needs python3 (capstone only to regenerate src/loader.s) and vasmm68k_mot.
+# Needs python3 with capstone, numpy and pillow, and vasmm68k_mot.
 set -e
 cd "$(dirname "$0")/.."
 IPF=${1:-disk/IK.ipf}; O=data; T=tools
@@ -14,6 +14,11 @@ open(o+'/loader.bin','wb').write(d[0x400:0xe00])          # sectors 2-6
 open(o+'/main_0600.bin','wb').write(d[100*512:808*512])   # sectors 100-807, load $600
 PY
 python3 -I $T/ofs.py $O/IK.adf $O/dos
+mkdir -p build
+python3 -I $T/trace_main.py $O/main_0600.bin build/trace.json
+python3 -I $T/gen_main.py   $O/main_0600.bin build/trace.json $T/main_ann.py src/main.s
+python3 -I $T/extract_gfx.py   $O/main_0600.bin $O/assets/gfx
+python3 -I $T/extract_audio.py $O/main_0600.bin $O/assets/audio
 mkdir -p build
 vasmm68k_mot -quiet -Fbin -no-opt -o build/bootblock.bin src/bootblock.s
 vasmm68k_mot -quiet -Fbin -no-opt -o build/loader.bin    src/loader.s
