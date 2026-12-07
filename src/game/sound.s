@@ -76,6 +76,7 @@ L_0132e:
 ;-----------------------------------------------------------------------------
 ; MusicTick - called every VBlank; MusicSlowFlag skips 1 frame in 6
 ;-----------------------------------------------------------------------------
+; Called from L_0667a, VBlank
 MusicTick:
 		tst.b   (MusicSlowFlag).w                         ; $0133c
 		beq.w   L_01358                                   ; $01340
@@ -122,6 +123,7 @@ SfxReset:
 ; SfxFromAnimation - pick sound effects from the fighters' animation
 ; frame changes using the tables at SfxEventTable ($145c, 17-entry rows).
 ;-----------------------------------------------------------------------------
+; Called from GS1_Fight, GS3_BoutOver, GS6_NewBout, L_0c82e
 SfxFromAnimation:
 		clr.w   d0                                        ; $013f6
 		clr.w   d1                                        ; $013f8
@@ -133,7 +135,7 @@ SfxFromAnimation:
 L_01410:
 		clr.w   d2                                        ; $01410
 		move.b  (D_0086b).w,d2                            ; $01412
-		lea.l   (D_0067d).w,a0                            ; $01416
+		lea.l   (FighterFrame).w,a0                       ; $01416
 		move.b  (a0,d2.w),d0                              ; $0141a
 		lea.l   (D_00864).w,a0                            ; $0141e
 		move.b  (a0,d2.w),d3                              ; $01422
@@ -141,7 +143,7 @@ L_01410:
 		cmp.b   d3,d0                                     ; $0142a
 		beq.w   L_01446                                   ; $0142c
 		move.b  d0,(D_00868).w                            ; $01430
-		lea.l   (D_0081a).w,a0                            ; $01434
+		lea.l   (StepFlags).w,a0                          ; $01434
 		move.b  (a0,d2.w),d0                              ; $01438
 		move.b  d0,(D_0086a).w                            ; $0143c
 		jsr     (L_014e6).l                               ; $01440
@@ -205,7 +207,7 @@ L_01506:
 		move.b  (a0,d2.w),(D_0086f).w                     ; $01536
 		jmp     (L_0158e).l                               ; $0153c
 L_01542:
-		lea.l   (D_0080b).w,a0                            ; $01542
+		lea.l   (HitTaken).w,a0                           ; $01542
 		move.b  (a0,d1.w),d0                              ; $01546
 		beq.w   L_0155c                                   ; $0154a
 		lea.l   (D_014d3).w,a0                            ; $0154e
@@ -234,6 +236,7 @@ L_01598:
 ;-----------------------------------------------------------------------------
 ; PlaySfx - d1 = sample number (0-17): queue it for channel 3
 ;-----------------------------------------------------------------------------
+; Called from L_0ba8e, L_0bcdc, L_0cd36, L_0ce46, SfxFromAnimation, SoftRestart (+1 more)
 PlaySfx:
 		andi.w  #$1f,d1                                   ; $0159a
 		cmpi.b  #$12,d1                                   ; $0159e
@@ -289,6 +292,7 @@ L_0162a:
 ; SfxEndTable), period $166 (~9.9 kHz) or randomised for grunts, volume 64,
 ; AUD3 interrupt enabled.
 ;-----------------------------------------------------------------------------
+; Called from CopperInterrupt
 SfxStartSample:
 		move.w  (D_015e0).w,d1                            ; $0162c
 		andi.w  #$1f,d1                                   ; $01630

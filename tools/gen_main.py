@@ -102,9 +102,10 @@ def owner_name(x):
     best = entries[k] if k >= 0 else None
     return lab(best) if best is not None else f'${x:05x}'
 def routine_header(a):
-    if a not in callers or a in BLOCK: return None
+    if a not in callers: return None
     who = sorted({owner_name(c) for c in callers[a]})
     more = f' (+{len(who) - 6} more)' if len(who) > 6 else ''
+    if a in BLOCK: return f'; Called from {", ".join(who[:6])}{more}'   # under the comment box
     return f'; --- {lab(a)}: called from {", ".join(who[:6])}{more}'
 
 # ---- output: one file per section -----------------------------------------------

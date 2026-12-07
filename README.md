@@ -24,7 +24,8 @@ not analysed.
 | `docs/DISASSEMBLY.md` | **start here**: guide to the disassembly - how the source is made and checked, conventions, memory map, interrupts, what is named, what is next |
 | `docs/MUSIC.md` | the music player and song: stream format, commands, channel block, instruments, envelopes, the `dl.` module, editing |
 | `docs/FORMATS.md` | display, picture, fighter, font, sound-effect and music formats |
-| `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font (PNG) |
+| `docs/FIGHT.md` | the fight: moves and animation tables, joystick mapping, computer opponents, hits and points (generated with the real table values) |
+| `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font; every move as a frame strip (PNG) |
 | `data/assets/audio/` | 18 sound effects and 15 music instruments (WAV), with tables; `dl.IK+` module for EaglePlayer/UADE |
 | `data/disk/residue.bin` + `.map` | the 348 sectors that can't be generated (see below) |
 | `tools/` | IPF decoder, OFS extractor, ADF builder, labelled disassembler, boot-block checksum fixer |
@@ -45,15 +46,18 @@ python3 tools/trace_main.py data/main_0600.bin build/trace.json
 python3 tools/gen_main.py   data/main_0600.bin build/trace.json tools/main_ann.py src/main.s
 ```
 
-The display, interrupts, input, picture conversion, fighter drawing, sound effects and music
-player are named and commented. The game logic, AI, bonus round and title-sequence steps
-still mostly carry `L_xxxxx` / `D_xxxxx` labels.
+The display, interrupts, input, picture conversion, fighter drawing, sound effects, music
+player, moves, joystick handling, computer opponents and hit scoring are named and
+commented. The bonus rounds, hall of fame and title-sequence steps still mostly carry
+`L_xxxxx` / `D_xxxxx` labels.
 
 ## Extracting the assets
 
 ```
 python3 tools/extract_gfx.py   data/main_0600.bin data/assets/gfx
 python3 tools/extract_audio.py data/main_0600.bin data/assets/audio [--render music.wav]
+python3 tools/extract_moves.py data/main_0600.bin data/assets/gfx      # after extract_gfx
+python3 tools/gen_fight_doc.py data/main_0600.bin tools/fight_doc.md.in > docs/FIGHT.md
 python3 tools/ikmusic.py       data/main_0600.bin --render music.wav     # 7m37s, 44.1 kHz
 ```
 

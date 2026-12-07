@@ -63,7 +63,7 @@ L_01838:
 		clr.w   d2                                        ; $01844
 		clr.w   d1                                        ; $01846
 		clr.w   d0                                        ; $01848
-		clr.b   (D_00652).w                               ; $0184a
+		clr.b   (AiRowOffset).w                           ; $0184a
 		lea.l   (D_016f2).w,a0                            ; $0184e
 		lea.l   (D_00a27).w,a1                            ; $01852
 L_01856:
@@ -81,11 +81,11 @@ L_01856:
 		lea.l   (D_0098e).w,a2                            ; $01882
 		clr.b   (a2,d2.w)                                 ; $01886
 		lea.l   (D_009c1).w,a2                            ; $0188a
-		move.b  (D_00652).w,(a2,d2.w)                     ; $0188e
-		move.b  (D_00652).w,d0                            ; $01894
+		move.b  (AiRowOffset).w,(a2,d2.w)                 ; $0188e
+		move.b  (AiRowOffset).w,d0                        ; $01894
 		move.w  #$1,d3                                    ; $01898
 		sbcd.b  d3,d0                                     ; $0189c
-		move.b  d0,(D_00652).w                            ; $0189e
+		move.b  d0,(AiRowOffset).w                        ; $0189e
 		addq.b  #$3,d1                                    ; $018a2
 		addq.b  #$1,d2                                    ; $018a4
 		cmpi.b  #$33,d2                                   ; $018a6
@@ -95,7 +95,7 @@ L_01856:
 		move.b  #$1,(SfxEnabled).w                        ; $018b6
 		move.b  #$1,(MusicEnabled).w                      ; $018bc
 L_018c2:
-		clr.b   (D_00609).w                               ; $018c2
+		clr.b   (HumanControlled).w                       ; $018c2
 		clr.b   (D_0060a).w                               ; $018c6
 		clr.b   (D_0060b).w                               ; $018ca
 		move.b  #$2,(GameSpeed).w                         ; $018ce

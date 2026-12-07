@@ -8,6 +8,7 @@
 ; GS7_BonusBombs - bonus round: kick the bombs off screen before
 ; they explode
 ;-----------------------------------------------------------------------------
+; Called from MainLoop
 GS7_BonusBombs:
 		clr.w   d0                                        ; $0c5ac
 		clr.w   d1                                        ; $0c5ae
@@ -23,7 +24,7 @@ GS7_BonusBombs:
 		move.w  #$1,(D_096de).l                           ; $0c5da
 		move.b  #$1,(D_00679).w                           ; $0c5e2
 		move.b  #$1,(CurrentFighter).w                    ; $0c5e8
-		clr.b   (D_0080b).w                               ; $0c5ee
+		clr.b   (HitTaken).w                              ; $0c5ee
 		clr.b   (D_0080c).w                               ; $0c5f2
 		clr.b   (D_0080d).w                               ; $0c5f6
 		lea.l   (D_0077a).w,a0                            ; $0c5fa
@@ -36,11 +37,11 @@ L_0c606:
 L_0c60e:
 		clr.w   d2                                        ; $0c60e
 		move.b  (D_00679).w,d2                            ; $0c610
-		lea.l   (D_00609).w,a0                            ; $0c614
+		lea.l   (HumanControlled).w,a0                    ; $0c614
 		move.b  (a0,d2.w),d0                              ; $0c618
 		beq.w   L_0c766                                   ; $0c61c
 		move.b  #$0,d0                                    ; $0c620
-		jsr     (L_09830).l                               ; $0c624
+		jsr     (StartMove).l                             ; $0c624
 		lea.l   (D_008f6).w,a0                            ; $0c62a
 		move.b  #$14,(a0,d2.w)                            ; $0c62e
 		move.w  #$9,d1                                    ; $0c634
@@ -90,12 +91,12 @@ L_0c6fa:
 		move.b  (D_00679).w,d2                            ; $0c6fa
 		lea.l   (D_00814).w,a0                            ; $0c6fe
 		clr.b   (a0,d2.w)                                 ; $0c702
-		lea.l   (D_0080b).w,a0                            ; $0c706
+		lea.l   (HitTaken).w,a0                           ; $0c706
 		move.b  #$1,(a0,d2.w)                             ; $0c70a
 		move.b  (D_008d8).w,d0                            ; $0c710
-		lea.l   (D_007f3).w,a0                            ; $0c714
+		lea.l   (RequestedMove).w,a0                      ; $0c714
 		move.b  d0,(a0,d2.w)                              ; $0c718
-		jsr     (L_09830).l                               ; $0c71c
+		jsr     (StartMove).l                             ; $0c71c
 L_0c722:
 		clr.w   d0                                        ; $0c722
 		clr.w   d1                                        ; $0c724
@@ -104,7 +105,7 @@ L_0c722:
 		lea.l   (D_00814).w,a0                            ; $0c72c
 		tst.b   (a0,d2.w)                                 ; $0c730
 		bne.w   L_0c73e                                   ; $0c734
-		jsr     (L_098f8).l                               ; $0c738
+		jsr     (AnimateFighter).l                        ; $0c738
 L_0c73e:
 		jsr     (L_0ba5a).l                               ; $0c73e
 		move.b  #$3,(D_007d1).w                           ; $0c744
@@ -141,13 +142,13 @@ L_0c77e:
 ; --- L_0c7c4: called from GS7_BonusBombs
 L_0c7c4:
 		move.w  #$57,d0                                   ; $0c7c4
-		move.b  d0,(D_0067d).w                            ; $0c7c8
+		move.b  d0,(FighterFrame).w                       ; $0c7c8
 		move.b  d0,(D_0067e).w                            ; $0c7cc
 		move.b  d0,(D_0067f).w                            ; $0c7d0
-		move.b  #$1,(D_00683).w                           ; $0c7d4
+		move.b  #$1,(FighterFacing).w                     ; $0c7d4
 		move.b  #$1,(D_00684).w                           ; $0c7da
 		move.b  #$1,(D_00685).w                           ; $0c7e0
-		move.b  #$78,(D_00680).w                          ; $0c7e6
+		move.b  #$78,(FighterX).w                         ; $0c7e6
 		move.b  #$78,(D_00681).w                          ; $0c7ec
 		move.b  #$78,(D_00682).w                          ; $0c7f2
 		move.b  #$ff,(D_00691).w                          ; $0c7f8
@@ -170,11 +171,11 @@ L_0c82e:
 		move.b  #$2,(GameSpeed).w                         ; $0c840
 		bra.b   L_0c852                                   ; $0c846
 L_0c848:
-		jsr     (L_06d24).w                               ; $0c848
-		jsr     (L_098f8).l                               ; $0c84c
+		jsr     (ReadPlayerInput).w                       ; $0c848
+		jsr     (AnimateFighter).l                        ; $0c84c
 L_0c852:
 		jsr     (DrawCurrentFighter).l                    ; $0c852
-		lea.l   (D_00811).w,a0                            ; $0c858
+		lea.l   (IdleCounter).w,a0                        ; $0c858
 		clr.w   d0                                        ; $0c85c
 		move.b  (D_00679).w,d0                            ; $0c85e
 		andi.b  #$f,(a0,d0.w)                             ; $0c862
@@ -191,22 +192,22 @@ L_0c88a:
 		clr.w   d7                                        ; $0c88a
 		clr.w   d3                                        ; $0c88c
 		move.b  (D_00679).w,d7                            ; $0c88e
-		lea.l   (D_0067d).w,a0                            ; $0c892
+		lea.l   (FighterFrame).w,a0                       ; $0c892
 		cmpi.b  #$20,(a0,d7.w)                            ; $0c896
 		beq.w   L_0c8aa                                   ; $0c89c
 		cmpi.b  #$15,(a0,d7.w)                            ; $0c8a0
 		bne.w   L_0c90c                                   ; $0c8a6
 L_0c8aa:
 		move.b  (a0,d7.w),d3                              ; $0c8aa
-		lea.l   (D_00802).w,a0                            ; $0c8ae
+		lea.l   (HoldCounter).w,a0                        ; $0c8ae
 		cmpi.b  #$3,(a0,d7.w)                             ; $0c8b2
 		bge.w   L_0c90c                                   ; $0c8b8
 		clr.w   d0                                        ; $0c8bc
 		clr.w   d1                                        ; $0c8be
 		clr.w   d2                                        ; $0c8c0
-		lea.l   (D_00680).w,a0                            ; $0c8c2
+		lea.l   (FighterX).w,a0                           ; $0c8c2
 		move.b  (a0,d7.w),d1                              ; $0c8c6
-		lea.l   (D_00683).w,a0                            ; $0c8ca
+		lea.l   (FighterFacing).w,a0                      ; $0c8ca
 		lea.l   (D_098a2).l,a1                            ; $0c8ce
 		tst.b   (a0,d7.w)                                 ; $0c8d4
 		bne.w   L_0c8e4                                   ; $0c8d8
@@ -617,7 +618,7 @@ L_0ce46:
 		move.b  -$14(a0,d1.w),d0                          ; $0ceec
 		asl.b   #$1,d0                                    ; $0cef0
 		roxl.b  #$1,d0                                    ; $0cef2
-		lea.l   (D_00683).w,a1                            ; $0cef4
+		lea.l   (FighterFacing).w,a1                      ; $0cef4
 		move.b  (a1,d2.w),d3                              ; $0cef8
 		eor.b   d3,d0                                     ; $0cefc
 		andi.w  #$1,d0                                    ; $0cefe
@@ -828,7 +829,7 @@ L_0d15a:
 		move.b  #$0,-$3c(a0,d1.w)                         ; $0d1f6
 		move.b  #$1,-$14(a0,d1.w)                         ; $0d1fc
 		move.b  #$0,-$a(a0,d1.w)                          ; $0d202
-		lea.l   (D_00683).w,a1                            ; $0d208
+		lea.l   (FighterFacing).w,a1                      ; $0d208
 		tst.b   (a1,d2.w)                                 ; $0d20c
 		beq.w   L_0d21a                                   ; $0d210
 		jsr     (L_0beda).l                               ; $0d214

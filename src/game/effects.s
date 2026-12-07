@@ -155,6 +155,7 @@ L_0af60:
 ; DrawShadow - 8-line, 80-pixel shadow for the current frame
 ; (ShadowFrames: 96 x 8 x 10 bytes)
 ;-----------------------------------------------------------------------------
+; Called from DrawFighterBlue, DrawFighterRed, DrawFighterWhite
 DrawShadow:
 		cmpi.b  #$8,(GameState).w                         ; $0af7e
 		beq.w   L_0b008                                   ; $0af84

@@ -11,13 +11,14 @@
 ; set), WaitFrame, sounds from the animation, then L_0615a decides
 ; whether the bout has been stopped (-> state 6).
 ;-----------------------------------------------------------------------------
+; Called from MainLoop
 GS1_Fight:
 		jsr     (BoutContinues).l                         ; $01e4a
 		bne.w   L_01e5c                                   ; $01e50
 		move.b  #$3,(GameState).w                         ; $01e54  bout over -> GS3_BoutOver
 		bra.b   L_01ea0                                   ; $01e5a
 L_01e5c:
-		jsr     (L_0777e).l                               ; $01e5c
+		jsr     (FighterControl).l                        ; $01e5c
 		tst.w   (D_00952).w                               ; $01e62
 		beq.w   L_01e74                                   ; $01e66
 		jsr     (L_01ea2).l                               ; $01e6a
@@ -27,7 +28,7 @@ L_01e74:
 		jsr     (L_0b00a).l                               ; $01e7a
 		jsr     (WaitFrame).l                             ; $01e80
 L_01e86:
-		jsr     (L_07666).l                               ; $01e86
+		jsr     (CheckHits).l                             ; $01e86
 		jsr     (SfxFromAnimation).w                      ; $01e8c
 		jsr     (L_0615a).l                               ; $01e90
 		bne.w   L_01ea0                                   ; $01e96

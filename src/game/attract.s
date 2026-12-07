@@ -8,6 +8,7 @@
 ; GS8_Attract - title sequence and attract mode (entered at start-up
 ; and after a game): screen buffers, clears the points, title steps.
 ;-----------------------------------------------------------------------------
+; Called from MainLoop, Start
 GS8_Attract:
 		jsr     (L_02a7a).l                               ; $024ac
 		clr.w   (D_00968).w                               ; $024b2
@@ -23,7 +24,7 @@ GS8_Attract:
 		move.l  #$6ae20,(D_096d0).l                       ; $024f4
 		move.l  #$66e20,(D_096d4).l                       ; $024fe
 		move.l  #$6ae20,(D_096d8).l                       ; $02508
-		clr.b   (D_00609).w                               ; $02512
+		clr.b   (HumanControlled).w                       ; $02512
 		clr.b   (D_0060a).w                               ; $02516
 		clr.b   (D_0060b).w                               ; $0251a
 		clr.b   (FighterPoints).w                         ; $0251e
@@ -31,7 +32,7 @@ GS8_Attract:
 		clr.b   (D_007d4).w                               ; $02526
 		move.w  #$0,(D_096dc).l                           ; $0252a
 		move.w  #$0,(D_096de).l                           ; $02532
-		move.b  #$1,(D_008f8).w                           ; $0253a
+		move.b  #$1,(AiInAttract).w                       ; $0253a
 		lea.l   $78000.l,a0                               ; $02540
 		lea.l   $70000.l,a1                               ; $02546
 		clr.l   d0                                        ; $0254c
@@ -70,15 +71,15 @@ L_025b4:
 		clr.w   d0                                        ; $025be
 		clr.w   d1                                        ; $025c0
 L_025c2:
-		lea.l   (D_007f3).w,a0                            ; $025c2
+		lea.l   (RequestedMove).w,a0                      ; $025c2
 		clr.b   (a0,d2.w)                                 ; $025c6
-		lea.l   (D_0080b).w,a0                            ; $025ca
+		lea.l   (HitTaken).w,a0                           ; $025ca
 		clr.b   (a0,d2.w)                                 ; $025ce
 		lea.l   (D_00814).w,a0                            ; $025d2
 		clr.b   (a0,d2.w)                                 ; $025d6
-		jsr     (L_09830).l                               ; $025da
+		jsr     (StartMove).l                             ; $025da
 		move.b  #$57,d0                                   ; $025e0
-		lea.l   (D_0067d).w,a0                            ; $025e4
+		lea.l   (FighterFrame).w,a0                       ; $025e4
 		move.b  d0,(a0,d2.w)                              ; $025e8
 		subq.b  #$1,d2                                    ; $025ec
 		bpl.b   L_025c2                                   ; $025ee
@@ -96,8 +97,8 @@ L_02612:
 		jsr     (L_02890).l                               ; $0261a
 		move.b  #$2,(CurrentFighter).w                    ; $02620
 L_02626:
-		jsr     (L_06ff0).l                               ; $02626
-		jsr     (L_098f8).l                               ; $0262c
+		jsr     (ComputerOpponent).l                      ; $02626
+		jsr     (AnimateFighter).l                        ; $0262c
 		tst.w   (D_00964).w                               ; $02632
 		beq.w   L_02640                                   ; $02636
 		clr.w   d2                                        ; $0263a
@@ -144,7 +145,7 @@ L_026d0:
 		nop                                               ; $026d0
 		move.w  #$1,(D_00618).w                           ; $026d2
 		jsr     (CopyArenaToScreens).w                    ; $026d8
-		clr.b   (D_008f8).w                               ; $026dc
+		clr.b   (AiInAttract).w                           ; $026dc
 		clr.w   (D_096dc).l                               ; $026e0
 		jsr     (StartGame).l                             ; $026e6
 		rts                                               ; $026ec
@@ -218,20 +219,20 @@ L_02852:
 		rts                                               ; $0288e
 ; --- L_02890: called from GS8_Attract
 L_02890:
-		move.b  #$5,(D_0083d).w                           ; $02890
+		move.b  #$5,(Difficulty).w                        ; $02890
 		move.w  #$6,d0                                    ; $02896
 		btst.b  #$3,(FrameCounter).w                      ; $0289a
 		beq.w   L_028a6                                   ; $028a0
 		clr.w   d0                                        ; $028a4
 L_028a6:
-		move.b  d0,(D_00901).w                            ; $028a6
+		move.b  d0,(AiTargetMode).w                       ; $028a6
 		move.w  #$1,d0                                    ; $028aa
 		btst.b  #$6,(FrameCounter).w                      ; $028ae
 		beq.w   L_028bc                                   ; $028b4
 		move.w  #$5,d0                                    ; $028b8
 L_028bc:
-		move.b  d0,(D_008ff).w                            ; $028bc
-		move.b  #$5,(D_00900).w                           ; $028c0
+		move.b  d0,(AiReactSkill).w                       ; $028bc
+		move.b  #$5,(AiAggression).w                      ; $028c0
 		rts                                               ; $028c6
 ; --- L_028c8: called from GS8_Attract
 L_028c8:
@@ -405,6 +406,7 @@ L_02a7a:
 ; TitleSequenceTick - steps through TitleStepTable (33 routines):
 ; palette fades (16-colour tables between the steps), picture reveal.
 ;-----------------------------------------------------------------------------
+; Called from VBlankTitle
 TitleSequenceTick:
 		addq.w  #$1,(D_00966).w                           ; $02a98
 		movem.l (Palette).w,d0-d7                         ; $02a9c

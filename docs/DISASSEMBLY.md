@@ -7,7 +7,8 @@ The companion documents are:
 
 - `LOADER.md`: the boot block, stage-2 loader and Rob Northen trackloader;
 - `FORMATS.md`: the display, pictures, fighters, font and sound effects;
-- `MUSIC.md`: the music player and song.
+- `MUSIC.md`: the music player and song;
+- `FIGHT.md`: moves, joystick, computer opponents, hits and points.
 
 ## Status at a glance
 
@@ -16,10 +17,10 @@ The companion documents are:
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
 | Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,880 instructions, 1,894 labels |
-| Named so far | 163 labels, 71 comment blocks, 131 commented lines; automatic "called from" headers on 194 routines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection |
-| Not yet | the inside of the fight (moves, AI, hit detection, scoring), the two bonus rounds, hall of fame, title-sequence steps, the second code block's internals |
-| Assets | all pictures, fighter frames (×3 colours), shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
+| Named so far | 236 labels, 87 comment blocks, 131 commented lines; "called from" lines on 224 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit scoring |
+| Not yet | the hit-box geometry tables, the two bonus rounds, hall of fame, title-sequence steps, the second code block's internals |
+| Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
 
@@ -119,7 +120,7 @@ the repo root, so `include`/`incbin` paths are relative to it.
 | `fight.s` | `$01E4A` | state 1: the fight |
 | `attract.s` | `$024AC` | state 8: title sequence and attract mode; work buffers |
 | `rounds.s` | `$05B42` | states 6 and 3, scoring, rounds, bonus selection, frame pacing |
-| `gamelogic.s` | `$06AD8` | fighters, moves, computer opponents (mostly unnamed) |
+| `gamelogic.s` | `$06AD8` | player input, computer opponents, range, hit checks, points |
 | `text.s` | `$08324` | messages, `ShowMessage`, `DrawChar`, colours, font |
 | `fighters.s` | `$09366` | fighter drawing and animation |
 | `halloffame.s` | `$0A110` | state 4: hall of fame |
@@ -336,9 +337,31 @@ The round logic is named too:
 - **Fighters.** `CurrentFighter` (0–2) selects the fighter that per-fighter routines work
   on, and `FighterPoints` holds the three scores.
 
-**Next layer.** The inside of `GS1_Fight` is next: `L_0777E`, `L_0648C`, `L_07666` and
-`L_0615A` in `gamelogic.s` and `rounds.s`. The fighters' animation data (moves, frame
-sequences, hit boxes) and the computer opponent's decision code hang off these.
+### The fight
+
+`GS1_Fight` calls `FighterControl` each frame: `ReadPlayerInput`, then
+`ComputerOpponent` and `AnimateFighter` for each fighter. `CheckHits` then tests the
+attacker/victim pairs with `HitCheck`, and `AwardPoints` scores them. The full
+description, with the move list, joystick tables and computer-opponent tables, is in
+`FIGHT.md`.
+
+| routine / table | address | role |
+|---|---|---|
+| `FighterControl` | `$0777E` | per-frame fighter update |
+| `ReadPlayerInput` | `$06D24` | joystick to `RequestedMove` |
+| `ComputerOpponent` | `$06FF0` | computer move choice (defend, attack by range) |
+| `ChooseTarget` | `$06F42` | which fighter a computer fighter goes for |
+| `SetRoundSkill` | `$06F04` | per-round skill from `Difficulty` and `RoundSkillTable` |
+| `MeasureRange` | `$07402` | `Range`, `RangeCoarse`, `Relation` between two fighters |
+| `CheckHits` / `HitCheck` | `$07666` / `$078D2` | hit detection, half or full point |
+| `AwardPoints` | `$07CCC` | add points, redraw markers |
+| `StartMove` / `NextMove` | `$09830` / `$097B0` | start a move / pick the next one |
+| `AnimateFighter` | `$098F8` | one animation step |
+| `MoveStartStep` / `MoveStepFrame` / `MoveStepDX` / `MoveStepFlags` | `$09E0A` / `$09E34` / `$09F28` / `$0A01C` | the 42 moves |
+| `JoyMovesRight` / `JoyMovesLeft` / `JoyBlockRight` / `JoyBlockLeft` | `$06E6C`-`$06ECC` | joystick to move |
+
+**Next layer.** The bonus rounds (`GS5_BonusBalls`, `GS7_BonusBombs`), the hall of fame,
+the attract-mode script and the hit-box tables at `$74BB`-`$758D`.
 
 ## Oddities worth knowing
 

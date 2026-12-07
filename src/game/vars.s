@@ -17,15 +17,15 @@ GameEntry:
 ;-----------------------------------------------------------------------------
 FrameCounter:
 		dc.b	$00	; $00608
-D_00609:
+HumanControlled:
 		dc.b	$00	; $00609
 D_0060a:
 		dc.b	$00	; $0060a
 D_0060b:
 		dc.b	$00	; $0060b
-D_0060c:
+HumanCount:
 		dc.b	$00	; $0060c
-D_0060d:
+HumanMask:
 		dc.b	$00	; $0060d
 D_0060e:
 		dc.b	$00	; $0060e
@@ -87,9 +87,9 @@ WarmStartMagic:
 		dc.b	$00,$00,$00,$00	; $0064c
 D_00650:
 		dc.b	$00,$00	; $00650
-D_00652:
+AiRowOffset:
 		dc.b	$00	; $00652
-D_00653:
+AiPick:
 		dc.b	$00	; $00653
 D_00654:
 		dc.b	$00	; $00654
@@ -105,39 +105,39 @@ D_00679:
 		dc.b	$00	; $00679
 CurrentFighter:
 		dc.b	$00	; $0067a
-D_0067b:
+ThisFighter:
 		dc.b	$00	; $0067b
 D_0067c:
 		dc.b	$00	; $0067c
-D_0067d:
+FighterFrame:
 		dc.b	$00	; $0067d
 D_0067e:
 		dc.b	$00	; $0067e
 D_0067f:
 		dc.b	$00	; $0067f
-D_00680:
+FighterX:
 		dc.b	$00	; $00680
 D_00681:
 		dc.b	$00	; $00681
 D_00682:
 		dc.b	$00	; $00682
-D_00683:
+FighterFacing:
 		dc.b	$00	; $00683
 D_00684:
 		dc.b	$00	; $00684
 D_00685:
 		dc.b	$00	; $00685
-D_00686:
+OtherFighter:
 		dc.b	$00,$00,$00,$00	; $00686
-D_0068a:
+RangeCoarse:
 		dc.b	$00	; $0068a
-D_0068b:
+Range:
 		dc.b	$00	; $0068b
-D_0068c:
+Relation:
 		dc.b	$00	; $0068c
-D_0068d:
+ThisRefX:
 		dc.b	$00	; $0068d
-D_0068e:
+OtherRefX:
 		dc.b	$00	; $0068e
 D_0068f:
 		dc.b	$00	; $0068f
@@ -303,23 +303,23 @@ D_007e0:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $007e0
 D_007ed:
 		dc.b	$00,$00,$00,$00,$00,$00	; $007ed
-D_007f3:
+RequestedMove:
 		dc.b	$00,$00,$00	; $007f3
-D_007f6:
+CurrentStep:
 		dc.b	$00,$00,$00	; $007f6
-D_007f9:
+MoveFirstStep:
 		dc.b	$00,$00,$00	; $007f9
-D_007fc:
+CurrentMove:
 		dc.b	$00,$00,$00	; $007fc
 D_007ff:
 		dc.b	$00,$00,$00	; $007ff
-D_00802:
+HoldCounter:
 		dc.b	$00,$00,$00	; $00802
 D_00805:
 		dc.b	$00,$00,$00	; $00805
 D_00808:
 		dc.b	$00,$00,$00	; $00808
-D_0080b:
+HitTaken:
 		dc.b	$00	; $0080b
 D_0080c:
 		dc.b	$00	; $0080c
@@ -331,17 +331,17 @@ D_0080f:
 		dc.b	$00	; $0080f
 D_00810:
 		dc.b	$00	; $00810
-D_00811:
+IdleCounter:
 		dc.b	$00,$00,$00	; $00811
 D_00814:
 		dc.b	$00,$00,$00	; $00814
-D_00817:
+Attacking:
 		dc.b	$00,$00,$00	; $00817
-D_0081a:
+StepFlags:
 		dc.b	$00,$00,$00	; $0081a
 D_0081d:
 		dc.b	$00,$00,$00	; $0081d
-D_00820:
+LastPlayerMove:
 		dc.b	$00	; $00820
 D_00821:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $00821
@@ -365,7 +365,7 @@ D_0083b:
 		dc.b	$00	; $0083b
 D_0083c:
 		dc.b	$00	; $0083c
-D_0083d:
+Difficulty:
 		dc.b	$00,$00	; $0083d
 ClockFrames:
 		dc.b	$00,$00,$00	; $0083f
@@ -375,7 +375,7 @@ D_00843:
 		dc.b	$00,$00,$00	; $00843
 D_00846:
 		dc.b	$00,$00,$00,$00	; $00846
-D_0084a:
+JoyValue:
 		dc.b	$00,$00	; $0084a
 D_0084c:
 		dc.b	$00	; $0084c
@@ -522,7 +522,7 @@ D_008f6:
 		dc.b	$00	; $008f6
 D_008f7:
 		dc.b	$00	; $008f7
-D_008f8:
+AiInAttract:
 		dc.b	$00	; $008f8
 D_008f9:
 		dc.b	$00	; $008f9
@@ -532,11 +532,11 @@ D_008fb:
 		dc.b	$00	; $008fb
 D_008fc:
 		dc.b	$00,$00,$00	; $008fc
-D_008ff:
+AiReactSkill:
 		dc.b	$00	; $008ff
-D_00900:
+AiAggression:
 		dc.b	$00	; $00900
-D_00901:
+AiTargetMode:
 		dc.b	$00	; $00901
 D_00902:
 		dc.b	$00	; $00902

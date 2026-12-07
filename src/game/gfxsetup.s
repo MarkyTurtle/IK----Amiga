@@ -9,6 +9,7 @@
 ; layout (per line 20 x [plane0..3 word]) and converted in place to
 ; Amiga interleaved bitplanes.
 ;-----------------------------------------------------------------------------
+; Called from Init
 ConvertPictures:
 		tst.w   (D_01bc8).w                               ; $01bca
 		bne.w   L_01bf6                                   ; $01bce
@@ -63,6 +64,7 @@ L_01cec:
 ; left-facing copies of all frames and shadows at FighterFrameTableMirrored
 ; (+$f600): bit-reversed words, mirrored column offsets.
 ;-----------------------------------------------------------------------------
+; Called from Init
 BuildMirroredFighters:
 		lea.l   (FighterFrameTable).l,a0                  ; $01cf6
 		lea.l   (FighterFrameTableMirrored).l,a1          ; $01cfc

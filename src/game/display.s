@@ -91,6 +91,7 @@ UpdateCopperList:
 ; SetBitplanePointers - BPL1-4PT from ScreenFront, planes 40 bytes apart
 ; (interleaved: 4 x 40 bytes per line, modulo 120)
 ;-----------------------------------------------------------------------------
+; Called from InitDisplay, L_019c4, VBlank
 SetBitplanePointers:
 		move.l  (ScreenFront).w,d0                        ; $00ef4
 		move.l  d0,$dff0e0.l                              ; $00ef8
@@ -106,6 +107,7 @@ SetBitplanePointers:
 ; InitDisplay - 320x200 lores, 4 interleaved bitplanes at $78000
 ; DIW $3481-$fcc1, DDF $38-$d0, modulos $78.
 ;-----------------------------------------------------------------------------
+; Called from L_019c4
 InitDisplay:
 		move.l  #$78000,(ScreenFront).w                   ; $00f24
 		jsr     (SetBitplanePointers).w                   ; $00f2c
@@ -275,7 +277,7 @@ L_011a8:
 		move.b  (GameState).w,d0                          ; $011b8
 		cmpi.b  #$1,d0                                    ; $011bc
 		bne.w   L_011fc                                   ; $011c0
-		move.b  (D_007fc).w,d0                            ; $011c4
+		move.b  (CurrentMove).w,d0                        ; $011c4
 		cmpi.b  #$1c,d0                                   ; $011c8
 		beq.w   L_011fc                                   ; $011cc
 		tst.w   (D_00952).w                               ; $011d0

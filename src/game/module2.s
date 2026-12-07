@@ -132,6 +132,7 @@ D_18934:
 ; Second code block - entry jumps (init, per-frame tick)
 ; Draws and animates sprite-sheet items (bonus round, effects).
 ;-----------------------------------------------------------------------------
+; Called from Init
 L_1894c:
 		jmp     (L_18958).l                               ; $1894c
 ; --- L_18952: called from VBlank

@@ -7,6 +7,7 @@
 ;-----------------------------------------------------------------------------
 ; GS4_HallOfFame - the "POS NAME BELT SCORE" table and name entry
 ;-----------------------------------------------------------------------------
+; Called from MainLoop
 GS4_HallOfFame:
 		clr.w   d0                                        ; $0a110
 		clr.w   d1                                        ; $0a112
@@ -53,7 +54,7 @@ L_0a1a2:
 		move.b  #$c8,(D_007d1).w                          ; $0a1a8
 		jsr     (L_0656c).w                               ; $0a1ae
 L_0a1b2:
-		clr.b   (D_00609).w                               ; $0a1b2
+		clr.b   (HumanControlled).w                       ; $0a1b2
 		clr.b   (D_0060a).w                               ; $0a1b6
 		move.w  #$1,d2                                    ; $0a1ba
 		jsr     (L_06cee).w                               ; $0a1be
@@ -96,11 +97,11 @@ L_0a22c:
 		jsr     (L_0656c).w                               ; $0a240
 		clr.w   d1                                        ; $0a244
 		move.b  (D_00697).w,d1                            ; $0a246
-		lea.l   (D_00683).w,a0                            ; $0a24a
+		lea.l   (FighterFacing).w,a0                      ; $0a24a
 		clr.b   (a0,d1.w)                                 ; $0a24e
-		lea.l   (D_00680).w,a0                            ; $0a252
+		lea.l   (FighterX).w,a0                           ; $0a252
 		move.b  #$14,(a0,d1.w)                            ; $0a256
-		lea.l   (D_0067d).w,a0                            ; $0a25c
+		lea.l   (FighterFrame).w,a0                       ; $0a25c
 		move.b  #$30,(a0,d1.w)                            ; $0a260
 		move.w  #$57,d0                                   ; $0a266
 		move.b  (D_00695).w,d2                            ; $0a26a
@@ -113,21 +114,21 @@ L_0a22c:
 		jsr     (L_0a6ea).l                               ; $0a28a
 		clr.w   d1                                        ; $0a290
 		move.b  (D_00697).w,d1                            ; $0a292
-		lea.l   (D_0067d).w,a0                            ; $0a296
+		lea.l   (FighterFrame).w,a0                       ; $0a296
 		move.b  #$31,(a0,d1.w)                            ; $0a29a
 		jsr     (L_0a450).l                               ; $0a2a0
 		move.w  #$28,d1                                   ; $0a2a6
 		jsr     (L_0773c).w                               ; $0a2aa
 		clr.w   d1                                        ; $0a2ae
 		move.b  (D_00697).w,d1                            ; $0a2b0
-		lea.l   (D_0067d).w,a0                            ; $0a2b4
+		lea.l   (FighterFrame).w,a0                       ; $0a2b4
 		move.b  #$30,(a0,d1.w)                            ; $0a2b8
 		jsr     (L_0a450).l                               ; $0a2be
 		move.w  #$64,d1                                   ; $0a2c4
 		jsr     (L_0773c).w                               ; $0a2c8
 		clr.w   d2                                        ; $0a2cc
 		move.b  (D_00697).w,d2                            ; $0a2ce
-		lea.l   (D_00609).w,a0                            ; $0a2d2
+		lea.l   (HumanControlled).w,a0                    ; $0a2d2
 		clr.b   (a0,d2.w)                                 ; $0a2d6
 		jsr     (L_06cee).w                               ; $0a2da
 		clr.w   d0                                        ; $0a2de
@@ -138,17 +139,17 @@ L_0a2e6:
 		move.b  (D_00862).w,d0                            ; $0a2e6
 		cmpi.b  #$2,d0                                    ; $0a2ea
 		blt.b   L_0a2e6                                   ; $0a2ee
-		clr.b   (D_008f8).w                               ; $0a2f0
+		clr.b   (AiInAttract).w                           ; $0a2f0
 		clr.w   (D_00946).w                               ; $0a2f4
 		jsr     (L_0adce).l                               ; $0a2f8
 		jsr     (L_08dc8).l                               ; $0a2fe
 L_0a304:
 		move.b  #$8,(GameState).w                         ; $0a304
 		clr.w   d0                                        ; $0a30a
-		move.b  d0,(D_00609).w                            ; $0a30c
+		move.b  d0,(HumanControlled).w                    ; $0a30c
 		move.b  d0,(D_0060a).w                            ; $0a310
 		move.b  d0,(D_0060b).w                            ; $0a314
-		move.b  d0,(D_008f8).w                            ; $0a318
+		move.b  d0,(AiInAttract).w                        ; $0a318
 		clr.w   d2                                        ; $0a31c
 		jsr     (L_06cee).w                               ; $0a31e
 		move.w  #$1,d2                                    ; $0a322
@@ -160,33 +161,33 @@ L_0a32c:
 		clr.w   d0                                        ; $0a330
 		clr.w   d1                                        ; $0a332
 L_0a334:
-		lea.l   (D_007f3).w,a0                            ; $0a334
+		lea.l   (RequestedMove).w,a0                      ; $0a334
 		clr.b   (a0,d2.w)                                 ; $0a338
-		lea.l   (D_0080b).w,a0                            ; $0a33c
+		lea.l   (HitTaken).w,a0                           ; $0a33c
 		clr.b   (a0,d2.w)                                 ; $0a340
 		lea.l   (D_00814).w,a0                            ; $0a344
 		clr.b   (a0,d2.w)                                 ; $0a348
-		jsr     (L_09830).l                               ; $0a34c
+		jsr     (StartMove).l                             ; $0a34c
 		move.b  #$57,d0                                   ; $0a352
-		lea.l   (D_0067d).w,a0                            ; $0a356
+		lea.l   (FighterFrame).w,a0                       ; $0a356
 		move.b  d0,(a0,d2.w)                              ; $0a35a
 		subq.b  #$1,d2                                    ; $0a35e
 		bpl.b   L_0a334                                   ; $0a360
 		jsr     (Random).w                                ; $0a362
 		andi.w  #$1,d0                                    ; $0a366
 		move.b  d0,(D_0082a).w                            ; $0a36a
-		move.b  #$12,(D_00680).w                          ; $0a36e
-		move.b  #$3f,(D_0067d).w                          ; $0a374
-		clr.b   (D_00683).w                               ; $0a37a
+		move.b  #$12,(FighterX).w                         ; $0a36e
+		move.b  #$3f,(FighterFrame).w                     ; $0a374
+		clr.b   (FighterFacing).w                         ; $0a37a
 		move.b  #$a,(FramesElapsed).w                     ; $0a37e
 		move.w  #$31,d0                                   ; $0a384
 		move.b  d0,(D_008fa).w                            ; $0a388
 		clr.b   (FighterPoints).w                         ; $0a38c
 		move.b  #$1,(D_007d3).w                           ; $0a390
 		move.b  #$1,(D_007d4).w                           ; $0a396
-		move.b  #$6,(D_00901).w                           ; $0a39c
-		move.b  #$2,(D_008ff).w                           ; $0a3a2
-		move.b  #$5,(D_00900).w                           ; $0a3a8
+		move.b  #$6,(AiTargetMode).w                      ; $0a39c
+		move.b  #$2,(AiReactSkill).w                      ; $0a3a2
+		move.b  #$5,(AiAggression).w                      ; $0a3a8
 		jsr     (L_0a440).l                               ; $0a3ae
 		move.b  #$6,(FramesElapsed).w                     ; $0a3b4
 L_0a3ba:
@@ -202,7 +203,7 @@ L_0a3ba:
 		cmpi.b  #$4,(D_00862).w                           ; $0a3e4
 		blt.b   L_0a3ba                                   ; $0a3ea
 L_0a3ec:
-		clr.b   (D_008f8).w                               ; $0a3ec
+		clr.b   (AiInAttract).w                           ; $0a3ec
 		jsr     (L_0adce).l                               ; $0a3f0
 		jsr     (L_08dc8).l                               ; $0a3f6
 		rts                                               ; $0a3fc
@@ -231,7 +232,7 @@ L_0a440:
 		jsr     (L_0adce).l                               ; $0a44a
 ; --- L_0a450: called from GS4_HallOfFame
 L_0a450:
-		move.b  #$1,(D_008f8).w                           ; $0a450
+		move.b  #$1,(AiInAttract).w                       ; $0a450
 		clr.b   (D_00862).w                               ; $0a456
 		andi.b  #$f,(FrameCounter).w                      ; $0a45a
 		jsr     (L_0a468).l                               ; $0a460
@@ -601,7 +602,7 @@ L_0a938:
 		move.w  #$e6e,(D_00620).w                         ; $0a94e
 		bra.w   L_0a9ba                                   ; $0a954
 L_0a958:
-		tst.b   (D_00609).w                               ; $0a958
+		tst.b   (HumanControlled).w                       ; $0a958
 		bne.w   L_0a96a                                   ; $0a95c
 		move.w  #$c00,(D_0061e).w                         ; $0a960
 		bra.w   L_0a98a                                   ; $0a966
@@ -725,7 +726,7 @@ L_0abde:
 		abcd.b  d3,d0                                     ; $0abe6
 		move.w  #$1,d2                                    ; $0abe8
 		move.w  #$10,d1                                   ; $0abec
-		move.b  d1,(D_00652).w                            ; $0abf0
+		move.b  d1,(AiRowOffset).w                        ; $0abf0
 		jsr     (L_0acba).l                               ; $0abf4
 		move.w  #$7,d2                                    ; $0abfa
 		move.b  (D_00655).w,d1                            ; $0abfe
@@ -747,7 +748,7 @@ L_0abde:
 		move.b  $33(a0,d1.w),d7                           ; $0ac3c
 		jsr     (L_0a8ec).l                               ; $0ac40
 		move.w  #$10,d0                                   ; $0ac46
-		move.b  d0,(D_00652).w                            ; $0ac4a
+		move.b  d0,(AiRowOffset).w                        ; $0ac4a
 		move.b  (D_00655).w,d1                            ; $0ac4e
 		move.w  #$15,d2                                   ; $0ac52
 		lea.l   (D_0098e).w,a0                            ; $0ac56
@@ -778,27 +779,27 @@ L_0acb8:
 		rts                                               ; $0acb8
 ; --- L_0acba: called from L_0ab94
 L_0acba:
-		move.b  d0,(D_00653).w                            ; $0acba
+		move.b  d0,(AiPick).w                             ; $0acba
 		andi.w  #$f0,d0                                   ; $0acbe
 		bne.w   L_0acd0                                   ; $0acc2
-		move.b  (D_00652).w,d0                            ; $0acc6
+		move.b  (AiRowOffset).w,d0                        ; $0acc6
 		jmp     (L_0ace0).l                               ; $0acca
 L_0acd0:
-		move.b  #$0,(D_00652).w                           ; $0acd0
-		move.b  (D_00653).w,d0                            ; $0acd6
+		move.b  #$0,(AiRowOffset).w                       ; $0acd0
+		move.b  (AiPick).w,d0                             ; $0acd6
 		andi.w  #$f0,d0                                   ; $0acda
 		lsr.b   #$4,d0                                    ; $0acde
 L_0ace0:
 		jsr     (L_0a5e8).l                               ; $0ace0
 		addq.b  #$1,d2                                    ; $0ace6
-		move.b  (D_00653).w,d0                            ; $0ace8
+		move.b  (AiPick).w,d0                             ; $0ace8
 		andi.w  #$f,d0                                    ; $0acec
 		bne.w   L_0acfe                                   ; $0acf0
-		move.b  (D_00652).w,d0                            ; $0acf4
+		move.b  (AiRowOffset).w,d0                        ; $0acf4
 		jmp     (L_0ad0c).l                               ; $0acf8
 L_0acfe:
-		move.b  #$0,(D_00652).w                           ; $0acfe
-		move.b  (D_00653).w,d0                            ; $0ad04
+		move.b  #$0,(AiRowOffset).w                       ; $0acfe
+		move.b  (AiPick).w,d0                             ; $0ad04
 		andi.w  #$f,d0                                    ; $0ad08
 L_0ad0c:
 		jsr     (L_0a5e8).l                               ; $0ad0c
@@ -846,7 +847,7 @@ L_0ad7c:
 ; --- L_0ad7e: called from L_0ad16
 L_0ad7e:
 		movem.l d0-d3/a0-a3,-(a7)                         ; $0ad7e
-		move.b  #$6,(D_00652).w                           ; $0ad82
+		move.b  #$6,(AiRowOffset).w                       ; $0ad82
 L_0ad88:
 		lea.l   (D_0098e).w,a0                            ; $0ad88
 		move.b  (a0,d1.w),d3                              ; $0ad8c
@@ -854,7 +855,7 @@ L_0ad88:
 		move.b  d3,(a0,d2.w)                              ; $0ad96
 		addi.w  #$33,d2                                   ; $0ad9a
 		addi.w  #$33,d1                                   ; $0ad9e
-		subq.b  #$1,(D_00652).w                           ; $0ada2
+		subq.b  #$1,(AiRowOffset).w                       ; $0ada2
 		bne.b   L_0ad88                                   ; $0ada6
 		movem.l (a7)+,d0-d3/a0-a3                         ; $0ada8
 		rts                                               ; $0adac

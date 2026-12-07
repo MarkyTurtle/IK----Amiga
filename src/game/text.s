@@ -136,6 +136,7 @@ D_089fe:
 ; MessageTableGerman (the German text lives in the second code block).
 ; Characters go through DrawChar.
 ;-----------------------------------------------------------------------------
+; Called from L_07e32
 ShowMessage:
 		clr.w   d0                                        ; $08a2e
 		clr.w   d1                                        ; $08a30
@@ -284,6 +285,7 @@ L_08c28:
 ; on by one) in TextColour (plane masks from TextColourTable), twice as
 ; tall when TextDoubleHeight is set.
 ;-----------------------------------------------------------------------------
+; Called from ShowMessage
 DrawChar:
 		subi.b  #$30,d0                                   ; $08c2a
 		move.b  d0,(D_00887).w                            ; $08c2e
@@ -326,8 +328,8 @@ L_08ca8:
 		subq.b  #$2,d0                                    ; $08cac
 		beq.w   L_08d5c                                   ; $08cae
 		bmi.w   L_08d5c                                   ; $08cb2
-		move.b  d0,(D_00652).w                            ; $08cb6
-		move.b  (D_00875).w,(D_00653).w                   ; $08cba
+		move.b  d0,(AiRowOffset).w                        ; $08cb6
+		move.b  (D_00875).w,(AiPick).w                    ; $08cba
 		move.b  (TextColour).w,d0                         ; $08cc0
 		andi.w  #$f,d0                                    ; $08cc4
 		lsl.w   #$3,d0                                    ; $08cc8
@@ -344,14 +346,14 @@ L_08ca8:
 		move.w  #$1,d0                                    ; $08cfc
 		jsr     (L_08d72).l                               ; $08d00
 L_08d06:
-		addq.b  #$1,(D_00653).w                           ; $08d06
+		addq.b  #$1,(AiPick).w                            ; $08d06
 		jsr     (L_08d5e).l                               ; $08d0a
 		move.w  #$14,d3                                   ; $08d10
 		move.w  #$ff,d0                                   ; $08d14
 		jsr     (L_08d72).l                               ; $08d18
-		subq.b  #$1,(D_00652).w                           ; $08d1e
+		subq.b  #$1,(AiRowOffset).w                       ; $08d1e
 		bne.b   L_08d06                                   ; $08d22
-		addq.b  #$1,(D_00653).w                           ; $08d24
+		addq.b  #$1,(AiPick).w                            ; $08d24
 		jsr     (L_08d5e).l                               ; $08d28
 		move.w  #$0,d3                                    ; $08d2e
 		move.w  #$80,d0                                   ; $08d32
@@ -370,7 +372,7 @@ L_08d5e:
 		clr.l   d0                                        ; $08d5e
 		movea.l #D_04920,a0                               ; $08d60
 		adda.l  (ScreenBack).w,a0                         ; $08d66
-		move.b  (D_00653).w,d0                            ; $08d6a
+		move.b  (AiPick).w,d0                             ; $08d6a
 		adda.l  d0,a0                                     ; $08d6e
 		rts                                               ; $08d70
 ; --- L_08d72: called from DrawChar, L_08ca8
@@ -531,12 +533,12 @@ L_091fc:
 		cmpi.w  #$2f,(D_00940).w                          ; $0921c
 		bne.w   L_0928e                                   ; $09222
 L_09226:
-		lea.l   (D_00683).w,a0                            ; $09226
+		lea.l   (FighterFacing).w,a0                      ; $09226
 		tst.b   (a0,d0.w)                                 ; $0922a
 		beq.w   L_09234                                   ; $0922e
 		addq.w  #$6,d3                                    ; $09232
 L_09234:
-		lea.l   (D_00680).w,a0                            ; $09234
+		lea.l   (FighterX).w,a0                           ; $09234
 		clr.w   d1                                        ; $09238
 		clr.w   d2                                        ; $0923a
 		move.b  (a0,d0.w),d1                              ; $0923c

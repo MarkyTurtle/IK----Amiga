@@ -7,6 +7,7 @@
 ;-----------------------------------------------------------------------------
 ; ReadKeyboard - CIA-A serial data, translated through KeyMap
 ;-----------------------------------------------------------------------------
+; Called from VBlank
 ReadKeyboard:
 		move.w  $dff01e.l,d0                              ; $01a48
 		andi.w  #$8,d0                                    ; $01a4e
@@ -67,6 +68,7 @@ KeyMap:
 ;-----------------------------------------------------------------------------
 ; ReadJoysticks - JOY0DAT/JOY1DAT + fire buttons (CIA-A PRA)
 ;-----------------------------------------------------------------------------
+; Called from ReadKeyboard
 ReadJoysticks:
 		move.w  $dff00a.l,d0                              ; $01b5e
 		move.b  $bfe001.l,d7                              ; $01b64

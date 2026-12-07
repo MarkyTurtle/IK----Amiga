@@ -46,7 +46,7 @@ L_06b42:
 		lea.l   (D_1ba1c).l,a0                            ; $06b58
 L_06b5e:
 		move.b  #$6,(D_0092d).w                           ; $06b5e
-		move.b  (D_00609).w,d0                            ; $06b64
+		move.b  (HumanControlled).w,d0                    ; $06b64
 		or.b    (D_0060a).w,d0                            ; $06b68
 		bne.w   L_06b7a                                   ; $06b6c
 		lea.l   (D_06b37).w,a0                            ; $06b70
@@ -136,7 +136,7 @@ L_06c4c:
 L_06c8c:
 		moveq   #1,d2                                     ; $06c8c
 L_06c8e:
-		lea.l   (D_00609).w,a0                            ; $06c8e
+		lea.l   (HumanControlled).w,a0                    ; $06c8e
 		tst.b   (a0,d2.w)                                 ; $06c92
 		beq.w   L_06cc2                                   ; $06c96
 		lea.l   (D_008f6).w,a0                            ; $06c9a
@@ -180,13 +180,24 @@ L_06cfa:
 		jsr     (L_1bb12).l                               ; $06d1a
 		move.l  (a7)+,d2                                  ; $06d20
 		rts                                               ; $06d22
-; --- L_06d24: called from L_0777e, L_0c82e
-L_06d24:
+
+;-----------------------------------------------------------------------------
+; ReadPlayerInput - turn each human fighter's joystick into a move
+; JoyValue = Joy1State (fighter 0) / Joy0State (fighter 1): bits 0-3
+; up/down/left/right (0 = pressed), bit 4 fire (1 = pressed); idle = 15.
+; The value indexes a 32-byte move table:
+;   JoyMovesRight / JoyMovesLeft - normal (mirrored by facing)
+;   JoyBlockRight / JoyBlockLeft - an opponent facing us is attacking
+;     within range 8: back and up-back become move 20 (Block).
+; The move goes to RequestedMove (and LastPlayerMove). See docs/FIGHT.md.
+;-----------------------------------------------------------------------------
+; Called from FighterControl, L_0c82e
+ReadPlayerInput:
 		clr.w   d0                                        ; $06d24
 		clr.w   d1                                        ; $06d26
 		clr.w   d2                                        ; $06d28
 		clr.w   d7                                        ; $06d2a
-		lea.l   (D_00609).w,a0                            ; $06d2c
+		lea.l   (HumanControlled).w,a0                    ; $06d2c
 		move.b  (a0,d2.w),d0                              ; $06d30
 		beq.w   L_06e42                                   ; $06d34
 L_06d38:
@@ -198,232 +209,274 @@ L_06d38:
 		jmp     (L_06e2e).l                               ; $06d48
 L_06d4e:
 		lea.l   (Joy1State).w,a0                          ; $06d4e
-		move.b  (a0,d2.w),(D_0084a).w                     ; $06d52
-		lea.l   (D_00802).w,a0                            ; $06d58
+		move.b  (a0,d2.w),(JoyValue).w                    ; $06d52
+		lea.l   (HoldCounter).w,a0                        ; $06d58
 		move.b  (a0,d2.w),d0                              ; $06d5c
 		bne.w   L_06df8                                   ; $06d60
 		eori.w  #$1,d2                                    ; $06d64
-		lea.l   (D_00817).w,a0                            ; $06d68
+		lea.l   (Attacking).w,a0                          ; $06d68
 		move.b  (a0,d2.w),d0                              ; $06d6c
 		beq.w   L_06df8                                   ; $06d70
-		lea.l   (D_06e5e).l,a0                            ; $06d74
+		lea.l   (FirstOpponent).l,a0                      ; $06d74
 		move.b  (a0,d2.w),d1                              ; $06d7a
-		jsr     (L_07402).l                               ; $06d7e
+		jsr     (MeasureRange).l                          ; $06d7e
 		move.b  d0,d1                                     ; $06d84
-		lea.l   (D_06e64).l,a0                            ; $06d86
+		lea.l   (FaceToFace).l,a0                         ; $06d86
 		move.b  (a0,d1.w),d0                              ; $06d8c
 		bne.w   L_06db6                                   ; $06d90
 		move.w  d7,d2                                     ; $06d94
-		lea.l   (D_06e61).l,a0                            ; $06d96
+		lea.l   (SecondOpponent).l,a0                     ; $06d96
 		move.b  (a0,d2.w),d1                              ; $06d9c
-		jsr     (L_07402).l                               ; $06da0
+		jsr     (MeasureRange).l                          ; $06da0
 		move.w  d0,d2                                     ; $06da6
-		lea.l   (D_06e64).l,a0                            ; $06da8
+		lea.l   (FaceToFace).l,a0                         ; $06da8
 		move.b  (a0,d2.w),d0                              ; $06dae
 		beq.w   L_06df8                                   ; $06db2
 L_06db6:
-		move.b  (D_0068a).w,d0                            ; $06db6
+		move.b  (RangeCoarse).w,d0                        ; $06db6
 		andi.w  #$ff,d0                                   ; $06dba
 		cmpi.w  #$8,d0                                    ; $06dbe
 		bge.w   L_06df8                                   ; $06dc2
-		move.b  (D_0084a).w,d1                            ; $06dc6
+		move.b  (JoyValue).w,d1                           ; $06dc6
 		move.w  d7,d2                                     ; $06dca
-		lea.l   (D_00683).w,a0                            ; $06dcc
+		lea.l   (FighterFacing).w,a0                      ; $06dcc
 		move.b  (a0,d2.w),d0                              ; $06dd0
 		beq.w   L_06de8                                   ; $06dd4
-		lea.l   (D_06ecc).l,a0                            ; $06dd8
+		lea.l   (JoyBlockLeft).l,a0                       ; $06dd8
 		move.b  (a0,d1.w),d0                              ; $06dde
 		jmp     (L_06e2e).l                               ; $06de2
 L_06de8:
-		lea.l   (D_06eac).l,a0                            ; $06de8
+		lea.l   (JoyBlockRight).l,a0                      ; $06de8
 		move.b  (a0,d1.w),d0                              ; $06dee
 		jmp     (L_06e2e).l                               ; $06df2
 L_06df8:
-		move.b  (D_0084a).w,d1                            ; $06df8
+		move.b  (JoyValue).w,d1                           ; $06df8
 		move.w  d7,d2                                     ; $06dfc
-		lea.l   (D_00683).w,a0                            ; $06dfe
+		lea.l   (FighterFacing).w,a0                      ; $06dfe
 		move.b  (a0,d2.w),d0                              ; $06e02
 		lea.l   (D_007ed).w,a0                            ; $06e06
 		move.b  (a0,d2.w),d3                              ; $06e0a
 		eor.b   d3,d0                                     ; $06e0e
 		bne.w   L_06e24                                   ; $06e10
-		lea.l   (D_06e6c).l,a0                            ; $06e14
+		lea.l   (JoyMovesRight).l,a0                      ; $06e14
 		move.b  (a0,d1.w),d0                              ; $06e1a
 		jmp     (L_06e2e).l                               ; $06e1e
 L_06e24:
-		lea.l   (D_06e8c).l,a0                            ; $06e24
+		lea.l   (JoyMovesLeft).l,a0                       ; $06e24
 		move.b  (a0,d1.w),d0                              ; $06e2a
 L_06e2e:
-		lea.l   (D_007f3).w,a0                            ; $06e2e
+		lea.l   (RequestedMove).w,a0                      ; $06e2e
 		move.b  d0,(a0,d2.w)                              ; $06e32
 		beq.w   L_06e42                                   ; $06e36
-		lea.l   (D_00820).w,a0                            ; $06e3a
+		lea.l   (LastPlayerMove).w,a0                     ; $06e3a
 		move.b  d0,(a0,d2.w)                              ; $06e3e
 L_06e42:
 		move.w  d7,d2                                     ; $06e42
 		bne.w   L_06e5c                                   ; $06e44
 		addq.b  #$1,d2                                    ; $06e48
 		move.w  d2,d7                                     ; $06e4a
-		lea.l   (D_00609).w,a0                            ; $06e4c
+		lea.l   (HumanControlled).w,a0                    ; $06e4c
 		move.b  (a0,d2.w),d0                              ; $06e50
 		beq.w   L_06e5c                                   ; $06e54
 		jmp     (L_06d38).w                               ; $06e58
 L_06e5c:
 		rts                                               ; $06e5c
-D_06e5e:
+
+;-----------------------------------------------------------------------------
+; Fighter relationship and joystick tables
+; FirstOpponent/SecondOpponent: the other two fighters of each fighter.
+; FaceToFace[Relation]: 1 when the two fighters face each other.
+;-----------------------------------------------------------------------------
+FirstOpponent:
 		dc.b	$01,$00,$00	; $06e5e
-D_06e61:
+SecondOpponent:
 		dc.b	$02,$02,$01	; $06e61
-D_06e64:
+FaceToFace:
 		dc.b	$00,$01,$00,$00,$00,$00,$01,$00	; $06e64
-D_06e6c:
+JoyMovesRight:
 		dc.b	$00,$00,$00,$00,$00,$04,$02,$03,$00,$06,$08,$07,$00,$05,$01,$00	; $06e6c
 		dc.b	$00,$00,$00,$00,$00,$0c,$0a,$0b,$00,$0e,$10,$0f,$00,$0d,$09,$00	; $06e7c
-D_06e8c:
+JoyMovesLeft:
 		dc.b	$00,$00,$00,$00,$00,$06,$08,$07,$00,$04,$02,$03,$00,$05,$01,$00	; $06e8c
 		dc.b	$00,$00,$00,$00,$00,$0e,$10,$0f,$00,$0c,$0a,$0b,$00,$0d,$09,$00	; $06e9c
-D_06eac:
+JoyBlockRight:
 		dc.b	$00,$00,$00,$00,$00,$04,$02,$03,$00,$06,$14,$14,$00,$05,$01,$00	; $06eac
 		dc.b	$00,$00,$00,$00,$00,$0c,$0a,$0b,$00,$06,$14,$14,$00,$0d,$09,$00	; $06ebc
-D_06ecc:
+JoyBlockLeft:
 		dc.b	$00,$00,$00,$00,$00,$06,$14,$14,$00,$04,$02,$03,$00,$05,$01,$00	; $06ecc
 		dc.b	$00,$00,$00,$00,$00,$06,$14,$14,$00,$0c,$0a,$0b,$00,$0d,$09,$00	; $06edc
-D_06eec:
+RoundSkillTable:
 		dc.b	$80,$00,$00,$02,$80,$01,$80,$00,$80,$00,$00,$05,$00,$05,$05,$05	; $06eec
 		dc.b	$00,$00,$00,$00,$00,$06,$00,$06	; $06efc
-; --- L_06f04: called from ResetBout
-L_06f04:
+
+;-----------------------------------------------------------------------------
+; SetRoundSkill - called each round. AiReactSkill and AiAggression
+; start at Difficulty (0-5); RoundSkillTable[RoundNumber & 7] can
+; override them (+0 react, +8 aggression; $80 = always react / never
+; start an attack) and sets AiTargetMode (+16).
+;-----------------------------------------------------------------------------
+; Called from ResetBout
+SetRoundSkill:
 		clr.w   d0                                        ; $06f04
 		clr.w   d1                                        ; $06f06
 		clr.w   d2                                        ; $06f08
-		move.b  (D_0083d).w,d0                            ; $06f0a
-		move.b  d0,(D_008ff).w                            ; $06f0e
-		move.b  d0,(D_00900).w                            ; $06f12
+		move.b  (Difficulty).w,d0                         ; $06f0a
+		move.b  d0,(AiReactSkill).w                       ; $06f0e
+		move.b  d0,(AiAggression).w                       ; $06f12
 		move.b  (RoundNumber).w,d2                        ; $06f16
 		andi.w  #$7,d2                                    ; $06f1a
-		lea.l   (D_06eec).w,a0                            ; $06f1e
-		move.b  $10(a0,d2.w),(D_00901).w                  ; $06f22
+		lea.l   (RoundSkillTable).w,a0                    ; $06f1e
+		move.b  $10(a0,d2.w),(AiTargetMode).w             ; $06f22
 		move.b  (a0,d2.w),d0                              ; $06f28
 		beq.w   L_06f34                                   ; $06f2c
-		move.b  d0,(D_008ff).w                            ; $06f30
+		move.b  d0,(AiReactSkill).w                       ; $06f30
 L_06f34:
 		move.b  $8(a0,d2.w),d0                            ; $06f34
 		beq.w   L_06f40                                   ; $06f38
-		move.b  d0,(D_00900).w                            ; $06f3c
+		move.b  d0,(AiAggression).w                       ; $06f3c
 L_06f40:
 		rts                                               ; $06f40
-; --- L_06f42: called from L_06ff0
-L_06f42:
+
+;-----------------------------------------------------------------------------
+; ChooseTarget - pick OtherFighter for the computer fighter ThisFighter
+; With 0 or 2 humans: attack whichever opponent has more points, but
+; not one that is down (HitTaken). With one human: TargetTable (by
+; fighter, which player is human and AiTargetMode) - normally the human;
+; in some rounds the two computer fighters go for each other.
+;-----------------------------------------------------------------------------
+; Called from ComputerOpponent
+ChooseTarget:
 		clr.w   d0                                        ; $06f42
 		clr.w   d1                                        ; $06f44
 		clr.w   d2                                        ; $06f46
-		tst.b   (D_0060c).w                               ; $06f48
+		tst.b   (HumanCount).w                            ; $06f48
 		bne.w   L_06f96                                   ; $06f4c
 L_06f50:
 		clr.w   d1                                        ; $06f50
 		clr.w   d2                                        ; $06f52
-		move.b  (D_0067b).w,d2                            ; $06f54
-		lea.l   (D_06e5e).w,a0                            ; $06f58
+		move.b  (ThisFighter).w,d2                        ; $06f54
+		lea.l   (FirstOpponent).w,a0                      ; $06f58
 		move.b  (a0,d2.w),d1                              ; $06f5c
 		lea.l   (FighterPoints).w,a1                      ; $06f60
 		move.b  (a1,d1.w),d0                              ; $06f64
-		lea.l   (D_06e61).w,a2                            ; $06f68
+		lea.l   (SecondOpponent).w,a2                     ; $06f68
 		move.b  (a2,d2.w),d1                              ; $06f6c
 		cmp.b   (a1,d1.w),d0                              ; $06f70
 		blt.w   L_06f7c                                   ; $06f74
 		move.b  (a0,d2.w),d1                              ; $06f78
 L_06f7c:
-		lea.l   (D_0080b).w,a3                            ; $06f7c
+		lea.l   (HitTaken).w,a3                           ; $06f7c
 		move.b  (a3,d1.w),d0                              ; $06f80
 		beq.w   L_06fd8                                   ; $06f84
-		lea.l   (D_06e5e).w,a0                            ; $06f88
+		lea.l   (FirstOpponent).w,a0                      ; $06f88
 		move.b  (a0,d1.w),d1                              ; $06f8c
 		jmp     (L_06fd8).l                               ; $06f90
 L_06f96:
-		move.b  (D_0060c).w,d0                            ; $06f96
+		move.b  (HumanCount).w,d0                         ; $06f96
 		cmpi.b  #$2,d0                                    ; $06f9a
 		beq.b   L_06f50                                   ; $06f9e
-		move.b  (D_0067b).w,d0                            ; $06fa0
+		move.b  (ThisFighter).w,d0                        ; $06fa0
 		add.b   (D_0060a).w,d0                            ; $06fa4
 		add.b   (D_0060a).w,d0                            ; $06fa8
 		add.b   (D_0060a).w,d0                            ; $06fac
-		add.b   (D_00901).w,d0                            ; $06fb0
+		add.b   (AiTargetMode).w,d0                       ; $06fb0
 		clr.w   d2                                        ; $06fb4
 		move.b  d0,d2                                     ; $06fb6
-		lea.l   (D_06fde).l,a4                            ; $06fb8
+		lea.l   (TargetTable).l,a4                        ; $06fb8
 		move.b  (a4,d2.w),d1                              ; $06fbe
-		lea.l   (D_0080b).w,a3                            ; $06fc2
+		lea.l   (HitTaken).w,a3                           ; $06fc2
 		move.b  (a3,d1.w),d0                              ; $06fc6
 		beq.w   L_06fd8                                   ; $06fca
-		lea.l   (D_06fe4).l,a5                            ; $06fce
+		lea.l   (TargetFallback).l,a5                     ; $06fce
 		move.b  (a5,d2.w),d1                              ; $06fd4
 L_06fd8:
-		move.b  d1,(D_00686).w                            ; $06fd8
+		move.b  d1,(OtherFighter).w                       ; $06fd8
 		rts                                               ; $06fdc
-D_06fde:
+TargetTable:
 		dc.b	$00,$00,$00,$01,$01,$01	; $06fde
-D_06fe4:
+TargetFallback:
 		dc.b	$02,$02,$01,$02,$02,$00,$00,$00,$00,$01,$01,$01	; $06fe4
-; --- L_06ff0: called from GS8_Attract, L_0777e
-L_06ff0:
+
+;-----------------------------------------------------------------------------
+; ComputerOpponent - choose a move for a computer-controlled fighter
+; Skipped for human fighters and while a move runs (unless its step has
+; flag $10, interruptible). MeasureRange gives Range/Relation. Then:
+;  1. Defend: OtherFighter is attacking (hold < 4) and RangeCoarse < 9.
+;     AttackHeight[its move] = 0 high / 1 low / -1 ignore. Punch, sweep
+;     and low punch get a counter with chance AiCounterChance[skill]
+;     (first 4 of 8 choices), any attack with AiReactChance (all 8):
+;     AiCounterMoves[(Relation*2 + height)*8 + pick], with Relation
+;     folded to 0-3 (4-7 become 3-0).
+;  2. Attack: when idle for $30 frames, or with chance
+;     AiAttackChance[AiAggression] each frame:
+;     - other is down          -> AiMovesOtherDown
+;     - our back to the other  -> AiMovesBackFar / roundhouse / BackNear
+;     - range 10 and over      -> AiMovesFar (walk in, flying kick)
+;     - closer: AiMovesByRange row for the range, choosing from the
+;       first AiChoiceWidth[Difficulty] of 12 (fewer, better moves at
+;       higher levels).
+; The move is started straight away with NextMove.
+;-----------------------------------------------------------------------------
+; Called from FighterControl, GS8_Attract
+ComputerOpponent:
 		clr.w   d0                                        ; $06ff0
 		clr.w   d1                                        ; $06ff2
 		clr.w   d2                                        ; $06ff4
 		move.b  (GameState).w,d0                          ; $06ff6
 		cmpi.b  #$1,d0                                    ; $06ffa
 		beq.w   L_0700a                                   ; $06ffe
-		tst.b   (D_008f8).w                               ; $07002
+		tst.b   (AiInAttract).w                           ; $07002
 		beq.w   L_0701e                                   ; $07006
 L_0700a:
 		move.b  (CurrentFighter).w,d2                     ; $0700a
-		move.b  d2,(D_0067b).w                            ; $0700e
-		lea.l   (D_00609).w,a0                            ; $07012
+		move.b  d2,(ThisFighter).w                        ; $0700e
+		lea.l   (HumanControlled).w,a0                    ; $07012
 		move.b  (a0,d2.w),d0                              ; $07016
 		beq.w   L_07024                                   ; $0701a
 L_0701e:
 		jmp     (L_072a0).l                               ; $0701e
 L_07024:
-		jsr     (L_06f42).w                               ; $07024
-		move.b  (D_0067b).w,d2                            ; $07028
-		move.b  (D_00686).w,d1                            ; $0702c
-		jsr     (L_07402).l                               ; $07030
-		move.b  (D_0067b).w,d2                            ; $07036
-		lea.l   (D_007fc).w,a0                            ; $0703a
+		jsr     (ChooseTarget).w                          ; $07024
+		move.b  (ThisFighter).w,d2                        ; $07028
+		move.b  (OtherFighter).w,d1                       ; $0702c
+		jsr     (MeasureRange).l                          ; $07030
+		move.b  (ThisFighter).w,d2                        ; $07036
+		lea.l   (CurrentMove).w,a0                        ; $0703a
 		move.b  (a0,d2.w),d0                              ; $0703e
 		beq.w   L_0705c                                   ; $07042
-		lea.l   (D_0081a).w,a0                            ; $07046
+		lea.l   (StepFlags).w,a0                          ; $07046
 		move.b  (a0,d2.w),d0                              ; $0704a
 		andi.w  #$10,d0                                   ; $0704e
 		bne.w   L_0705c                                   ; $07052
 		jmp     (L_072a0).l                               ; $07056
 L_0705c:
-		move.b  (D_00686).w,d1                            ; $0705c
-		lea.l   (D_00817).w,a0                            ; $07060
+		move.b  (OtherFighter).w,d1                       ; $0705c
+		lea.l   (Attacking).w,a0                          ; $07060
 		move.b  (a0,d1.w),d0                              ; $07064
 		bne.w   L_07072                                   ; $07068
 		jmp     (L_07160).l                               ; $0706c
 L_07072:
-		move.b  (D_00686).w,d1                            ; $07072
-		lea.l   (D_00802).w,a0                            ; $07076
+		move.b  (OtherFighter).w,d1                       ; $07072
+		lea.l   (HoldCounter).w,a0                        ; $07076
 		clr.w   d0                                        ; $0707a
 		move.b  (a0,d1.w),d0                              ; $0707c
 		cmpi.w  #$4,d0                                    ; $07080
 		blt.w   L_0708e                                   ; $07084
 		jmp     (L_07160).l                               ; $07088
 L_0708e:
-		move.b  (D_0068a).w,d1                            ; $0708e
+		move.b  (RangeCoarse).w,d1                        ; $0708e
 		cmpi.b  #$9,d1                                    ; $07092
 		blt.w   L_070a0                                   ; $07096
 L_0709a:
 		jmp     (L_07176).l                               ; $0709a
 L_070a0:
-		move.b  (D_00686).w,d1                            ; $070a0
-		lea.l   (D_007fc).w,a0                            ; $070a4
-		lea.l   (D_072d2).l,a1                            ; $070a8
+		move.b  (OtherFighter).w,d1                       ; $070a0
+		lea.l   (CurrentMove).w,a0                        ; $070a4
+		lea.l   (AttackHeight).l,a1                       ; $070a8
 		move.b  (a0,d1.w),d2                              ; $070ae
 		move.b  (a1,d2.w),d0                              ; $070b2
 		bmi.b   L_0709a                                   ; $070b6
-		move.b  d0,(D_00652).w                            ; $070b8
+		move.b  d0,(AiRowOffset).w                        ; $070b8
 		cmpi.b  #$5,d2                                    ; $070bc
 		beq.w   L_070d4                                   ; $070c0
 		cmpi.b  #$6,d2                                    ; $070c4
@@ -433,58 +486,58 @@ L_070a0:
 L_070d4:
 		jsr     (Random).l                                ; $070d4
 		clr.w   d3                                        ; $070da
-		move.b  (D_008ff).w,d1                            ; $070dc
+		move.b  (AiReactSkill).w,d1                       ; $070dc
 		bmi.w   L_070f4                                   ; $070e0
-		lea.l   (D_072a2).l,a0                            ; $070e4
+		lea.l   (AiCounterChance).l,a0                    ; $070e4
 		move.b  (a0,d1.w),d3                              ; $070ea
 		cmp.w   d3,d0                                     ; $070ee
 		blt.w   L_07132                                   ; $070f0
 L_070f4:
 		andi.w  #$3,d0                                    ; $070f4
-		move.b  d0,(D_00653).w                            ; $070f8
+		move.b  d0,(AiPick).w                             ; $070f8
 L_070fc:
-		move.b  (D_0068c).w,d0                            ; $070fc
+		move.b  (Relation).w,d0                           ; $070fc
 		cmpi.b  #$4,d0                                    ; $07100
 		blt.w   L_07110                                   ; $07104
 		andi.w  #$3,d0                                    ; $07108
 		eori.w  #$3,d0                                    ; $0710c
 L_07110:
 		asl.b   #$1,d0                                    ; $07110
-		add.b   (D_00652).w,d0                            ; $07112
+		add.b   (AiRowOffset).w,d0                        ; $07112
 		asl.b   #$3,d0                                    ; $07116
-		add.b   (D_00653).w,d0                            ; $07118
+		add.b   (AiPick).w,d0                             ; $07118
 		andi.w  #$ff,d0                                   ; $0711c
 		move.w  d0,d1                                     ; $07120
-		lea.l   (D_07327).l,a0                            ; $07122
+		lea.l   (AiCounterMoves).l,a0                     ; $07122
 		move.b  (a0,d1.w),d0                              ; $07128
 		jmp     (L_0727e).l                               ; $0712c
 L_07132:
 		jsr     (Random).l                                ; $07132
 		clr.w   d1                                        ; $07138
-		move.b  (D_008ff).w,d1                            ; $0713a
+		move.b  (AiReactSkill).w,d1                       ; $0713a
 		bmi.w   L_07154                                   ; $0713e
-		lea.l   (D_072a8).l,a0                            ; $07142
+		lea.l   (AiReactChance).l,a0                      ; $07142
 		clr.w   d3                                        ; $07148
 		move.b  (a0,d1.w),d3                              ; $0714a
 		cmp.w   d3,d0                                     ; $0714e
 		blt.w   L_07176                                   ; $07150
 L_07154:
 		andi.w  #$7,d0                                    ; $07154
-		move.b  d0,(D_00653).w                            ; $07158
+		move.b  d0,(AiPick).w                             ; $07158
 		jmp     (L_070fc).w                               ; $0715c
 L_07160:
-		move.b  (D_0067b).w,d2                            ; $07160
-		lea.l   (D_00811).w,a0                            ; $07164
+		move.b  (ThisFighter).w,d2                        ; $07160
+		lea.l   (IdleCounter).w,a0                        ; $07164
 		clr.w   d0                                        ; $07168
 		move.b  (a0,d2.w),d0                              ; $0716a
 		cmpi.w  #$30,d0                                   ; $0716e
 		bge.w   L_0719e                                   ; $07172
 L_07176:
 		clr.w   d1                                        ; $07176
-		move.b  (D_00900).w,d1                            ; $07178
+		move.b  (AiAggression).w,d1                       ; $07178
 		bmi.w   L_07198                                   ; $0717c
 		jsr     (Random).l                                ; $07180
-		lea.l   (D_072ae).l,a0                            ; $07186
+		lea.l   (AiAttackChance).l,a0                     ; $07186
 		clr.w   d3                                        ; $0718c
 		move.b  (a0,d1.w),d3                              ; $0718e
 		cmp.w   d3,d0                                     ; $07192
@@ -492,23 +545,23 @@ L_07176:
 L_07198:
 		jmp     (L_072a0).l                               ; $07198
 L_0719e:
-		move.b  (D_00686).w,d1                            ; $0719e
-		lea.l   (D_0080b).w,a0                            ; $071a2
+		move.b  (OtherFighter).w,d1                       ; $0719e
+		lea.l   (HitTaken).w,a0                           ; $071a2
 		move.b  (a0,d1.w),d0                              ; $071a6
 		beq.w   L_071c8                                   ; $071aa
 		move.w  #$c,d1                                    ; $071ae
-		jsr     (L_073de).l                               ; $071b2
-		lea.l   (D_072f6).l,a0                            ; $071b8
+		jsr     (RandomBelow).l                           ; $071b2
+		lea.l   (AiMovesOtherDown).l,a0                   ; $071b8
 		move.b  (a0,d1.w),d0                              ; $071be
 		jmp     (L_0727e).l                               ; $071c2
 L_071c8:
-		move.b  (D_0068c).w,d1                            ; $071c8
-		lea.l   (D_072ba).l,a0                            ; $071cc
+		move.b  (Relation).w,d1                           ; $071c8
+		lea.l   (BackTurned).l,a0                         ; $071cc
 		move.b  (a0,d1.w),d0                              ; $071d2
 		beq.w   L_07222                                   ; $071d6
 		move.w  #$c,d1                                    ; $071da
-		jsr     (L_073de).l                               ; $071de
-		move.b  (D_0068a).w,d0                            ; $071e4
+		jsr     (RandomBelow).l                           ; $071de
+		move.b  (RangeCoarse).w,d0                        ; $071e4
 		cmpi.b  #$c,d0                                    ; $071e8
 		bge.w   L_07212                                   ; $071ec
 		cmpi.b  #$8,d0                                    ; $071f0
@@ -516,76 +569,81 @@ L_071c8:
 		move.b  #$e,d0                                    ; $071f8
 		jmp     (L_0727e).l                               ; $071fc
 L_07202:
-		lea.l   (D_0730f).l,a0                            ; $07202
+		lea.l   (AiMovesBackNear).l,a0                    ; $07202
 		move.b  (a0,d1.w),d0                              ; $07208
 		jmp     (L_0727e).l                               ; $0720c
 L_07212:
-		lea.l   (D_07303).l,a0                            ; $07212
+		lea.l   (AiMovesBackFar).l,a0                     ; $07212
 		move.b  (a0,d1.w),d0                              ; $07218
 		jmp     (L_0727e).l                               ; $0721c
 L_07222:
-		move.b  (D_0068a).w,d0                            ; $07222
+		move.b  (RangeCoarse).w,d0                        ; $07222
 		cmpi.b  #$a,d0                                    ; $07226
 		blt.w   L_07248                                   ; $0722a
 		move.w  #$c,d1                                    ; $0722e
-		jsr     (L_073de).l                               ; $07232
-		lea.l   (D_0731b).l,a0                            ; $07238
+		jsr     (RandomBelow).l                           ; $07232
+		lea.l   (AiMovesFar).l,a0                         ; $07238
 		move.b  (a0,d1.w),d0                              ; $0723e
 		jmp     (L_0727e).l                               ; $07242
 L_07248:
-		move.b  (D_0068a).w,d1                            ; $07248
-		lea.l   (D_073d3).l,a0                            ; $0724c
-		move.b  (a0,d1.w),(D_00652).w                     ; $07252
-		move.b  (D_0083d).w,d2                            ; $07258
-		lea.l   (D_072b4).l,a0                            ; $0725c
+		move.b  (RangeCoarse).w,d1                        ; $07248
+		lea.l   (AiRangeRow).l,a0                         ; $0724c
+		move.b  (a0,d1.w),(AiRowOffset).w                 ; $07252
+		move.b  (Difficulty).w,d2                         ; $07258
+		lea.l   (AiChoiceWidth).l,a0                      ; $0725c
 		move.b  (a0,d2.w),d1                              ; $07262
-		jsr     (L_073de).l                               ; $07266
+		jsr     (RandomBelow).l                           ; $07266
 		move.b  d1,d0                                     ; $0726c
-		add.b   (D_00652).w,d0                            ; $0726e
+		add.b   (AiRowOffset).w,d0                        ; $0726e
 		move.b  d0,d2                                     ; $07272
-		lea.l   (D_07367).l,a0                            ; $07274
+		lea.l   (AiMovesByRange).l,a0                     ; $07274
 		move.b  (a0,d2.w),d0                              ; $0727a
 L_0727e:
-		move.b  (D_0067b).w,d2                            ; $0727e
-		lea.l   (D_007f3).w,a0                            ; $07282
+		move.b  (ThisFighter).w,d2                        ; $0727e
+		lea.l   (RequestedMove).w,a0                      ; $07282
 		move.b  d0,(a0,d2.w)                              ; $07286
-		jsr     (L_097b0).l                               ; $0728a
-		move.b  (D_0067b).w,d2                            ; $07290
+		jsr     (NextMove).l                              ; $0728a
+		move.b  (ThisFighter).w,d2                        ; $07290
 		andi.w  #$ff,d2                                   ; $07294
-		lea.l   (D_007f3).w,a0                            ; $07298
+		lea.l   (RequestedMove).w,a0                      ; $07298
 		clr.b   (a0,d2.w)                                 ; $0729c
 L_072a0:
 		rts                                               ; $072a0
-D_072a2:
+
+;-----------------------------------------------------------------------------
+; Computer opponent tables (see ComputerOpponent and docs/FIGHT.md)
+; Chances are thresholds for Random (0-255): act if Random >= value.
+;-----------------------------------------------------------------------------
+AiCounterChance:
 		dc.b	$f0,$a0,$60,$20,$08,$00	; $072a2
-D_072a8:
+AiReactChance:
 		dc.b	$e0,$c0,$80,$40,$10,$10	; $072a8
-D_072ae:
+AiAttackChance:
 		dc.b	$e8,$d0,$60,$30,$10,$00	; $072ae
-D_072b4:
+AiChoiceWidth:
 		dc.b	$0c,$0a,$08,$08,$06,$06	; $072b4
-D_072ba:
+BackTurned:
 		dc.b	$00,$00,$01,$01,$01,$01,$00,$00	; $072ba
-D_072c2:
+HalfPointTable:
 		dc.b	$01,$00,$01,$01,$01,$01,$00,$01,$00,$01,$00,$01,$01,$00,$01,$00	; $072c2
-D_072d2:
+AttackHeight:
 		dc.b	$ff,$ff,$00,$ff,$01,$01,$00,$ff,$00,$00,$00,$00,$00,$01,$00,$ff	; $072d2
 		dc.b	$00,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $072e2
 		dc.b	$ff,$ff,$ff,$ff	; $072f2
-D_072f6:
+AiMovesOtherDown:
 		dc.b	$00,$00,$19,$1b,$1a,$00,$00,$00,$0f,$00,$00,$00,$00	; $072f6
-D_07303:
+AiMovesBackFar:
 		dc.b	$19,$1b,$0f,$0e,$0f,$0f,$0f,$0e,$1b,$1b,$19,$1b	; $07303
-D_0730f:
+AiMovesBackNear:
 		dc.b	$19,$19,$08,$08,$0d,$1b,$0f,$19,$08,$0d,$0d,$1a	; $0730f
-D_0731b:
+AiMovesFar:
 		dc.b	$1a,$1a,$1d,$19,$09,$19,$09,$09,$08,$0d,$1a,$1a	; $0731b
-D_07327:
+AiCounterMoves:
 		dc.b	$0f,$05,$1e,$0e,$06,$09,$0a,$0b,$21,$28,$0f,$0c,$21,$06,$09,$0f	; $07327
 		dc.b	$0f,$28,$14,$05,$04,$0a,$02,$28,$21,$28,$0f,$06,$21,$0c,$06,$02	; $07337
 		dc.b	$1a,$28,$0d,$0e,$1d,$06,$08,$0d,$21,$28,$0e,$0d,$21,$09,$0f,$08	; $07347
 		dc.b	$0d,$08,$1a,$28,$0f,$0e,$1d,$0d,$21,$28,$08,$21,$1d,$0d,$0f,$09	; $07357
-D_07367:
+AiMovesByRange:
 		dc.b	$1b,$0f,$08,$05,$06,$04,$1b,$0f,$0e,$0b,$1b,$1e,$02,$04,$0c,$0b	; $07367
 		dc.b	$0a,$1e,$1e,$0f,$1e,$02,$04,$0a,$05,$06,$04,$0c,$0b,$0a,$10,$1e	; $07377
 		dc.b	$1b,$1a,$0a,$02,$06,$02,$0b,$1b,$04,$0a,$10,$1d,$1d,$1b,$0b,$02	; $07387
@@ -593,10 +651,14 @@ D_07367:
 		dc.b	$06,$05,$1a,$1d,$0a,$02,$0c,$0b,$09,$09,$1a,$06,$05,$1e,$09,$06	; $073a7
 		dc.b	$05,$10,$1a,$05,$05,$09,$05,$09,$1a,$06,$1a,$1a,$1d,$05,$0a,$02	; $073b7
 		dc.b	$1a,$1a,$09,$09,$08,$1d,$05,$09,$1a,$06,$09,$1d	; $073c7
-D_073d3:
+AiRangeRow:
 		dc.b	$00,$00,$0c,$18,$24,$30,$3c,$48,$54,$60,$60	; $073d3
-; --- L_073de: called from L_06ff0
-L_073de:
+
+;-----------------------------------------------------------------------------
+; RandomBelow - d1 = random number 0..d1-1 (d1 up to 32)
+;-----------------------------------------------------------------------------
+; Called from ComputerOpponent
+RandomBelow:
 		move.l  d0,-(a7)                                  ; $073de
 L_073e0:
 		jsr     (Random).l                                ; $073e0
@@ -611,12 +673,21 @@ L_073fc:
 		move.w  d0,d1                                     ; $073fc
 		move.l  (a7)+,d0                                  ; $073fe
 		rts                                               ; $07400
-; --- L_07402: called from L_06d24, L_06ff0, L_078d2
-L_07402:
+
+;-----------------------------------------------------------------------------
+; MeasureRange - d2 = this fighter, d1 = other fighter
+; Reference X = FighterX + 12 (facing right) or + 28 (facing left).
+; Range = |difference| (2-pixel units), RangeCoarse = Range / 4.
+; Relation (returned in d0) = bit 2: this fighter is to the right,
+; bit 1: this fighter faces left, bit 0: the other faces left.
+; So 1 and 6 = face to face, 2-5 = this fighter has its back turned.
+;-----------------------------------------------------------------------------
+; Called from ComputerOpponent, HitCheck, ReadPlayerInput
+MeasureRange:
 		move.b  d2,(D_0068f).w                            ; $07402
 		move.b  d1,(D_00690).w                            ; $07406
-		lea.l   (D_00680).w,a0                            ; $0740a
-		lea.l   (D_00683).w,a1                            ; $0740e
+		lea.l   (FighterX).w,a0                           ; $0740a
+		lea.l   (FighterFacing).w,a1                      ; $0740e
 		move.b  (a0,d2.w),d0                              ; $07412
 		move.b  (a1,d2.w),d1                              ; $07416
 		beq.w   L_0742c                                   ; $0741a
@@ -626,7 +697,7 @@ L_07402:
 L_0742c:
 		addi.b  #$c,d0                                    ; $0742c
 L_07430:
-		move.b  d0,(D_0068d).w                            ; $07430
+		move.b  d0,(ThisRefX).w                           ; $07430
 		move.b  (D_00690).w,d2                            ; $07434
 		move.b  (a0,d2.w),d0                              ; $07438
 		move.b  (a1,d2.w),d1                              ; $0743c
@@ -637,11 +708,11 @@ L_07430:
 L_07452:
 		addi.b  #$c,d0                                    ; $07452
 L_07456:
-		move.b  d0,(D_0068e).w                            ; $07456
+		move.b  d0,(OtherRefX).w                          ; $07456
 		move.w  #$1,d1                                    ; $0745a
-		move.b  (D_0068d).w,d0                            ; $0745e
-		sub.b   (D_0068e).w,d0                            ; $07462
-		move.b  d0,(D_0068b).w                            ; $07466
+		move.b  (ThisRefX).w,d0                           ; $0745e
+		sub.b   (OtherRefX).w,d0                          ; $07462
+		move.b  d0,(Range).w                              ; $07466
 		bpl.w   L_07470                                   ; $0746a
 		clr.w   d1                                        ; $0746e
 L_07470:
@@ -652,18 +723,18 @@ L_07470:
 		asl.b   #$1,d0                                    ; $0747c
 		move.b  (D_00690).w,d2                            ; $0747e
 		or.b    (a1,d2.w),d0                              ; $07482
-		move.b  d0,(D_0068c).w                            ; $07486
-		move.b  (D_0068b).w,d0                            ; $0748a
+		move.b  d0,(Relation).w                           ; $07486
+		move.b  (Range).w,d0                              ; $0748a
 		bpl.w   L_07498                                   ; $0748e
 		eori.b  #$ff,d0                                   ; $07492
 		addq.b  #$1,d0                                    ; $07496
 L_07498:
-		move.b  d0,(D_0068b).w                            ; $07498
+		move.b  d0,(Range).w                              ; $07498
 		lsr.b   #$2,d0                                    ; $0749c
-		move.b  d0,(D_0068a).w                            ; $0749e
+		move.b  d0,(RangeCoarse).w                        ; $0749e
 		move.b  (D_00690).w,d1                            ; $074a2
 		move.b  (D_0068f).w,d2                            ; $074a6
-		move.b  (D_0068c).w,d0                            ; $074aa
+		move.b  (Relation).w,d0                           ; $074aa
 		rts                                               ; $074ae
 D_074b0:
 		dc.b	$0e,$10,$12,$14,$15,$1b,$20,$43,$45,$44,$ff	; $074b0
@@ -712,10 +783,15 @@ D_0758d:
 		dc.b	$0d,$0d,$09,$11,$13,$0f,$80,$0c,$80,$09,$0c,$0c,$03,$10,$03,$12	; $0763d
 		dc.b	$12,$12,$80,$80,$80,$80,$80,$12,$80,$80,$80,$80,$80,$12,$80,$80	; $0764d
 		dc.b	$80,$80,$80,$0f,$0a,$0f,$0c,$12,$00	; $0765d
-; --- L_07666: called from GS1_Fight
-L_07666:
+
+;-----------------------------------------------------------------------------
+; CheckHits - test the six attacker/victim pairs in HitPairs with
+; HitCheck, from the fighter frames that can land a blow.
+;-----------------------------------------------------------------------------
+; Called from GS1_Fight
+CheckHits:
 		move.w  #$2,d2                                    ; $07666
-		lea.l   (D_00802).w,a0                            ; $0766a
+		lea.l   (HoldCounter).w,a0                        ; $0766a
 		lea.l   (D_008fc).w,a1                            ; $0766e
 		lea.l   (D_0080e).w,a2                            ; $07672
 L_07676:
@@ -726,11 +802,11 @@ L_07676:
 		move.b  #$5,(D_008ba).w                           ; $07686
 L_0768c:
 		move.b  (D_008ba).w,d2                            ; $0768c
-		lea.l   (D_078c0).l,a0                            ; $07690
+		lea.l   (HitPairs).l,a0                           ; $07690
 		clr.w   d1                                        ; $07696
 		move.b  (a0,d2.w),d1                              ; $07698
 		move.b  #$9,d2                                    ; $0769c
-		lea.l   (D_0067d).w,a0                            ; $076a0
+		lea.l   (FighterFrame).w,a0                       ; $076a0
 		lea.l   (D_074b0).w,a1                            ; $076a4
 		clr.w   d0                                        ; $076a8
 		clr.w   d3                                        ; $076aa
@@ -754,21 +830,21 @@ L_076d8:
 		move.b  (a0,d1.w),d0                              ; $076dc
 		cmpi.b  #$2,d0                                    ; $076e0
 		bge.b   L_076c0                                   ; $076e4
-		move.b  d1,(D_0067b).w                            ; $076e6
+		move.b  d1,(ThisFighter).w                        ; $076e6
 		move.b  d2,(D_007d0).w                            ; $076ea
 		move.b  (D_008ba).w,d2                            ; $076ee
 		lea.l   (D_078c6).l,a0                            ; $076f2
 		move.b  (a0,d2.w),d1                              ; $076f8
-		move.b  d1,(D_00686).w                            ; $076fc
-		lea.l   (D_0080b).w,a0                            ; $07700
+		move.b  d1,(OtherFighter).w                       ; $076fc
+		lea.l   (HitTaken).w,a0                           ; $07700
 		move.b  (a0,d1.w),d0                              ; $07704
 		bne.b   L_076c0                                   ; $07708
-		jsr     (L_078d2).l                               ; $0770a
+		jsr     (HitCheck).l                              ; $0770a
 		clr.w   d0                                        ; $07710
 		clr.w   d1                                        ; $07712
 		clr.w   d2                                        ; $07714
-		move.b  (D_00686).w,d1                            ; $07716
-		lea.l   (D_0080b).w,a0                            ; $0771a
+		move.b  (OtherFighter).w,d1                       ; $07716
+		lea.l   (HitTaken).w,a0                           ; $0771a
 		move.b  (a0,d1.w),d0                              ; $0771e
 		beq.w   L_07736                                   ; $07722
 		move.b  (D_008ba).w,d2                            ; $07726
@@ -807,17 +883,22 @@ L_07772:
 		move.b  #$3,(D_008fb).w                           ; $07772
 		move.w  #$1,d0                                    ; $07778
 		bra.b   L_0778a                                   ; $0777c
-; --- L_0777e: called from GS1_Fight, GS3_BoutOver
-L_0777e:
-		jsr     (L_06d24).w                               ; $0777e
+
+;-----------------------------------------------------------------------------
+; FighterControl - per frame: ReadPlayerInput, then for each fighter
+; ComputerOpponent and AnimateFighter.
+;-----------------------------------------------------------------------------
+; Called from GS1_Fight, GS3_BoutOver
+FighterControl:
+		jsr     (ReadPlayerInput).w                       ; $0777e
 		move.b  #$3,(D_008fb).w                           ; $07782
 		clr.w   d0                                        ; $07788
 L_0778a:
 		move.b  d0,(CurrentFighter).w                     ; $0778a
 L_0778e:
 		nop                                               ; $0778e
-		jsr     (L_06ff0).w                               ; $07790
-		jsr     (L_098f8).l                               ; $07794
+		jsr     (ComputerOpponent).w                      ; $07790
+		jsr     (AnimateFighter).l                        ; $07794
 		addq.b  #$1,(CurrentFighter).w                    ; $0779a
 		move.b  (CurrentFighter).w,d0                     ; $0779e
 		cmp.b   (D_008fb).w,d0                            ; $077a2
@@ -828,6 +909,7 @@ L_0778e:
 ; StartGame - silence sound effects, clear the game variables, and
 ; start the fight (state 1).
 ;-----------------------------------------------------------------------------
+; Called from GS8_Attract, SoftRestart
 StartGame:
 		move.b  #$0,(GameState).w                         ; $077aa
 		jsr     (SfxReset).w                              ; $077b0
@@ -869,7 +951,7 @@ D_07858:
 		dc.b	$00,$00	; $07858
 D_0785a:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from GS3_BoutOver, GS6_NewBout, L_02fe2, L_0308e, L_063b8, L_06ff0 (+11 more)
+; --- Random: called from ComputerOpponent, GS3_BoutOver, GS6_NewBout, L_02fe2, L_0308e, L_063b8 (+11 more)
 Random:
 		jsr     (L_0786a).l                               ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -898,19 +980,27 @@ L_0786a:
 		rts                                               ; $078b8
 D_078ba:
 		dc.b	$00,$00,$01,$01,$03,$03	; $078ba
-D_078c0:
+HitPairs:
 		dc.b	$00,$00,$01,$01,$02,$02	; $078c0
 D_078c6:
 		dc.b	$02,$01,$02,$00,$01,$00	; $078c6
 D_078cc:
 		dc.b	$ff,$c8,$96,$64,$4b,$32	; $078cc
-; --- L_078d2: called from L_07666
-L_078d2:
+
+;-----------------------------------------------------------------------------
+; HitCheck - does OtherFighter's attack frame reach ThisFighter?
+; The attack type comes from the frame (negative = not an attack);
+; reach and target boxes come from the tables at $74bb-$758d. A hit
+; sets HitTaken and the points: half (1) if HalfPointTable[Relation]
+; is set, else full (2).
+;-----------------------------------------------------------------------------
+; Called from CheckHits
+HitCheck:
 		clr.w   d0                                        ; $078d2
 		clr.w   d1                                        ; $078d4
 		clr.w   d2                                        ; $078d6
-		move.b  (D_00686).w,d1                            ; $078d8
-		lea.l   (D_0067d).w,a0                            ; $078dc
+		move.b  (OtherFighter).w,d1                       ; $078d8
+		lea.l   (FighterFrame).w,a0                       ; $078dc
 		move.b  (a0,d1.w),d2                              ; $078e0
 		lea.l   (D_07544).w,a0                            ; $078e4
 		move.b  (a0,d2.w),d0                              ; $078e8
@@ -925,15 +1015,15 @@ L_078f6:
 		move.w  #$23,d0                                   ; $0790a
 L_0790e:
 		move.b  d0,(D_00835).w                            ; $0790e
-		move.b  (D_0067b).w,d2                            ; $07912
-		move.b  (D_00686).w,d1                            ; $07916
-		jsr     (L_07402).w                               ; $0791a
+		move.b  (ThisFighter).w,d2                        ; $07912
+		move.b  (OtherFighter).w,d1                       ; $07916
+		jsr     (MeasureRange).w                          ; $0791a
 		andi.b  #$3,d0                                    ; $0791e
 		move.b  d0,(D_00837).w                            ; $07922
 		move.b  (D_00835).w,d0                            ; $07926
 		cmpi.b  #$13,d0                                   ; $0792a
 		bne.w   L_07946                                   ; $0792e
-		move.b  (D_0068c).w,d0                            ; $07932
+		move.b  (Relation).w,d0                           ; $07932
 		beq.w   L_07942                                   ; $07936
 		cmpi.b  #$7,d0                                    ; $0793a
 		bne.w   L_07946                                   ; $0793e
@@ -944,18 +1034,18 @@ L_07946:
 		move.b  (D_007d0).w,d1                            ; $0794a
 		move.b  (a0,d1.w),(D_00838).w                     ; $0794e
 		move.b  (D_007d0).w,d2                            ; $07954
-		move.b  (D_0067b).w,d1                            ; $07958
-		lea.l   (D_00683).w,a0                            ; $0795c
+		move.b  (ThisFighter).w,d1                        ; $07958
+		lea.l   (FighterFacing).w,a0                      ; $0795c
 		move.b  (a0,d1.w),d0                              ; $07960
 		beq.w   L_07982                                   ; $07964
-		lea.l   (D_00680).w,a0                            ; $07968
+		lea.l   (FighterX).w,a0                           ; $07968
 		move.b  (a0,d1.w),d0                              ; $0796c
 		addi.b  #$28,d0                                   ; $07970
 		lea.l   (D_074bb).w,a0                            ; $07974
 		sub.b   (a0,d2.w),d0                              ; $07978
 		jmp     (L_07992).l                               ; $0797c
 L_07982:
-		lea.l   (D_00680).w,a0                            ; $07982
+		lea.l   (FighterX).w,a0                           ; $07982
 		move.b  (a0,d1.w),d0                              ; $07986
 		lea.l   (D_074bb).w,a0                            ; $0798a
 		add.b   (a0,d2.w),d0                              ; $0798e
@@ -974,31 +1064,31 @@ L_0799a:
 L_079bc:
 		move.b  (D_00835).w,d0                            ; $079bc
 		asl.b   #$1,d0                                    ; $079c0
-		move.b  d0,(D_00652).w                            ; $079c2
+		move.b  d0,(AiRowOffset).w                        ; $079c2
 		asl.b   #$1,d0                                    ; $079c6
-		add.b   (D_00652).w,d0                            ; $079c8
+		add.b   (AiRowOffset).w,d0                        ; $079c8
 		add.b   (D_0067c).w,d0                            ; $079cc
-		move.b  d0,(D_00653).w                            ; $079d0
+		move.b  d0,(AiPick).w                             ; $079d0
 		move.b  d0,d2                                     ; $079d4
 		lea.l   (D_0758d).w,a0                            ; $079d6
 		move.b  (a0,d2.w),d0                              ; $079da
 		bpl.w   L_079e8                                   ; $079de
 		jmp     (L_07c1e).l                               ; $079e2
 L_079e8:
-		move.b  d0,(D_00652).w                            ; $079e8
-		move.b  (D_00686).w,d1                            ; $079ec
-		lea.l   (D_00683).w,a0                            ; $079f0
+		move.b  d0,(AiRowOffset).w                        ; $079e8
+		move.b  (OtherFighter).w,d1                       ; $079ec
+		lea.l   (FighterFacing).w,a0                      ; $079f0
 		move.b  (a0,d1.w),d0                              ; $079f4
 		beq.w   L_07a12                                   ; $079f8
-		lea.l   (D_00680).w,a0                            ; $079fc
+		lea.l   (FighterX).w,a0                           ; $079fc
 		move.b  (a0,d1.w),d0                              ; $07a00
 		addi.b  #$28,d0                                   ; $07a04
-		sub.b   (D_00652).w,d0                            ; $07a08
+		sub.b   (AiRowOffset).w,d0                        ; $07a08
 		jmp     (L_07a1e).l                               ; $07a0c
 L_07a12:
-		lea.l   (D_00680).w,a0                            ; $07a12
+		lea.l   (FighterX).w,a0                           ; $07a12
 		move.b  (a0,d1.w),d0                              ; $07a16
-		add.b   (D_00652).w,d0                            ; $07a1a
+		add.b   (AiRowOffset).w,d0                        ; $07a1a
 L_07a1e:
 		move.b  d0,(D_0083b).w                            ; $07a1e
 		move.b  (D_00837).w,d1                            ; $07a22
@@ -1040,11 +1130,11 @@ L_07a8c:
 		beq.w   L_07aa2                                   ; $07a9c
 		bge.b   L_07a86                                   ; $07aa0
 L_07aa2:
-		move.b  (D_0068c).w,d1                            ; $07aa2
-		lea.l   (D_072c2).w,a0                            ; $07aa6
+		move.b  (Relation).w,d1                           ; $07aa2
+		lea.l   (HalfPointTable).w,a0                     ; $07aa6
 		move.b  (a0,d1.w),d0                              ; $07aaa
 		beq.w   L_07af4                                   ; $07aae
-		move.b  (D_00686).w,d1                            ; $07ab2
+		move.b  (OtherFighter).w,d1                       ; $07ab2
 		lea.l   (D_074e3).w,a0                            ; $07ab6
 		move.b  (a0,d2.w),(D_0083c).w                     ; $07aba
 		lea.l   (D_074f7).w,a0                            ; $07ac0
@@ -1060,7 +1150,7 @@ L_07aa2:
 		move.w  #$1,d0                                    ; $07aea
 		jmp     (L_07b30).l                               ; $07aee
 L_07af4:
-		move.b  (D_00686).w,d1                            ; $07af4
+		move.b  (OtherFighter).w,d1                       ; $07af4
 		lea.l   (D_074d9).w,a0                            ; $07af8
 		move.b  (a0,d2.w),(D_0083c).w                     ; $07afc
 		lea.l   (D_074ed).w,a0                            ; $07b02
@@ -1075,12 +1165,12 @@ L_07af4:
 		move.b  d0,(a0,d1.w)                              ; $07b28
 		move.w  #$2,d0                                    ; $07b2c
 L_07b30:
-		lea.l   (D_0080b).w,a0                            ; $07b30
+		lea.l   (HitTaken).w,a0                           ; $07b30
 		move.b  d0,(a0,d1.w)                              ; $07b34
 		move.b  d0,(D_00842).w                            ; $07b38
 		lea.l   (D_008c7).w,a0                            ; $07b3c
-		move.b  (D_0067b).w,(a0,d1.w)                     ; $07b40
-		lea.l   (D_00680).w,a0                            ; $07b46
+		move.b  (ThisFighter).w,(a0,d1.w)                 ; $07b40
+		lea.l   (FighterX).w,a0                           ; $07b46
 		move.b  (a0,d1.w),d0                              ; $07b4a
 		addi.b  #$c,d0                                    ; $07b4e
 		lea.l   (D_008ca).w,a0                            ; $07b52
@@ -1090,12 +1180,12 @@ L_07b30:
 		addi.b  #$79,d0                                   ; $07b5e
 		lea.l   (D_008cd).w,a0                            ; $07b62
 		move.b  d0,(a0,d1.w)                              ; $07b66
-		move.b  (D_0083d).w,d2                            ; $07b6a
+		move.b  (Difficulty).w,d2                         ; $07b6a
 		lea.l   (D_078cc).w,a0                            ; $07b6e
 		lea.l   (D_00698).w,a1                            ; $07b72
 		move.b  (a0,d2.w),(a1,d1.w)                       ; $07b76
 		clr.b   (D_007d5).w                               ; $07b7c
-		move.b  (D_0067b).w,d2                            ; $07b80
+		move.b  (ThisFighter).w,d2                        ; $07b80
 		cmpi.b  #$2,d2                                    ; $07b84
 		bge.w   L_07b90                                   ; $07b88
 		move.b  d2,(D_00829).w                            ; $07b8c
@@ -1105,7 +1195,7 @@ L_07b90:
 		lea.l   (D_0080e).w,a0                            ; $07b98
 		move.b  d0,(a0,d2.w)                              ; $07b9c
 		jsr     (L_07d44).l                               ; $07ba0
-		jsr     (L_07ccc).l                               ; $07ba6
+		jsr     (AwardPoints).l                           ; $07ba6
 		clr.w   d0                                        ; $07bac
 		clr.w   d1                                        ; $07bae
 		clr.w   d2                                        ; $07bb0
@@ -1113,16 +1203,16 @@ L_07b90:
 		asl.b   #$2,d0                                    ; $07bb6
 		add.b   (D_00837).w,d0                            ; $07bb8
 		move.w  d0,d1                                     ; $07bbc
-		move.b  (D_00686).w,d2                            ; $07bbe
+		move.b  (OtherFighter).w,d2                       ; $07bbe
 		lea.l   (D_0751c).w,a0                            ; $07bc2
 		move.b  (a0,d1.w),d0                              ; $07bc6
 		andi.w  #$80,d0                                   ; $07bca
 		lsr.b   #$7,d0                                    ; $07bce
 		lea.l   (D_008e0).w,a0                            ; $07bd0
 		move.b  d0,(a0,d2.w)                              ; $07bd4
-		lea.l   (D_00680).w,a0                            ; $07bd8
+		lea.l   (FighterX).w,a0                           ; $07bd8
 		move.b  (a0,d2.w),d0                              ; $07bdc
-		lea.l   (D_00683).w,a0                            ; $07be0
+		lea.l   (FighterFacing).w,a0                      ; $07be0
 		addq.w  #$4,d0                                    ; $07be4
 		tst.b   (a0,d2.w)                                 ; $07be6
 		beq.w   L_07bf2                                   ; $07bea
@@ -1133,10 +1223,10 @@ L_07bf2:
 		lea.l   (D_0751c).w,a0                            ; $07bfa
 		move.b  (a0,d1.w),d0                              ; $07bfe
 		andi.w  #$7f,d0                                   ; $07c02
-		lea.l   (D_007f3).w,a0                            ; $07c06
+		lea.l   (RequestedMove).w,a0                      ; $07c06
 		move.b  d0,(a0,d2.w)                              ; $07c0a
 		move.b  d2,(CurrentFighter).w                     ; $07c0e
-		jsr     (L_09830).l                               ; $07c12
+		jsr     (StartMove).l                             ; $07c12
 		jmp     (L_07c30).l                               ; $07c18
 L_07c1e:
 		addq.b  #$1,(D_0067c).w                           ; $07c1e
@@ -1145,7 +1235,7 @@ L_07c1e:
 		jmp     (L_0799a).w                               ; $07c2c
 L_07c30:
 		rts                                               ; $07c30
-; --- L_07c32: called from L_06aee, L_06b42, L_06bba, L_07ccc, L_07d44
+; --- L_07c32: called from AwardPoints, L_06aee, L_06b42, L_06bba, L_07d44
 L_07c32:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $07c32
 		clr.l   d2                                        ; $07c36
@@ -1196,8 +1286,13 @@ L_07c86:
 		rts                                               ; $07cc4
 D_07cc6:
 		dc.b	$01,$04,$05,$03,$03,$03	; $07cc6
-; --- L_07ccc: called from L_078d2, ResetBout
-L_07ccc:
+
+;-----------------------------------------------------------------------------
+; AwardPoints - FighterPoints[CurrentFighter] += points (max 7, six
+; markers = a win), then redraw the point markers.
+;-----------------------------------------------------------------------------
+; Called from HitCheck, ResetBout
+AwardPoints:
 		nop                                               ; $07ccc
 		movem.l d0-d5/a0-a1,-(a7)                         ; $07cce
 		clr.w   d0                                        ; $07cd2
@@ -1236,7 +1331,7 @@ D_07d38:
 		dc.b	$00,$0a,$14,$28,$32,$3c	; $07d38
 D_07d3e:
 		dc.b	$00,$03,$06,$01,$04,$05	; $07d3e
-; --- L_07d44: called from GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, L_078d2, L_07e18, ResetBout
+; --- L_07d44: called from GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, HitCheck, L_07e18, ResetBout
 L_07d44:
 		nop                                               ; $07d44
 		tst.b   (D_007d5).w                               ; $07d46
@@ -1425,7 +1520,7 @@ L_07f7a:
 		clr.w   d2                                        ; $07f8c
 		move.w  #$2,d2                                    ; $07f8e
 L_07f92:
-		lea.l   (D_00680).w,a0                            ; $07f92
+		lea.l   (FighterX).w,a0                           ; $07f92
 		move.b  (a0,d2.w),d0                              ; $07f96
 		lsr.b   #$2,d0                                    ; $07f9a
 		subi.b  #$4,d0                                    ; $07f9c
@@ -1434,7 +1529,7 @@ L_07f92:
 L_07fa6:
 		lea.l   (D_00876).w,a0                            ; $07fa6
 		move.b  d0,(a0,d2.w)                              ; $07faa
-		lea.l   (D_0067d).w,a0                            ; $07fae
+		lea.l   (FighterFrame).w,a0                       ; $07fae
 		move.b  (a0,d2.w),d1                              ; $07fb2
 		lea.l   (D_098a2).l,a0                            ; $07fb6
 		move.b  (a0,d1.w),d0                              ; $07fbc
@@ -1442,7 +1537,7 @@ L_07fa6:
 		addq.b  #$1,d0                                    ; $07fc2
 		lea.l   (D_0087c).w,a0                            ; $07fc4
 		move.b  d0,(a0,d2.w)                              ; $07fc8
-		lea.l   (D_00683).w,a0                            ; $07fcc
+		lea.l   (FighterFacing).w,a0                      ; $07fcc
 		move.b  (a0,d2.w),d0                              ; $07fd0
 		beq.w   L_08002                                   ; $07fd4
 		lea.l   (D_00876).w,a0                            ; $07fd8
@@ -1582,10 +1677,10 @@ L_0815e:
 L_08176:
 		move.b  (D_00872).w,d0                            ; $08176
 		lsr.b   #$1,d0                                    ; $0817a
-		move.b  d0,(D_00652).w                            ; $0817c
+		move.b  d0,(AiRowOffset).w                        ; $0817c
 		move.b  (D_00874).w,d0                            ; $08180
 		addq.b  #$3,d0                                    ; $08184
-		sub.b   (D_00652).w,d0                            ; $08186
+		sub.b   (AiRowOffset).w,d0                        ; $08186
 		move.b  d0,(D_00875).w                            ; $0818a
 L_0818e:
 		rts                                               ; $0818e
@@ -1593,13 +1688,13 @@ D_08190:
 		dc.b	$46,$47,$48,$47	; $08190
 ; --- L_08194: called from L_07e32
 L_08194:
-		move.b  (D_0067d).w,d0                            ; $08194
-		move.b  (D_00683).w,d1                            ; $08198
-		move.b  (D_00680).w,d2                            ; $0819c
+		move.b  (FighterFrame).w,d0                       ; $08194
+		move.b  (FighterFacing).w,d1                      ; $08198
+		move.b  (FighterX).w,d2                           ; $0819c
 		movem.w d0-d2,-(a7)                               ; $081a0
 		move.b  (D_00617).w,d7                            ; $081a4
-		move.b  #$46,(D_0067d).w                          ; $081a8
-		add.b   d7,(D_0067d).w                            ; $081ae
+		move.b  #$46,(FighterFrame).w                     ; $081a8
+		add.b   d7,(FighterFrame).w                       ; $081ae
 		cmpi.b  #$a,(FramesElapsed).w                     ; $081b2
 		bge.w   L_081e8                                   ; $081b8
 		lea.l   (D_089fe).l,a0                            ; $081bc
@@ -1610,19 +1705,19 @@ L_08194:
 		lea.l   (D_08190).l,a0                            ; $081d0
 		move.b  (D_00930).w,d0                            ; $081d6
 		andi.w  #$3,d0                                    ; $081da
-		move.b  (a0,d0.w),(D_0067d).w                     ; $081de
-		add.b   d7,(D_0067d).w                            ; $081e4
+		move.b  (a0,d0.w),(FighterFrame).w                ; $081de
+		add.b   d7,(FighterFrame).w                       ; $081e4
 L_081e8:
-		clr.b   (D_00683).w                               ; $081e8
+		clr.b   (FighterFacing).w                         ; $081e8
 		move.b  (D_00874).w,d0                            ; $081ec
 		asl.b   #$2,d0                                    ; $081f0
 		addi.w  #$14,d0                                   ; $081f2
-		move.b  d0,(D_00680).w                            ; $081f6
+		move.b  d0,(FighterX).w                           ; $081f6
 		jsr     (DrawFighterWhite).l                      ; $081fa
 		movem.w (a7)+,d0-d2                               ; $08200
-		move.b  d2,(D_00680).w                            ; $08204
-		move.b  d1,(D_00683).w                            ; $08208
-		move.b  d0,(D_0067d).w                            ; $0820c
+		move.b  d2,(FighterX).w                           ; $08204
+		move.b  d1,(FighterFacing).w                      ; $08208
+		move.b  d0,(FighterFrame).w                       ; $0820c
 		jsr     (L_0825a).l                               ; $08210
 		rts                                               ; $08216
 D_08218:
