@@ -2,856 +2,1085 @@
 ; IK+ (International Karate+) - Amiga, System 3 / Archer Maclean, 1988
 ; Stage-2 loader: disk sectors 2-6 (byte offset $400-$dff, $a00 bytes)
 ;
-; Loaded by the boot block into a $a00-byte MEMF_CHIP buffer and entered in
-; supervisor mode with interrupts still enabled (Forbid only). The code is
-; fully position-independent (all PC-relative), which is why it can be
-; relocated to the top of 512K chip RAM before running.
+; Hand-commented source. Rebuilds byte-identical to the original sectors:
+;     vasmm68k_mot -Fbin -no-opt -o loader.bin loader.s
+; See docs/LOADER.md for diagrams of the stack frame, the MFM buffer and the
+; two-pass track read.
 ;
-; Contents:
-;   $0000  Stage2_Start    - take over the machine, relocate self, jump
-;   $0064  LoadGame        - read 708 sectors (100..807) to $600, jmp $600
-;   $0084  RN_DiskIO       - Rob Northen Computing trackloader (read/write/
-;                            format, 11 x 512 byte AmigaDOS-format sectors)
-;   $08f6  DriveTrackTable - current cylinder per drive ($ffff = unknown)
-;   $08fe  (end of relocated code; MFM work buffer is placed here)
+; HOW IT GETS HERE
+;   The boot block AllocMem()s $a00 bytes of chip RAM, reads sectors 2-6 into
+;   it with trackdisk.device, calls Forbid() and SuperState(), and jumps to
+;   offset 0. So we start in supervisor mode with the OS still in memory.
 ;
-; Rebuild:  vasmm68k_mot -Fbin -no-opt -o loader.bin loader.s
-;           (byte-identical to sectors 2-6 of the original disk)
+; WHAT IT DOES
+;   1. Stage2_Start  - shuts the OS out (interrupts, copper, palette, sprites)
+;                      and copies itself to $7c066, just below the top of
+;                      512K chip RAM, so low memory is free for the game.
+;   2. LoadGame      - reads sectors 100-807 (708 x 512 = 362,496 bytes) to
+;                      $600 with RN_DiskIO, retrying forever, then jmp $600.
+;   3. RN_DiskIO     - Rob Northen Computing's general-purpose trackloader:
+;                      read, write and format of standard AmigaDOS-format
+;                      tracks (11 x 512-byte sectors, $4489 sync), driving the
+;                      hardware directly (CIA drive control, disk DMA, blitter
+;                      MFM decode/encode, CIA-B timer for delays/timeouts).
+;                      This game only ever uses the read command.
 ;
-; RN_DiskIO calling convention (from the code):
-;   d0.w  bits 0-1 = drive (0-3); bit 2 selects how d1 maps to tracks
-;                    (bit clear: sector numbers run across both sides as
-;                     AmigaDOS does; bit set: one side only, step 2)
-;   d1.w  start sector (0-1759)   d2.w  sector count (0 = just seek/check)
-;   d3.w  bit 15 = turn motor off when finished
-;         low byte = command: 0 = read, 1 = write, 2 = format
-;   a0.l  data buffer             a1.l  MFM work buffer (chip RAM)
-;   out:  d0.l = 0 ok, else error code; Z flag set on success
-;   errors: $18 no sync/sector not found  $19 data checksum
-;           $1a seek/track 0 not found    $1b header mismatch
-;           $1c write protected  $1d no disk in drive  $1e bad sector range
+; The code is position-independent (all PC-relative or absolute hardware
+; addresses), which is what lets it be relocated before it runs.
 ;=============================================================================
+
+;-----------------------------------------------------------------------------
+; Hardware
+;-----------------------------------------------------------------------------
+CUSTOM		equ	$dff000
+DMACONR		equ	$002
+INTREQR		equ	$01e		; byte $1f holds bits 0-7 (bit 1 = DSKBLK)
+DSKPTH		equ	$020
+DSKLEN		equ	$024
+BLTCON0		equ	$040
+BLTCON1		equ	$042
+BLTAFWM		equ	$044		; + BLTALWM at $046 (written as one long)
+BLTBPTH		equ	$04c
+BLTAPTH		equ	$050
+BLTDPTH		equ	$054
+BLTSIZE		equ	$058
+BLTBMOD		equ	$062
+BLTAMOD		equ	$064
+BLTDMOD		equ	$066
+BLTCDAT		equ	$070
+DSKSYNC		equ	$07e
+DMACON		equ	$096
+INTENA		equ	$09a
+INTREQ		equ	$09c
+ADKCON		equ	$09e
+SPR0DATA	equ	$144
+COLOR00		equ	$180
+
+CIAA_PRA	equ	$bfe001		; bit 2 /CHNG  bit 3 /WPRO  bit 4 /TK0
+CIAB_PRB	equ	$bfd100		; bit 7 /MTR  bits 6-3 /SEL3-/SEL0
+					; bit 2 /SIDE  bit 1 DIR  bit 0 /STEP
+CIAB_TALO	equ	$bfd400
+CIAB_TAHI	equ	$bfd500
+CIAB_CRA	equ	$bfde00		; bit 0 START  bit 3 RUNMODE (one-shot)
+
+;-----------------------------------------------------------------------------
+; RN_DiskIO stack frame - "link a6,#-FRAME_SIZE"
+;
+;   higher addresses
+;   $38(a6)  return address into the caller
+;   $04(a6)  d1-d7/a0-a5 saved by movem (13 longs; d1 lowest, at $04(a6))
+;   $00(a6)  caller's a6 (pushed by link)
+;   -$02 .. -$24(a6)  locals below, $24 bytes; a7 = a6-$24 while running
+;
+; All state lives here, so the routine needs no variables of its own.
+;-----------------------------------------------------------------------------
+FRAME_SIZE	equ	$24
+FR_DRIVE	equ	-$24		; .w drive 0-3 (d0 bits 0-1)
+FR_START	equ	-$22		; .w first sector requested (d1)
+FR_REMAIN	equ	-$20		; .w sectors still to transfer (d2)
+FR_CMD		equ	-$1e		; .w d3: bit 15 = motor off when done
+FR_CMDCODE	equ	-$1d		; .b     low byte = 0 read, 1 write, 2 format
+FR_DATA		equ	-$1c		; .l data buffer pointer, moves on per track
+FR_MFMBUF	equ	-$18		; .l MFM work buffer (a1)
+FR_STEP		equ	-$14		; .w track step: 1 = both sides (AmigaDOS
+					;    numbering), 2 = side 0 only (d0 bit 2)
+FR_TRACK	equ	-$12		; .w current track = cylinder*2 + side
+FR_FIRST	equ	-$10		; .w first wanted sector within this track
+FR_WANT		equ	-$0e		; .w sectors wanted from this track
+FR_PART1	equ	-$0c		; .w sectors before the track gap (1st DMA)
+FR_PART2	equ	-$0a		; .w sectors after the track gap (2nd DMA)
+FR_SLOT		equ	-$08		; .w buffer slot being decoded (0-10)
+FR_SLOTLO	equ	-$07		; .b   low byte of FR_SLOT
+FR_DONE		equ	-$06		; .w sectors transferred from this track
+FR_DONEMAP	equ	-$04		; .w bit n set = sector n done
+FR_NODMA	equ	-$02		; .w always 0: a fake INTREQR for pass 2
+SAVED_D1	equ	FRAME_SIZE+4	; caller's saved d1, relative to a7
+
+;-----------------------------------------------------------------------------
+; MFM work buffer layout (needs $32c6 bytes of chip RAM)
+;
+;   +$0000  $400 bytes of gap ($aaaa = MFM zeros). Only used for writes: it
+;           is written first so the end of the track can overlap it.
+;   +$0400  11 sector slots of $440 bytes, one standard MFM sector each:
+;
+;   slot+$00  $aaaaaaaa   gap word; also the "done" marker of the slot before
+;   slot+$04  $4489       the sync word the DMA matched (put back by code)
+;   slot+$06  $4489       second sync - disk DMA writes from here
+;   slot+$08  info        odd/even longs: $ff, track, sector, sectors-to-gap
+;   slot+$10  label       16 bytes odd/even (unused, zero)
+;   slot+$30  header sum  odd/even long over info+label
+;   slot+$38  data sum    odd/even long over the data
+;   slot+$40  data        512 odd bits, then 512 even bits
+;-----------------------------------------------------------------------------
+TRACK_GAP	equ	$400
+SLOT_SIZE	equ	$440
+MFMBUF_SIZE	equ	TRACK_GAP+11*SLOT_SIZE	; $32c0
+SL_SYNC		equ	$04
+SL_DMA		equ	$06
+SL_INFO		equ	$08
+SL_HDRSUM	equ	$30
+SL_DATASUM	equ	$38
+SL_DATA		equ	$40
+
+; Error codes returned in d0 (0 = OK, and Z is set on return)
+ERR_NOHEADER	equ	$18		; no valid sector header found on the track
+ERR_DATASUM	equ	$19		; data checksum wrong
+ERR_MISSING	equ	$1a		; not all wanted sectors found on the track
+ERR_BADHEADER	equ	$1b		; header: format byte not $ff, wrong track,
+					; or bad sector / gap count
+ERR_PROTECTED	equ	$1c		; disk is write-protected
+ERR_NODISK	equ	$1d		; no disk in the drive
+ERR_RANGE	equ	$1e		; start+count beyond sector 1759, or track 0
+					; not found when recalibrating
+; -1 = timeout (disk DMA never finished, or a sector never arrived)
 
 		section	loader,code_c
 		org	$0
 
-
-;-----------------------------------------------------------------------------
-; Stage2_Start - entered from the boot block (jmp (a3)).
-; Points the TRAP #0 vector at Supervisor_Entry and executes TRAP #0 so the
-; rest of the loader runs in supervisor mode with full hardware control.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; Stage2_Start - entered from the boot block with jmp (a3)
+;=============================================================================
 Stage2_Start:
-		lea.l   Supervisor_Entry(pc),a0           ; $0000  a0 = Supervisor_Entry
-		move.l  a0,$80.w                          ; $0004  TRAP #0 vector
-		trap    #$0                               ; $0008  -> supervisor mode
-
-; Kill the OS: mask all interrupts, stop copper DMA, put the stack at the top
-; of 512K chip RAM, black out the palette and the sprites.
+		lea.l   Supervisor_Entry(pc),a0		; point the TRAP #0 vector
+		move.l  a0,$80.w			; at the next instruction
+		trap    #$0				; and take it. We are already
+							; in supervisor mode (boot block
+							; SuperState), so this just
+							; guarantees it.
 Supervisor_Entry:
-		ori.w   #$700,sr                          ; $000a  SR = $2700, all CPU interrupts masked
-		move.w  #$7fff,$dff09a.l                  ; $000e  INTENA: disable all
-		move.w  #$80,$dff096.l                    ; $0016  DMACON: copper DMA off
-		lea.l   $80000.l,a7                       ; $001e  SSP = top of 512K chip
-		lea.l   $dff180.l,a0                      ; $0024  COLOR00..
-		move.w  #$f,d0                            ; $002a
-L_002e:
-		move.w  #$0,(a0)+                         ; $002e  ..COLOR15 = black
-		dbra    d0,L_002e                         ; $0032
-		move.w  #$c020,$dff09a.l                  ; $0036  INTENA: master + VERTB enable
-		lea.l   $dff144.l,a0                      ; $003e  SPR0DATA
-		moveq   #7,d0                             ; $0044
-L_0046:
-		clr.l   (a0)                              ; $0046  clear SPRxDATA/DATB
-		addq.w  #$8,a0                            ; $0048
-		dbra    d0,L_0046                         ; $004a
+		ori.w   #$700,sr			; CPU interrupt mask = 7
+		move.w  #$7fff,CUSTOM+INTENA		; disable every interrupt source
+		move.w  #$80,CUSTOM+DMACON		; copper DMA off (OS display stops)
+		lea.l   $80000.l,a7			; supervisor stack at the top of
+							; 512K chip RAM
+		lea.l   CUSTOM+COLOR00,a0		; all 16 colours black
+		move.w  #$f,d0
+.black:		move.w  #$0,(a0)+
+		dbra    d0,.black
+		move.w  #$c020,CUSTOM+INTENA		; INTEN + VERTB enabled in Paula,
+							; but the CPU mask stays at 7 so
+							; nothing is serviced yet
+		lea.l   CUSTOM+SPR0DATA,a0		; clear SPRxDATA/SPRxDATB of all 8
+		moveq   #7,d0				; sprites (registers 8 bytes
+.sprites:	clr.l   (a0)				; apart) so no OS sprite junk
+		addq.w  #$8,a0				; stays on screen
+		dbra    d0,.sprites
 
-; Relocate $64..$8fd (the loader proper, $89a bytes) to just below
-; $80000-$3700 = $7c900, copying backwards, then run it from there.
-; This frees all of low memory for the game image which loads at $600.
-		lea.l   MFMBuffer(pc),a0                  ; $004e  a0 = end of loader code
-		lea.l   -$3700(a7),a1                     ; $0052  a1 = $7c900
-		move.l  #$899,d0                          ; $0056  $89a bytes
-L_005c:
-		move.b  -(a0),-(a1)                       ; $005c  copy down
-		dbra    d0,L_005c                         ; $005e
-		jmp     (a1)                              ; $0062  run relocated LoadGame ($7c066)
+; Relocate. a0 = end of the code ($8fe in the AllocMem buffer); copy the $89a
+; bytes below it (LoadGame..DriveTrackTable, $64-$8fd) down to end just under
+; $80000-$3700 = $7c900, so LoadGame lands at $7c066. The MFM buffer then
+; starts at $7c900 and ends at $7fbc6, leaving about 1K of stack under $80000.
+		lea.l   MFMBuffer(pc),a0		; source end
+		lea.l   -$3700(a7),a1			; destination end = $7c900
+		move.l  #$899,d0			; $89a bytes
+.copy:		move.b  -(a0),-(a1)			; copy downwards
+		dbra    d0,.copy
+		jmp     (a1)				; a1 = $7c066 = LoadGame
 
-;-----------------------------------------------------------------------------
-; LoadGame - (runs from the relocated copy at $7c066)
-; Reads the whole game: drive 0, sectors 100..807 (708 x 512 = 362,496 bytes,
-; tracks 9-73) into $600. Retries forever on error, then jumps to $600.
-; 362,496 is exactly the size of the decoy DOS file 'ik.bin' on this disk.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; LoadGame - (runs at $7c066)
+; Read the whole game, drive 0 sectors 100-807 (tracks 9-73), to $600 and
+; start it. A failed read is simply retried for ever.
+;=============================================================================
 LoadGame:
-		moveq   #0,d0                             ; $0064  drive 0
-		move.w  #$64,d1                           ; $0066  start sector 100 (track 9, sector 1)
-		move.w  #$2c4,d2                          ; $006a  708 sectors
-		move.w  #$8000,d3                         ; $006e  motor off afterwards, command 0 = read
-		lea.l   $600.l,a0                         ; $0072  load address
-		lea.l   MFMBuffer(pc),a1                  ; $0078  MFM work buffer
-		bsr.w   $84                               ; $007c
-		bne.b   $64                               ; $0080  error -> try again
-		jmp     (a0)                              ; $0082  start the game ($600: jmp $ac0)
+		moveq   #0,d0				; drive 0, both sides
+		move.w  #$64,d1				; first sector: 100 (track 9, sector 1)
+		move.w  #$2c4,d2			; 708 sectors = 362,496 bytes
+		move.w  #$8000,d3			; read, motor off when done
+		lea.l   $600.l,a0			; destination
+		lea.l   MFMBuffer(pc),a1		; MFM work buffer ($7c900)
+		bsr.w   RN_DiskIO
+		bne.b   LoadGame			; error -> start again
+		jmp     (a0)				; a0 preserved: jmp $600
 
-;-----------------------------------------------------------------------------
-; RN_DiskIO - Rob Northen Computing disk routine (see header for interface)
-; Stack frame (link a6,#-$24):
-;   -$24 drive   -$22 start sector  -$20 sectors left  -$1e d3 (flags/cmd)
-;   -$1c data ptr  -$18 MFM buffer  -$14 track step (1/2) -$12 current track
-;   -$10 first sector in track  -$0e sectors wanted this track
-;   -$0c/-$0a sector split around track gap  -$08 sector index
-;   -$06 sectors done this track  -$04 done-bitmap (bit per sector)
-;-----------------------------------------------------------------------------
+;=============================================================================
+; RN_DiskIO - Rob Northen Computing trackloader
+;
+; in:   d0.w  bits 0-1 drive (0-3); bit 2 set = use side 0 only (tracks
+;             step by 2; sector numbers count cylinders), clear = normal
+;             AmigaDOS numbering across both sides
+;       d1.w  first sector (0-1759)
+;       d2.w  number of sectors (0 = do nothing, return OK)
+;       d3.w  bit 15 = switch the motor off when finished
+;             low byte = command: 0 read, 1 write, 2 format
+;       a0.l  data buffer (read: destination, write: source)
+;       a1.l  MFM work buffer, $32c6 bytes of chip RAM
+; out:  d0.l  0 = OK (Z set), else an error code (Z clear)
+;       d1.l  on error: the sector number being worked on
+;       all other registers preserved
+;=============================================================================
 RN_DiskIO:
-		movem.l d1-d7/a0-a5,-(a7)                 ; $0084
-		link.w  a6,#$ffdc                         ; $0088
-		move.w  d0,d4                             ; $008c
-		andi.w  #$3,d4                            ; $008e
-		move.w  d4,-$24(a6)                       ; $0092
-		move.w  d1,-$22(a6)                       ; $0096
-		move.w  d2,-$20(a6)                       ; $009a
-		move.w  d3,-$1e(a6)                       ; $009e
-		move.l  a0,-$1c(a6)                       ; $00a2
-		move.l  a1,-$18(a6)                       ; $00a6
-		ror.w   #$2,d0                            ; $00aa
-		andi.w  #$1,d0                            ; $00ac
-		addq.w  #$1,d0                            ; $00b0
-		move.w  d0,-$14(a6)                       ; $00b2
-		moveq   #0,d0                             ; $00b6
-		move.w  d2,d3                             ; $00b8
-		beq.w   $146                              ; $00ba
-		moveq   #30,d0                            ; $00be
-		add.w   d1,d3                             ; $00c0
-		cmp.w   #$6e0,d3                          ; $00c2  1760 sectors on a DD disk
-		bgt.w   $174                              ; $00c6
-		andi.l  #$ffff,d1                         ; $00ca
-		divu.w  #$b,d1                            ; $00d0  d1 = track (lo), sector (hi)
-		cmpi.w  #$1,-$14(a6)                      ; $00d4
-		beq.b   $de                               ; $00da
-		add.w   d1,d1                             ; $00dc
-		move.w  d1,-$12(a6)                       ; $00de
-		swap    d1                                ; $00e2
-		move.w  d1,-$10(a6)                       ; $00e4
-		bsr.w   $7ac                              ; $00e8
-		tst.b   -$1d(a6)                          ; $00ec
-		beq.b   $f6                               ; $00f0
-		bsr.w   $55e                              ; $00f2
+		movem.l d1-d7/a0-a5,-(a7)		; save 13 registers
+		link.w  a6,#-FRAME_SIZE			; a6 = frame, $24 bytes of locals
+		move.w  d0,d4				; drive = d0 & 3
+		andi.w  #$3,d4
+		move.w  d4,FR_DRIVE(a6)
+		move.w  d1,FR_START(a6)			; keep all the arguments
+		move.w  d2,FR_REMAIN(a6)
+		move.w  d3,FR_CMD(a6)
+		move.l  a0,FR_DATA(a6)
+		move.l  a1,FR_MFMBUF(a6)
+		ror.w   #$2,d0				; step = (d0 bit 2) + 1
+		andi.w  #$1,d0
+		addq.w  #$1,d0
+		move.w  d0,FR_STEP(a6)
+		moveq   #0,d0				; result 0
+		move.w  d2,d3
+		beq.w   DIO_Finish			; 0 sectors: nothing to do
+		moveq   #ERR_RANGE,d0
+		add.w   d1,d3				; start + count must not pass
+		cmp.w   #$6e0,d3			; 1760 (80 cyl x 2 sides x 11)
+		bgt.w   DIO_Exit			; (motor not touched yet)
+		andi.l  #$ffff,d1			; d1 = start / 11:
+		divu.w  #$b,d1				;   low word = track, high = sector
+		cmpi.w  #$1,FR_STEP(a6)
+		beq.b   .gottrack
+		add.w   d1,d1				; side 0 only: track = cylinder*2
+.gottrack:	move.w  d1,FR_TRACK(a6)
+		swap    d1
+		move.w  d1,FR_FIRST(a6)			; sector within the first track
+		bsr.w   MotorOn				; select drive, motor on, 200ms
+		tst.b   FR_CMDCODE(a6)
+		beq.b   DIO_TrackLoop
+		bsr.w   FillMFMBuffer			; write/format: pre-fill with gap
+
+; One track per pass round this loop.
 DIO_TrackLoop:
-		move.w  -$10(a6),d0                       ; $00f6
-		moveq   #11,d1                            ; $00fa
-		sub.w   d0,d1                             ; $00fc
-		cmp.w   -$20(a6),d1                       ; $00fe
-		ble.b   $108                              ; $0102
-		move.w  -$20(a6),d1                       ; $0104
-		move.w  d1,-$e(a6)                        ; $0108
-		bsr.w   $17e                              ; $010c
-		bne.b   $146                              ; $0110
-		tst.b   -$1d(a6)                          ; $0112
-		beq.b   $11e                              ; $0116
-		bsr.w   $26c                              ; $0118
-		bne.b   $146                              ; $011c
-		move.w  -$20(a6),d0                       ; $011e
-		sub.w   -$e(a6),d0                        ; $0122
-		beq.b   $146                              ; $0126
-		move.w  d0,-$20(a6)                       ; $0128
-		move.w  -$e(a6),d0                        ; $012c
-		lsl.l   #$8,d0                            ; $0130
-		add.l   d0,d0                             ; $0132
-		add.l   d0,-$1c(a6)                       ; $0134
-		clr.w   -$10(a6)                          ; $0138
-		move.w  -$14(a6),d0                       ; $013c
-		add.w   d0,-$12(a6)                       ; $0140
-		bra.b   $f6                               ; $0144
+		move.w  FR_FIRST(a6),d0			; wanted = min(11 - first,
+		moveq   #11,d1				;              remaining)
+		sub.w   d0,d1
+		cmp.w   FR_REMAIN(a6),d1
+		ble.b   .setwant
+		move.w  FR_REMAIN(a6),d1
+.setwant:	move.w  d1,FR_WANT(a6)
+		bsr.w   ReadTrack			; read (and, for write, encode)
+		bne.b   DIO_Finish
+		tst.b   FR_CMDCODE(a6)
+		beq.b   .next
+		bsr.w   WriteTrack			; write/format: write it back
+		bne.b   DIO_Finish
+.next:		move.w  FR_REMAIN(a6),d0		; remaining -= wanted
+		sub.w   FR_WANT(a6),d0
+		beq.b   DIO_Finish			; all done (d0 = 0)
+		move.w  d0,FR_REMAIN(a6)
+		move.w  FR_WANT(a6),d0			; data += wanted * 512
+		lsl.l   #$8,d0
+		add.l   d0,d0
+		add.l   d0,FR_DATA(a6)
+		clr.w   FR_FIRST(a6)			; later tracks start at sector 0
+		move.w  FR_STEP(a6),d0			; next track (+1, or +2 when
+		add.w   d0,FR_TRACK(a6)			; using side 0 only)
+		bra.b   DIO_TrackLoop
+
+; d0 = result. Motor off if asked, let the blitter finish, and on an error
+; work out the sector number and put it in the caller's saved d1.
 DIO_Finish:
-		move.l  d0,-(a7)                          ; $0146
-		bsr.w   $77e                              ; $0148
-		bsr.w   $67a                              ; $014c
-		move.l  (a7)+,d0                          ; $0150
-		beq.b   $174                              ; $0152
-		moveq   #0,d1                             ; $0154
-		move.w  -$12(a6),d1                       ; $0156
-		cmpi.w  #$1,-$14(a6)                      ; $015a
-		beq.b   $164                              ; $0160
-		lsr.w   #$1,d1                            ; $0162
-		mulu.w  #$b,d1                            ; $0164
-		add.w   -$10(a6),d1                       ; $0168
-		add.w   -$6(a6),d1                        ; $016c
-		move.l  d1,$28(a7)                        ; $0170
+		move.l  d0,-(a7)
+		bsr.w   MotorOffIfAsked
+		bsr.w   WaitBlitter
+		move.l  (a7)+,d0
+		beq.b   DIO_Exit
+		moveq   #0,d1				; sector = cylinder-or-track * 11
+		move.w  FR_TRACK(a6),d1			;        + first + done
+		cmpi.w  #$1,FR_STEP(a6)
+		beq.b   .mul
+		lsr.w   #$1,d1
+.mul:		mulu.w  #$b,d1
+		add.w   FR_FIRST(a6),d1
+		add.w   FR_DONE(a6),d1
+		move.l  d1,SAVED_D1(a7)			; a7 = a6-$24, so this is the
+							; d1 that movem restores below
 DIO_Exit:
-		unlk    a6                                ; $0174
-		tst.l   d0                                ; $0176
-		movem.l (a7)+,d1-d7/a0-a5                 ; $0178
-		rts                                       ; $017c
+		unlk    a6				; drop the locals
+		tst.l   d0				; Z = success (movem keeps flags)
+		movem.l (a7)+,d1-d7/a0-a5
+		rts
 
-;-----------------------------------------------------------------------------
-; ReadTrack - seek, then DMA a track's MFM into the buffer (two DMA reads,
-; split at the inter-sector gap) and decode the wanted sectors. 5 attempts;
-; re-seeks to track 0 between failed attempts.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; ReadTrack - get the current track into the MFM buffer
+;
+; For read: decode the wanted sectors to the data buffer.
+; For write: read the whole track and encode the new sectors into it (read-
+;            modify-write), so the other sectors are written back unchanged.
+; For format: nothing to read.
+;
+; The track is read in two disk DMA transfers so the code never waits a full
+; revolution:
+;   1. a short probe read tells which sector is under the head and how many
+;      sectors are left before the track gap (FindFirstSector);
+;   2. DMA #1 reads those sectors (FR_PART1), and is decoded while it runs;
+;   3. DMA #2, started as soon as #1 ends, picks up the sectors after the gap
+;      (FR_PART2 = 11 - FR_PART1), again decoded as they arrive.
+; A sector's slot is complete when the DMA has overwritten the zeroed long
+; at the start of the next slot, so decoding can follow the DMA closely.
+; Five attempts; between attempts the head is moved away and recalibrated.
+;=============================================================================
 ReadTrack:
-		moveq   #4,d4                             ; $017e
-L_0180:
-		clr.w   -$4(a6)                           ; $0180
-		clr.w   -$6(a6)                           ; $0184
-		clr.w   -$8(a6)                           ; $0188
-		move.w  -$12(a6),d2                       ; $018c
-		bsr.w   $7c6                              ; $0190
-		bne.w   $254                              ; $0194
-		moveq   #29,d0                            ; $0198
-		btst.b  #$2,$bfe001.l                     ; $019a  CIA-A /DSKCHANGE
-		beq.w   $254                              ; $01a2
-		moveq   #0,d0                             ; $01a6
-		cmpi.b  #$2,-$1d(a6)                      ; $01a8
-		beq.w   $266                              ; $01ae
-		movea.l -$18(a6),a5                       ; $01b2
-		lea.l   $400(a5),a5                       ; $01b6
-		move.l  #$aaaaaaaa,(a5)                   ; $01ba
-		move.w  #$4489,$4(a5)                     ; $01c0
-		bsr.w   $4e4                              ; $01c6
-		bsr.w   $67a                              ; $01ca
-		bsr.w   $340                              ; $01ce
-		bne.w   $254                              ; $01d2
-		move.w  -$c(a6),d0                        ; $01d6
-		beq.b   $22a                              ; $01da
-		mulu.w  #$440,d0                          ; $01dc
-		lea.l   $6(a5),a0                         ; $01e0
-		bsr.w   $708                              ; $01e4
-		lea.l   $dff01e.l,a4                      ; $01e8
-		bsr.w   $398                              ; $01ee
-		bne.b   $262                              ; $01f2
-		cmpi.b  #$1,-$1d(a6)                      ; $01f4
-		beq.b   $206                              ; $01fa
-		move.w  -$6(a6),d0                        ; $01fc
-		sub.w   -$e(a6),d0                        ; $0200
-		beq.b   $266                              ; $0204
-		movea.l -$18(a6),a5                       ; $0206
-		lea.l   $400(a5),a5                       ; $020a
-		move.w  -$c(a6),d0                        ; $020e
-		mulu.w  #$440,d0                          ; $0212
-		adda.l  d0,a5                             ; $0216
-		move.l  #$aaaaaaaa,(a5)                   ; $0218
-		move.w  #$4489,$4(a5)                     ; $021e
-		movea.l a5,a0                             ; $0224
-		bsr.w   $6be                              ; $0226
-		move.w  -$a(a6),d0                        ; $022a
-		beq.b   $248                              ; $022e
-		mulu.w  #$440,d0                          ; $0230
-		lea.l   $6(a5),a0                         ; $0234
-		bsr.w   $708                              ; $0238
-		lea.l   -$2(a6),a4                        ; $023c
-		clr.w   (a4)                              ; $0240
-		bsr.w   $398                              ; $0242
-		bne.b   $262                              ; $0246
-		move.w  -$6(a6),d0                        ; $0248
-		sub.w   -$e(a6),d0                        ; $024c
-		beq.b   $266                              ; $0250
-		moveq   #26,d0                            ; $0252
-		move.l  d0,-(a7)                          ; $0254
-		moveq   #2,d2                             ; $0256
-		bsr.w   $7c6                              ; $0258
-		bsr.w   $81a                              ; $025c
-		move.l  (a7)+,d0                          ; $0260
-		dbra    d4,L_0180                         ; $0262
-		bsr.w   $76a                              ; $0266
-		rts                                       ; $026a
+		moveq   #4,d4				; 5 attempts
+RT_Attempt:
+		clr.w   FR_DONEMAP(a6)
+		clr.w   FR_DONE(a6)
+		clr.w   FR_SLOT(a6)
+		move.w  FR_TRACK(a6),d2
+		bsr.w   SeekCylinder
+		bne.w   RT_Retry
+		moveq   #ERR_NODISK,d0
+		btst.b  #$2,CIAA_PRA			; /CHNG low = disk removed
+		beq.w   RT_Retry
+		moveq   #0,d0
+		cmpi.b  #$2,FR_CMDCODE(a6)
+		beq.w   RT_Done				; format: no need to read
+		movea.l FR_MFMBUF(a6),a5		; a5 = slot 0
+		lea.l   TRACK_GAP(a5),a5
+		move.l  #$aaaaaaaa,(a5)			; gap + the sync the DMA will
+		move.w  #$4489,SL_SYNC(a5)		; consume, so slot 0 is complete
+		bsr.w   ClearSectorSlots		; zero the "slot done" markers
+		bsr.w   WaitBlitter
+		bsr.w   FindFirstSector			; -> FR_PART1 / FR_PART2
+		bne.w   RT_Retry
+; DMA #1: the sectors up to the gap
+		move.w  FR_PART1(a6),d0
+		beq.b   RT_Part2			; probe hit the last one: skip
+		mulu.w  #SLOT_SIZE,d0			; bytes = sectors * $440
+		lea.l   SL_DMA(a5),a0			; DMA from slot 0 + 6
+		bsr.w   StartDiskRead
+		lea.l   CUSTOM+INTREQR,a4		; decode until DSKBLK says done
+		bsr.w   DecodeSectors
+		bne.b   RT_Fail
+		cmpi.b  #$1,FR_CMDCODE(a6)		; write needs every sector, so
+		beq.b   .setup2				; always does the second part
+		move.w  FR_DONE(a6),d0			; read: got them all already?
+		sub.w   FR_WANT(a6),d0
+		beq.b   RT_Done
+.setup2:	movea.l FR_MFMBUF(a6),a5		; a5 = first slot after the gap
+		lea.l   TRACK_GAP(a5),a5
+		move.w  FR_PART1(a6),d0
+		mulu.w  #SLOT_SIZE,d0
+		adda.l  d0,a5
+		move.l  #$aaaaaaaa,(a5)			; DMA #1 ran 6 bytes into this
+		move.w  #$4489,SL_SYNC(a5)		; slot: put the gap and sync back
+		movea.l a5,a0
+		bsr.w   FixClockBit			; and keep the MFM clocks valid
+; DMA #2: the sectors after the gap
+RT_Part2:
+		move.w  FR_PART2(a6),d0
+		beq.b   RT_Check
+		mulu.w  #SLOT_SIZE,d0
+		lea.l   SL_DMA(a5),a0
+		bsr.w   StartDiskRead
+		lea.l   FR_NODMA(a6),a4			; fake INTREQR that never shows
+		clr.w   (a4)				; DSKBLK: decode right to the end
+		bsr.w   DecodeSectors			; (continues from FR_SLOT)
+		bne.b   RT_Fail
+RT_Check:	move.w  FR_DONE(a6),d0			; every wanted sector found?
+		sub.w   FR_WANT(a6),d0
+		beq.b   RT_Done
+		moveq   #ERR_MISSING,d0
+RT_Retry:	move.l  d0,-(a7)			; keep the error
+		moveq   #2,d2				; move to cylinder 1 and then
+		bsr.w   SeekCylinder			; recalibrate on track 0
+		bsr.w   SeekTrack0
+		move.l  (a7)+,d0
+RT_Fail:	dbra    d4,RT_Attempt			; try again (5 in all)
+RT_Done:	bsr.w   StopDiskDMA			; returns d0, Z if 0
+		rts
 
-;-----------------------------------------------------------------------------
-; WriteTrack - write the MFM buffer back to disk (write and format commands).
-; Checks write-protect, uses MFM precompensation from cylinder 80 inward.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; WriteTrack - write the whole MFM buffer as one track (write and format)
+;=============================================================================
 WriteTrack:
-		moveq   #4,d4                             ; $026c
-		clr.w   -$6(a6)                           ; $026e
-		cmpi.b  #$2,-$1d(a6)                      ; $0272
-		bne.b   $286                              ; $0278
-		move.w  -$12(a6),d0                       ; $027a
-		movea.l -$18(a6),a0                       ; $027e
-		bsr.w   $2fa                              ; $0282
-L_0286:
-		bsr.w   $87a                              ; $0286
-		move.l  #$64,d0                           ; $028a
-		bsr.w   $8ba                              ; $0290
-		moveq   #28,d0                            ; $0294
-		btst.b  #$3,$bfe001.l                     ; $0296  CIA-A /DSKPROT
-		beq.b   $2ee                              ; $029e
-		lea.l   $dff000.l,a0                      ; $02a0
-		move.w  #$4000,$24(a0)                    ; $02a6
-		move.l  -$18(a6),$20(a0)                  ; $02ac
-		move.w  #$6600,$9e(a0)                    ; $02b2
-		move.w  #$9100,$9e(a0)                    ; $02b8
-		cmpi.w  #$50,-$12(a6)                     ; $02be  cylinder 80+ (track>=$50)
-		bcs.b   $2cc                              ; $02c4
-		move.w  #$a000,$9e(a0)                    ; $02c6  ADKCON: add write precomp
-		move.w  #$8010,$96(a0)                    ; $02cc
-		move.w  #$2,$9c(a0)                       ; $02d2
-		move.w  #$d961,$24(a0)                    ; $02d8  DSKLEN: write, $1961 words
-		move.w  #$d961,$24(a0)                    ; $02de  (written twice)
-		bsr.w   $746                              ; $02e4
-		beq.b   $2ee                              ; $02e8
-		dbra    d4,L_0286                         ; $02ea
-		move.l  d0,-(a7)                          ; $02ee
-		moveq   #2,d0                             ; $02f0
-		bsr.w   $8ba                              ; $02f2
-		move.l  (a7)+,d0                          ; $02f6
-		rts                                       ; $02f8
+		moveq   #4,d4				; 5 attempts
+		clr.w   FR_DONE(a6)
+		cmpi.b  #$2,FR_CMDCODE(a6)
+		bne.b   WT_Attempt
+		move.w  FR_TRACK(a6),d0			; format: build 11 empty sectors
+		movea.l FR_MFMBUF(a6),a0
+		bsr.w   BuildFormatTrack
+WT_Attempt:
+		bsr.w   SelectDrive
+		move.l  #$64,d0				; let the drive settle: 100ms
+		bsr.w   DelayMs
+		moveq   #ERR_PROTECTED,d0
+		btst.b  #$3,CIAA_PRA			; /WPRO low = write-protected
+		beq.b   WT_Exit
+		lea.l   CUSTOM,a0
+		move.w  #$4000,DSKLEN(a0)		; disk DMA off
+		move.l  FR_MFMBUF(a6),DSKPTH(a0)	; write from buffer start
+		move.w  #$6600,ADKCON(a0)		; clear precomp, MSBSYNC, WORDSYNC
+		move.w  #$9100,ADKCON(a0)		; set MFMPREC + FAST (2us cells)
+		cmpi.w  #$50,FR_TRACK(a6)		; cylinder 40 onwards (track $50):
+		bcs.b   .nopre
+		move.w  #$a000,ADKCON(a0)		; 140ns write precompensation
+.nopre:		move.w  #$8010,DMACON(a0)		; disk DMA enable
+		move.w  #$2,INTREQ(a0)			; clear DSKBLK
+		move.w  #$d961,DSKLEN(a0)		; DMAEN + WRITE + $1961 words
+		move.w  #$d961,DSKLEN(a0)		; (must be written twice)
+		bsr.w   WaitDiskDMA			; $32c2 bytes - more than one
+		beq.b   WT_Exit				; revolution; the end overlaps the
+		dbra    d4,WT_Attempt			; leading gap
+WT_Exit:	move.l  d0,-(a7)
+		moveq   #2,d0				; 2ms for the head after writing
+		bsr.w   DelayMs
+		move.l  (a7)+,d0
+		rts
 
-;-----------------------------------------------------------------------------
-; BuildFormatTrack - lay out 11 empty AmigaDOS sectors ($4489 4489 sync,
-; info long $ff/track/sector/sectors-to-gap, header checksum) in the buffer.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; BuildFormatTrack - d0 = track, a0 = MFM buffer (already filled with $aaaa)
+; Writes sync, header and header checksum for sectors 0-10. Labels, data and
+; data checksums stay $aaaa, which is the MFM encoding of zero.
+;=============================================================================
 BuildFormatTrack:
-		move.l  d0,d3                             ; $02fa
-		ori.w   #$ff00,d3                         ; $02fc
-		swap    d3                                ; $0300
-		move.w  #$b,d3                            ; $0302
-		lea.l   $400(a0),a0                       ; $0306
-		addq.w  #$4,a0                            ; $030a
-		move.l  #$44894489,(a0)+                  ; $030c
-		move.l  d3,d0                             ; $0312
-		bsr.w   $6b0                              ; $0314
-		lea.l   -$8(a0),a0                        ; $0318
-		bsr.w   $6be                              ; $031c
-		moveq   #40,d1                            ; $0320
-		bsr.w   $544                              ; $0322
-		bsr.w   $6b0                              ; $0326
-		lea.l   -$8(a0),a0                        ; $032a
-		bsr.w   $6be                              ; $032e
-		lea.l   $410(a0),a0                       ; $0332
-		addi.w  #$100,d3                          ; $0336
-		subq.b  #$1,d3                            ; $033a
-		bne.b   $30a                              ; $033c
-		rts                                       ; $033e
+		move.l  d0,d3				; d3 = info long:
+		ori.w   #$ff00,d3			;   $ff, track, sector 0, 11 to gap
+		swap    d3
+		move.w  #$b,d3
+		lea.l   TRACK_GAP(a0),a0		; slot 0
+BF_Sector:	addq.w  #$4,a0				; skip the gap long
+		move.l  #$44894489,(a0)+		; two sync words
+		move.l  d3,d0
+		bsr.w   MFMEncodeOddEven		; info at +$08
+		lea.l   -$8(a0),a0
+		bsr.w   FixClockBit			; clock after the sync
+		moveq   #40,d1				; checksum info + label
+		bsr.w   MFMChecksum
+		bsr.w   MFMEncodeOddEven		; header checksum at +$30
+		lea.l   -$8(a0),a0
+		bsr.w   FixClockBit
+		lea.l   $410(a0),a0			; +$30 -> next slot
+		addi.w  #$100,d3			; next sector number,
+		subq.b  #$1,d3				; one fewer to the gap
+		bne.b   BF_Sector
+		rts
 
-;-----------------------------------------------------------------------------
-; FindFirstSector - short DMA read ($40 words) to see which sector is under
-; the head, so the full read can be split exactly at the track gap.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; FindFirstSector - which sector is under the head?
+; Reads $40 bytes after the next sync (enough for info, label and header
+; checksum), up to 11 times until the header checksum is good. Then:
+;   FR_PART1 = sectors-to-gap - 1  (sectors left before the gap, after this one)
+;   FR_PART2 = 11 - FR_PART1       (sectors after the gap, this one included)
+; a5 = slot 0. Returns d0 = 0 / ERR_NOHEADER / ERR_BADHEADER / -1 timeout.
+;=============================================================================
 FindFirstSector:
-		moveq   #10,d2                            ; $0340
-L_0342:
-		lea.l   $6(a5),a0                         ; $0342
-		move.w  #$40,d0                           ; $0346
-		bsr.w   $708                              ; $034a
-		bsr.w   $746                              ; $034e
-		bne.b   $38a                              ; $0352
-		bsr.w   $52e                              ; $0354
-		beq.b   $360                              ; $0358
-		dbra    d2,L_0342                         ; $035a
-		bra.b   $38c                              ; $035e
-		bsr.w   $4f6                              ; $0360
-		bne.b   $390                              ; $0364
-		cmp.w   -$12(a6),d1                       ; $0366
-		bne.b   $390                              ; $036a
-		cmp.b   #$b,d2                            ; $036c
-		bge.b   $390                              ; $0370
-		cmp.b   #$b,d3                            ; $0372
-		bgt.b   $390                              ; $0376
-		subq.b  #$1,d3                            ; $0378
-		move.w  d3,-$c(a6)                        ; $037a
-		move.w  #$b,-$a(a6)                       ; $037e
-		sub.w   d3,-$a(a6)                        ; $0384
-		moveq   #0,d0                             ; $0388
-		rts                                       ; $038a
-		moveq   #24,d0                            ; $038c
-		rts                                       ; $038e
-		moveq   #27,d0                            ; $0390
-		rts                                       ; $0392
-		moveq   #25,d0                            ; $0394
-		rts                                       ; $0396
+		moveq   #10,d2				; 11 tries
+FF_Try:		lea.l   SL_DMA(a5),a0
+		move.w  #$40,d0				; 64 bytes
+		bsr.w   StartDiskRead
+		bsr.w   WaitDiskDMA
+		bne.b   FF_Return			; timeout (d0 = -1)
+		bsr.w   CheckHeaderSum
+		beq.b   FF_Good
+		dbra    d2,FF_Try
+		bra.b   Err_NoHeader
+FF_Good:	bsr.w   GetHeaderInfo			; d0 format, d1 track,
+		bne.b   Err_BadHeader			; d2 sector, d3 sectors-to-gap
+		cmp.w   FR_TRACK(a6),d1			; on the right track?
+		bne.b   Err_BadHeader
+		cmp.b   #$b,d2				; sector 0-10
+		bge.b   Err_BadHeader
+		cmp.b   #$b,d3				; to-gap 1-11
+		bgt.b   Err_BadHeader
+		subq.b  #$1,d3
+		move.w  d3,FR_PART1(a6)
+		move.w  #$b,FR_PART2(a6)
+		sub.w   d3,FR_PART2(a6)
+		moveq   #0,d0
+FF_Return:	rts
 
-;-----------------------------------------------------------------------------
-; DecodeSectors - walk the 11 MFM sectors in the buffer, verify header and
-; data checksums, and decode (read) or encode (write) the wanted ones.
-;-----------------------------------------------------------------------------
+; error exits shared with DecodeSectors
+Err_NoHeader:	moveq   #ERR_NOHEADER,d0
+		rts
+Err_BadHeader:	moveq   #ERR_BADHEADER,d0
+		rts
+Err_DataSum:	moveq   #ERR_DATASUM,d0
+		rts
+
+;=============================================================================
+; DecodeSectors - process slots from FR_SLOT onwards as the DMA fills them
+; a4 -> INTREQR (pass 1) or FR_NODMA (pass 2). In pass 1 the routine returns
+; as soon as the DMA has finished, so ReadTrack can start DMA #2 at once; the
+; slots not yet done are picked up by pass 2.
+; Read:  check header and data checksums, blitter-decode wanted sectors to
+;        FR_DATA + (sector - FR_FIRST) * 512.
+; Write: rewrite every header (sectors-to-gap = 11 - slot, since the written
+;        track starts at slot 0), blitter-encode the wanted sectors' data and
+;        recompute their data checksums.
+; Returns d0 = 0, -1 (timeout) or an error code.
+;=============================================================================
 DecodeSectors:
-		movea.l -$18(a6),a5                       ; $0398
-		lea.l   $400(a5),a5                       ; $039c
-		move.w  -$8(a6),d0                        ; $03a0
-		mulu.w  #$440,d0                          ; $03a4
-		adda.l  d0,a5                             ; $03a8
-		move.l  #$1770,d0                         ; $03aa
-		bsr.w   $8dc                              ; $03b0
-		btst.b  #$1,$1(a4)                        ; $03b4
-		bne.w   $4bc                              ; $03ba
-		bsr.w   $8ce                              ; $03be
-		beq.w   $4c0                              ; $03c2
-		tst.l   $440(a5)                          ; $03c6
-		beq.b   $3b4                              ; $03ca
-		bsr.w   $52e                              ; $03cc
-		bne.b   $38c                              ; $03d0
-		bsr.w   $4f6                              ; $03d2
-		bne.b   $390                              ; $03d6
-		cmp.w   -$12(a6),d1                       ; $03d8
-		bne.b   $390                              ; $03dc
-		move.w  d2,d3                             ; $03de
-		lea.l   $8(a5),a0                         ; $03e0
-		bsr.w   $518                              ; $03e4
-		move.b  #$b,d0                            ; $03e8
-		sub.b   -$7(a6),d0                        ; $03ec
-		lea.l   $8(a5),a0                         ; $03f0
-		bsr.w   $6b0                              ; $03f4
-		bsr.w   $53e                              ; $03f8
-		lea.l   $30(a5),a0                        ; $03fc
-		bsr.w   $6b0                              ; $0400
-		cmp.w   -$10(a6),d3                       ; $0404
-		blt.w   $4ae                              ; $0408
-		move.w  -$e(a6),d0                        ; $040c
-		add.w   -$10(a6),d0                       ; $0410
-		cmp.w   d0,d3                             ; $0414
-		bge.w   $4ae                              ; $0416
-		btst.b  #$1,$1(a4)                        ; $041a
-		bne.w   $4bc                              ; $0420
-		move.w  -$4(a6),d0                        ; $0424
-		btst.l  d3,d0                             ; $0428
-		bne.w   $4ae                              ; $042a
-		cmpi.b  #$1,-$1d(a6)                      ; $042e
-		bne.b   $46c                              ; $0434
-		bsr.w   $4c4                              ; $0436
-		movea.l -$1c(a6),a0                       ; $043a
-		adda.l  d1,a0                             ; $043e
-		lea.l   $40(a5),a1                        ; $0440
-		bsr.w   $5c6                              ; $0444
-		btst.b  #$1,$1(a4)                        ; $0448
-		bne.w   $4bc                              ; $044e
-		lea.l   $40(a5),a0                        ; $0452
-		move.w  #$400,d1                          ; $0456
-		bsr.w   $544                              ; $045a
-		lea.l   $38(a5),a0                        ; $045e
-		bsr.w   $6b0                              ; $0462
-		bsr.w   $4d4                              ; $0466
-		bra.b   $4ae                              ; $046a
-		lea.l   $40(a5),a0                        ; $046c
-		move.w  #$400,d1                          ; $0470
-		bsr.w   $544                              ; $0474
-		move.l  d0,-(a7)                          ; $0478
-		lea.l   $38(a5),a0                        ; $047a
-		bsr.w   $518                              ; $047e
-		cmp.l   (a7)+,d0                          ; $0482
-		bne.w   $394                              ; $0484
-		btst.b  #$1,$1(a4)                        ; $0488
-		bne.b   $4bc                              ; $048e
-		bsr.b   $4c4                              ; $0490
-		lea.l   $40(a5),a0                        ; $0492
-		movea.l -$1c(a6),a1                       ; $0496
-		adda.l  d1,a1                             ; $049a
-		bsr.w   $590                              ; $049c
-		bsr.w   $4d4                              ; $04a0
-		move.w  -$6(a6),d0                        ; $04a4
-		cmp.w   -$e(a6),d0                        ; $04a8
-		beq.b   $4bc                              ; $04ac
-		addq.w  #$1,-$8(a6)                       ; $04ae
-		cmpi.w  #$b,-$8(a6)                       ; $04b2
-		bne.w   $398                              ; $04b8
-		moveq   #0,d0                             ; $04bc
-		rts                                       ; $04be
-		moveq   #-1,d0                            ; $04c0
-		rts                                       ; $04c2
+		movea.l FR_MFMBUF(a6),a5		; a5 = slot FR_SLOT
+		lea.l   TRACK_GAP(a5),a5
+		move.w  FR_SLOT(a6),d0
+		mulu.w  #SLOT_SIZE,d0
+		adda.l  d0,a5
+		move.l  #$1770,d0			; 6000ms for this sector to arrive
+		bsr.w   StartTimer1ms
+DS_Wait:	btst.b  #$1,$1(a4)			; DMA finished? -> hand back
+		bne.w   DS_Ok
+		bsr.w   TimerTick
+		beq.w   DS_Timeout
+		tst.l   SLOT_SIZE(a5)			; next slot's marker still zero:
+		beq.b   DS_Wait				; this sector not complete yet
+		bsr.w   CheckHeaderSum
+		bne.b   Err_NoHeader
+		bsr.w   GetHeaderInfo
+		bne.b   Err_BadHeader
+		cmp.w   FR_TRACK(a6),d1
+		bne.b   Err_BadHeader
+		move.w  d2,d3				; d3 = sector number
+; rebuild the header (needed for write; harmless for read)
+		lea.l   SL_INFO(a5),a0
+		bsr.w   MFMDecodeLong			; d0 = info long
+		move.b  #$b,d0				; sectors-to-gap = 11 - slot
+		sub.b   FR_SLOTLO(a6),d0
+		lea.l   SL_INFO(a5),a0
+		bsr.w   MFMEncodeOddEven
+		bsr.w   HeaderChecksum
+		lea.l   SL_HDRSUM(a5),a0
+		bsr.w   MFMEncodeOddEven
+; wanted?  FR_FIRST <= sector < FR_FIRST + FR_WANT, and not already done
+		cmp.w   FR_FIRST(a6),d3
+		blt.w   DS_NextSlot
+		move.w  FR_WANT(a6),d0
+		add.w   FR_FIRST(a6),d0
+		cmp.w   d0,d3
+		bge.w   DS_NextSlot
+		btst.b  #$1,$1(a4)			; DMA finished meanwhile?
+		bne.w   DS_Ok
+		move.w  FR_DONEMAP(a6),d0
+		btst.l  d3,d0
+		bne.w   DS_NextSlot
+		cmpi.b  #$1,FR_CMDCODE(a6)
+		bne.b   DS_Read
+; write: encode the caller's data into this slot
+		bsr.w   SectorDestOffset		; d1 = offset, d0 = 512
+		movea.l FR_DATA(a6),a0
+		adda.l  d1,a0
+		lea.l   SL_DATA(a5),a1
+		bsr.w   BlitEncodeSector
+		btst.b  #$1,$1(a4)
+		bne.w   DS_Ok
+		lea.l   SL_DATA(a5),a0			; new data checksum
+		move.w  #$400,d1
+		bsr.w   MFMChecksum
+		lea.l   SL_DATASUM(a5),a0
+		bsr.w   MFMEncodeOddEven
+		bsr.w   MarkSectorDone
+		bra.b   DS_NextSlot
+; read: check the data checksum, then decode to the caller's buffer
+DS_Read:	lea.l   SL_DATA(a5),a0
+		move.w  #$400,d1
+		bsr.w   MFMChecksum
+		move.l  d0,-(a7)
+		lea.l   SL_DATASUM(a5),a0
+		bsr.w   MFMDecodeLong
+		cmp.l   (a7)+,d0
+		bne.w   Err_DataSum
+		btst.b  #$1,$1(a4)
+		bne.b   DS_Ok
+		bsr.b   SectorDestOffset		; d1 = offset, d0 = 512
+		lea.l   SL_DATA(a5),a0
+		movea.l FR_DATA(a6),a1
+		adda.l  d1,a1
+		bsr.w   BlitDecodeSector
+		bsr.w   MarkSectorDone
+		move.w  FR_DONE(a6),d0			; all wanted sectors done?
+		cmp.w   FR_WANT(a6),d0
+		beq.b   DS_Ok
+DS_NextSlot:	addq.w  #$1,FR_SLOT(a6)
+		cmpi.w  #$b,FR_SLOT(a6)
+		bne.w   DecodeSectors
+DS_Ok:		moveq   #0,d0
+		rts
+DS_Timeout:	moveq   #-1,d0
+		rts
+
+; SectorDestOffset - d1 = (d3 - FR_FIRST) * 512; d0 = 512
 SectorDestOffset:
-		move.l  d3,d1                             ; $04c4
-		sub.w   -$10(a6),d1                       ; $04c6
-		move.l  #$200,d0                          ; $04ca
-		mulu.w  d0,d1                             ; $04d0
-		rts                                       ; $04d2
+		move.l  d3,d1
+		sub.w   FR_FIRST(a6),d1
+		move.l  #$200,d0
+		mulu.w  d0,d1
+		rts
+
+; MarkSectorDone - set bit d3 in FR_DONEMAP, count it in FR_DONE
 MarkSectorDone:
-		move.w  -$4(a6),d0                        ; $04d4
-		bset.l  d3,d0                             ; $04d8
-		move.w  d0,-$4(a6)                        ; $04da
-		addq.w  #$1,-$6(a6)                       ; $04de
-		rts                                       ; $04e2
+		move.w  FR_DONEMAP(a6),d0
+		bset.l  d3,d0
+		move.w  d0,FR_DONEMAP(a6)
+		addq.w  #$1,FR_DONE(a6)
+		rts
+
+; ClearSectorSlots - zero the first long of slots 1-11 (a5 = slot 0). These
+; are the "previous slot complete" markers the DMA overwrites.
 ClearSectorSlots:
-		movea.l a5,a0                             ; $04e4
-		moveq   #10,d1                            ; $04e6
-		moveq   #0,d0                             ; $04e8
-L_04ea:
-		lea.l   $440(a0),a0                       ; $04ea
-		move.l  d0,(a0)                           ; $04ee
-		dbra    d1,L_04ea                         ; $04f0
-		rts                                       ; $04f4
+		movea.l a5,a0
+		moveq   #10,d1
+		moveq   #0,d0
+.clear:		lea.l   SLOT_SIZE(a0),a0
+		move.l  d0,(a0)
+		dbra    d1,.clear
+		rts
+
+; GetHeaderInfo - decode the info long of slot a5:
+;   d0 = format byte, d1 = track, d2 = sector, d3 = sectors to gap
+;   Z set if the format byte is $ff
 GetHeaderInfo:
-		lea.l   $8(a5),a0                         ; $04f6
-		bsr.w   $518                              ; $04fa
-		move.w  d0,d3                             ; $04fe
-		andi.w  #$ff,d3                           ; $0500
-		move.w  d0,d2                             ; $0504
-		lsr.w   #$8,d2                            ; $0506
-		swap    d0                                ; $0508
-		move.w  d0,d1                             ; $050a
-		andi.w  #$ff,d1                           ; $050c
-		lsr.w   #$8,d0                            ; $0510
-		cmp.b   #$ff,d0                           ; $0512
-		rts                                       ; $0516
+		lea.l   SL_INFO(a5),a0
+		bsr.w   MFMDecodeLong
+		move.w  d0,d3
+		andi.w  #$ff,d3
+		move.w  d0,d2
+		lsr.w   #$8,d2
+		swap    d0
+		move.w  d0,d1
+		andi.w  #$ff,d1
+		lsr.w   #$8,d0
+		cmp.b   #$ff,d0
+		rts
 
-; MFMDecodeLong - (a0)+ = odd bits long, (a0)+ = even bits long -> d0
+; MFMDecodeLong - (a0)+ odd-bits long, (a0)+ even-bits long -> d0 (uses d1)
 MFMDecodeLong:
-		move.l  (a0)+,d0                          ; $0518
-		move.l  (a0)+,d1                          ; $051a
-		andi.l  #$55555555,d0                     ; $051c
-		andi.l  #$55555555,d1                     ; $0522
-		add.l   d0,d0                             ; $0528
-		or.l    d1,d0                             ; $052a
-		rts                                       ; $052c
+		move.l  (a0)+,d0
+		move.l  (a0)+,d1
+		andi.l  #$55555555,d0			; drop the clock bits
+		andi.l  #$55555555,d1
+		add.l   d0,d0				; odd bits up one place
+		or.l    d1,d0
+		rts
+
+; CheckHeaderSum - Z set if slot a5's header checksum is right
 CheckHeaderSum:
-		bsr.w   $53e                              ; $052e
-		move.l  d0,-(a7)                          ; $0532
-		lea.l   $30(a5),a0                        ; $0534
-		bsr.b   $518                              ; $0538
-		cmp.l   (a7)+,d0                          ; $053a
-		rts                                       ; $053c
+		bsr.w   HeaderChecksum
+		move.l  d0,-(a7)
+		lea.l   SL_HDRSUM(a5),a0
+		bsr.b   MFMDecodeLong
+		cmp.l   (a7)+,d0
+		rts
+
+; HeaderChecksum - d0 = checksum of slot a5's info + label (40 MFM bytes)
 HeaderChecksum:
-		lea.l   $8(a5),a0                         ; $053e
-		moveq   #40,d1                            ; $0542
+		lea.l   SL_INFO(a5),a0
+		moveq   #40,d1
 
-; MFMChecksum - EOR of d1/4 raw MFM longs from a0, masked with $55555555
+; MFMChecksum - d0 = EOR of d1/4 longs from (a0)+, AND $55555555
 MFMChecksum:
-		move.l  d2,-(a7)                          ; $0544
-		lsr.w   #$2,d1                            ; $0546
-		subq.w  #$1,d1                            ; $0548
-		moveq   #0,d0                             ; $054a
-L_054c:
-		move.l  (a0)+,d2                          ; $054c
-		eor.l   d2,d0                             ; $054e
-		dbra    d1,L_054c                         ; $0550
-		move.l  (a7)+,d2                          ; $0554
-		andi.l  #$55555555,d0                     ; $0556
-		rts                                       ; $055c
+		move.l  d2,-(a7)
+		lsr.w   #$2,d1
+		subq.w  #$1,d1
+		moveq   #0,d0
+.eor:		move.l  (a0)+,d2
+		eor.l   d2,d0
+		dbra    d1,.eor
+		move.l  (a7)+,d2
+		andi.l  #$55555555,d0
+		rts
+
+; FillMFMBuffer - fill with $aaaa (MFM gap / zero): the $400-byte lead-in for
+; write (the sectors come from reading the track), the whole $32c0 for format.
 FillMFMBuffer:
-		movea.l -$18(a6),a0                       ; $055e
-		move.l  #$aaaaaaaa,d0                     ; $0562
-		move.l  d0,d1                             ; $0568
-		move.l  d0,d2                             ; $056a
-		move.l  d0,d3                             ; $056c
-		move.l  d0,d4                             ; $056e
-		move.l  d0,d5                             ; $0570
-		move.l  d0,d6                             ; $0572
-		move.l  d0,d7                             ; $0574
-		lea.l   $400(a0),a1                       ; $0576
-		cmpi.b  #$1,-$1d(a6)                      ; $057a
-		beq.b   $586                              ; $0580
-		lea.l   $32c0(a0),a1                      ; $0582
-		movem.l d0-d7,-(a1)                       ; $0586
-		cmpa.l  a1,a0                             ; $058a
-		bne.b   $586                              ; $058c
-		rts                                       ; $058e
+		movea.l FR_MFMBUF(a6),a0
+		move.l  #$aaaaaaaa,d0
+		move.l  d0,d1
+		move.l  d0,d2
+		move.l  d0,d3
+		move.l  d0,d4
+		move.l  d0,d5
+		move.l  d0,d6
+		move.l  d0,d7
+		lea.l   TRACK_GAP(a0),a1
+		cmpi.b  #$1,FR_CMDCODE(a6)
+		beq.b   .fill
+		lea.l   MFMBUF_SIZE(a0),a1
+.fill:		movem.l d0-d7,-(a1)			; 32 bytes at a time, downwards
+		cmpa.l  a1,a0
+		bne.b   .fill
+		rts
 
-;-----------------------------------------------------------------------------
-; BlitDecodeSector - decode 512 bytes of MFM (odd/even halves) with one
-; blitter pass: D = ((A >> 15) & $5555) | (B & ~$5555), run descending.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; BlitDecodeSector - a0 = 1024 MFM bytes (512 odd-bit, 512 even-bit),
+; a1 = 512-byte destination, d0 = 512. One descending blit:
+;   A = odd half (shifted left 1 - descending mode shifts left)
+;   B = even half,  C = $5555 (BLTCDAT, set in BlitterSetup)
+;   D = (B & C) | (A & ~C)            minterm $d8
+; i.e. data = ((odd << 1) & $aaaa) | (even & $5555). The blit is left running;
+; whoever uses the blitter next waits for it.
+;=============================================================================
 BlitDecodeSector:
-		move.l  a2,-(a7)                          ; $0590
-		bsr.w   $686                              ; $0592
-		adda.l  d0,a0                             ; $0596
-		subq.l  #$1,a0                            ; $0598
-		move.l  a0,$50(a2)                        ; $059a
-		adda.l  d0,a0                             ; $059e
-		move.l  a0,$4c(a2)                        ; $05a0
-		adda.l  d0,a1                             ; $05a4
-		subq.l  #$1,a1                            ; $05a6
-		move.l  a1,$54(a2)                        ; $05a8
-		move.w  #$1dd8,$40(a2)                    ; $05ac
-		move.w  #$2,$42(a2)                       ; $05b2
-		lsl.w   #$2,d0                            ; $05b8
-		ori.w   #$8,d0                            ; $05ba
-		move.w  d0,$58(a2)                        ; $05be
-		movea.l (a7)+,a2                          ; $05c2
-		rts                                       ; $05c4
+		move.l  a2,-(a7)
+		bsr.w   BlitterSetup
+		adda.l  d0,a0				; descending: start at the last
+		subq.l  #$1,a0				; word of each area (bit 0 of
+		move.l  a0,BLTAPTH(a2)			; the address is ignored)
+		adda.l  d0,a0
+		move.l  a0,BLTBPTH(a2)
+		adda.l  d0,a1
+		subq.l  #$1,a1
+		move.l  a1,BLTDPTH(a2)
+		move.w  #$1dd8,BLTCON0(a2)		; ASH 1, use A B D, minterm $d8
+		move.w  #$2,BLTCON1(a2)			; descending
+		lsl.w   #$2,d0				; BLTSIZE = 32 lines x 8 words
+		ori.w   #$8,d0				; ($808) = 256 words
+		move.w  d0,BLTSIZE(a2)
+		movea.l (a7)+,a2
+		rts
 
-;-----------------------------------------------------------------------------
-; BlitEncodeSector - encode 512 data bytes to MFM using four blitter passes:
-; odd bits, even bits, then two passes that generate the clock bits.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; BlitEncodeSector - a0 = 512 data bytes, a1 = 1024-byte MFM destination,
+; d0 = 512. Four blits (C = $5555 selects data-bit positions):
+;   1. odd half:  D = C ? A>>1 : ~B          data bits + "not next data"
+;   2. odd half:  D = C ? B : B & ~(A>>2)    clock = also "not previous data"
+;   3. even half: D = C ? A : ~(B<<1)        (descending, so B shifts left)
+;   4. even half: D = C ? B : B & ~(A>>1)
+; Clock bit = NOR of its two neighbouring data bits. Then the clock bits at
+; the three byte boundaries the blits can't see are fixed with FixClockBit.
+;=============================================================================
 BlitEncodeSector:
-		movem.l d1-d3/a2,-(a7)                    ; $05c6
-		bsr.w   $686                              ; $05ca
-		move.w  d0,d1                             ; $05ce
-		lsl.w   #$2,d1                            ; $05d0
-		ori.w   #$8,d1                            ; $05d2
-		move.l  a0,$50(a2)                        ; $05d6
-		move.l  a0,$4c(a2)                        ; $05da
-		move.l  a1,$54(a2)                        ; $05de
-		move.w  #$1db1,$40(a2)                    ; $05e2
-		move.w  #$0,$42(a2)                       ; $05e8
-		move.w  d1,$58(a2)                        ; $05ee
-		bsr.w   $67a                              ; $05f2
-		move.l  a0,$50(a2)                        ; $05f6
-		move.l  a1,$4c(a2)                        ; $05fa
-		move.l  a1,$54(a2)                        ; $05fe
-		move.w  #$2d8c,$40(a2)                    ; $0602
-		move.w  d1,$58(a2)                        ; $0608
-		bsr.w   $67a                              ; $060c
-		move.l  a0,d2                             ; $0610
-		add.l   d0,d2                             ; $0612
-		subq.l  #$2,d2                            ; $0614
-		move.l  a1,d3                             ; $0616
-		add.l   d0,d3                             ; $0618
-		add.l   d0,d3                             ; $061a
-		subq.l  #$2,d3                            ; $061c
-		move.l  d2,$50(a2)                        ; $061e
-		move.l  d2,$4c(a2)                        ; $0622
-		move.l  d3,$54(a2)                        ; $0626
-		move.w  #$db1,$40(a2)                     ; $062a
-		move.w  #$1002,$42(a2)                    ; $0630
-		move.w  d1,$58(a2)                        ; $0636
-		bsr.w   $67a                              ; $063a
-		move.l  a1,d3                             ; $063e
-		add.l   d0,d3                             ; $0640
-		move.l  a0,$50(a2)                        ; $0642
-		move.l  d3,$4c(a2)                        ; $0646
-		move.l  d3,$54(a2)                        ; $064a
-		move.w  #$1d8c,$40(a2)                    ; $064e
-		move.w  #$0,$42(a2)                       ; $0654
-		move.w  d1,$58(a2)                        ; $065a
-		bsr.w   $67a                              ; $065e
-		move.l  d0,d1                             ; $0662
-		movea.l a1,a0                             ; $0664
-		bsr.w   $6be                              ; $0666
-		adda.l  d1,a0                             ; $066a
-		bsr.w   $6be                              ; $066c
-		adda.l  d1,a0                             ; $0670
-		bsr.b   $6be                              ; $0672
-		movem.l (a7)+,d1-d3/a2                    ; $0674
-		rts                                       ; $0678
+		movem.l d1-d3/a2,-(a7)
+		bsr.w   BlitterSetup
+		move.w  d0,d1				; d1 = BLTSIZE for 512 bytes
+		lsl.w   #$2,d1
+		ori.w   #$8,d1
+; 1
+		move.l  a0,BLTAPTH(a2)
+		move.l  a0,BLTBPTH(a2)
+		move.l  a1,BLTDPTH(a2)
+		move.w  #$1db1,BLTCON0(a2)		; ASH 1, minterm $b1
+		move.w  #$0,BLTCON1(a2)
+		move.w  d1,BLTSIZE(a2)
+		bsr.w   WaitBlitter
+; 2
+		move.l  a0,BLTAPTH(a2)
+		move.l  a1,BLTBPTH(a2)
+		move.l  a1,BLTDPTH(a2)
+		move.w  #$2d8c,BLTCON0(a2)		; ASH 2, minterm $8c
+		move.w  d1,BLTSIZE(a2)
+		bsr.w   WaitBlitter
+; 3 (descending: last words)
+		move.l  a0,d2
+		add.l   d0,d2
+		subq.l  #$2,d2
+		move.l  a1,d3
+		add.l   d0,d3
+		add.l   d0,d3
+		subq.l  #$2,d3
+		move.l  d2,BLTAPTH(a2)
+		move.l  d2,BLTBPTH(a2)
+		move.l  d3,BLTDPTH(a2)
+		move.w  #$db1,BLTCON0(a2)		; ASH 0, minterm $b1
+		move.w  #$1002,BLTCON1(a2)		; BSH 1, descending
+		move.w  d1,BLTSIZE(a2)
+		bsr.w   WaitBlitter
+; 4
+		move.l  a1,d3
+		add.l   d0,d3
+		move.l  a0,BLTAPTH(a2)
+		move.l  d3,BLTBPTH(a2)
+		move.l  d3,BLTDPTH(a2)
+		move.w  #$1d8c,BLTCON0(a2)		; ASH 1, minterm $8c
+		move.w  #$0,BLTCON1(a2)
+		move.w  d1,BLTSIZE(a2)
+		bsr.w   WaitBlitter
+; boundary clock bits: start of odd half, start of even half, next slot
+		move.l  d0,d1
+		movea.l a1,a0
+		bsr.w   FixClockBit
+		adda.l  d1,a0
+		bsr.w   FixClockBit
+		adda.l  d1,a0
+		bsr.b   FixClockBit
+		movem.l (a7)+,d1-d3/a2
+		rts
+
+; WaitBlitter - until DMACONR BBUSY (bit 14 = bit 6 of the high byte) clears
 WaitBlitter:
-		btst.b  #$6,$dff002.l                     ; $067a
-		bne.b   $67a                              ; $0682
-		rts                                       ; $0684
+		btst.b  #$6,CUSTOM+DMACONR
+		bne.b   WaitBlitter
+		rts
+
+; BlitterSetup - a2 = CUSTOM, blitter DMA on, masks $ffff, C data $5555,
+; all modulos 0
 BlitterSetup:
-		lea.l   $dff000.l,a2                      ; $0686
-		bsr.b   $67a                              ; $068c
-		move.w  #$8040,$96(a2)                    ; $068e
-		move.l  #$ffffffff,$44(a2)                ; $0694
-		move.w  #$5555,$70(a2)                    ; $069c
-		clr.w   $64(a2)                           ; $06a2
-		clr.w   $62(a2)                           ; $06a6
-		clr.w   $66(a2)                           ; $06aa
-		rts                                       ; $06ae
+		lea.l   CUSTOM,a2
+		bsr.b   WaitBlitter
+		move.w  #$8040,DMACON(a2)		; blitter DMA on
+		move.l  #$ffffffff,BLTAFWM(a2)		; first/last word masks
+		move.w  #$5555,BLTCDAT(a2)		; data-bit positions
+		clr.w   BLTAMOD(a2)
+		clr.w   BLTBMOD(a2)
+		clr.w   BLTDMOD(a2)
+		rts
+
+; MFMEncodeOddEven - write d0 as two MFM longs at (a0)+: odd bits, then even
+; bits, then fix the clock bit of the byte that follows.
 MFMEncodeOddEven:
-		move.l  d0,-(a7)                          ; $06b0
-		lsr.l   #$1,d0                            ; $06b2
-		bsr.w   $6dc                              ; $06b4
-		move.l  (a7)+,d0                          ; $06b8
-		bsr.w   $6dc                              ; $06ba
+		move.l  d0,-(a7)
+		lsr.l   #$1,d0				; odd bits
+		bsr.w   MFMEncodeLong
+		move.l  (a7)+,d0			; even bits
+		bsr.w   MFMEncodeLong
+
+; FixClockBit - make bit 7 of (a0), a clock bit, follow the MFM rule:
+; 0 if the data bit before it (bit 0 of -1(a0)) is 1; 1 if both neighbouring
+; data bits are 0. (If the next data bit is 1 it is left as it is.)
 FixClockBit:
-		move.b  (a0),d0                           ; $06be
-		btst.b  #$0,-$1(a0)                       ; $06c0
-		bne.b   $6d4                              ; $06c6
-		btst.l  #$6,d0                            ; $06c8
-		bne.b   $6da                              ; $06cc
-		bset.l  #$7,d0                            ; $06ce
-		bra.b   $6d8                              ; $06d2
-		bclr.l  #$7,d0                            ; $06d4
-		move.b  d0,(a0)                           ; $06d8
-		rts                                       ; $06da
+		move.b  (a0),d0
+		btst.b  #$0,-$1(a0)
+		bne.b   .clr
+		btst.l  #$6,d0
+		bne.b   .done
+		bset.l  #$7,d0
+		bra.b   .store
+.clr:		bclr.l  #$7,d0
+.store:		move.b  d0,(a0)
+.done:		rts
+
+; MFMEncodeLong - encode the data bits (mask $55555555) of d0 with clocks,
+; store at (a0)+. Clock = NOR(next data, previous data); the top clock bit
+; is cleared if the previous byte in memory ends in a 1.
 MFMEncodeLong:
-		andi.l  #$55555555,d0                     ; $06dc
-		move.l  d0,d2                             ; $06e2
-		eori.l  #$55555555,d2                     ; $06e4
-		move.l  d2,d1                             ; $06ea
-		add.l   d2,d2                             ; $06ec
-		lsr.l   #$1,d1                            ; $06ee
-		bset.l  #$1f,d1                           ; $06f0
-		and.l   d2,d1                             ; $06f4
-		or.l    d1,d0                             ; $06f6
-		btst.b  #$0,-$1(a0)                       ; $06f8
-		beq.b   $704                              ; $06fe
-		bclr.l  #$1f,d0                           ; $0700
-		move.l  d0,(a0)+                          ; $0704
-		rts                                       ; $0706
+		andi.l  #$55555555,d0			; data bits
+		move.l  d0,d2
+		eori.l  #$55555555,d2			; inverted data
+		move.l  d2,d1
+		add.l   d2,d2				; ~next data in clock positions
+		lsr.l   #$1,d1				; ~previous data in clock positions
+		bset.l  #$1f,d1				; (none before bit 31: assume 0)
+		and.l   d2,d1				; clocks = NOR
+		or.l    d1,d0
+		btst.b  #$0,-$1(a0)			; previous byte ends in a 1?
+		beq.b   .store
+		bclr.l  #$1f,d0				; then the first clock is 0
+.store:		move.l  d0,(a0)+
+		rts
 
-;-----------------------------------------------------------------------------
-; StartDiskRead - d0 = bytes, a0 = buffer. DSKSYNC=$4489, ADKCON: MFM,
-; word sync, fast (2us) cells; DSKLEN written twice as the HRM requires.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; StartDiskRead - start disk DMA: d0 = byte count, a0 = destination
+; DMA starts after the next $4489 sync. DSKLEN is written twice, as the
+; hardware requires.
+;=============================================================================
 StartDiskRead:
-		lea.l   $dff000.l,a1                      ; $0708
-		move.w  #$4000,$24(a1)                    ; $070e
-		move.w  #$8010,$96(a1)                    ; $0714
-		move.w  #$6600,$9e(a1)                    ; $071a  ADKCON clr
-		move.w  #$9500,$9e(a1)                    ; $0720  ADKCON set MFMPREC|WORDSYNC|FAST
-		move.w  #$4489,$7e(a1)                    ; $0726  DSKSYNC = $4489
-		move.l  a0,$20(a1)                        ; $072c
-		move.w  #$2,$9c(a1)                       ; $0730
-		lsr.w   #$1,d0                            ; $0736
-		ori.w   #$8000,d0                         ; $0738
-		move.w  d0,$24(a1)                        ; $073c
-		move.w  d0,$24(a1)                        ; $0740
-		rts                                       ; $0744
+		lea.l   CUSTOM,a1
+		move.w  #$4000,DSKLEN(a1)		; DMA off first
+		move.w  #$8010,DMACON(a1)		; disk DMA enable
+		move.w  #$6600,ADKCON(a1)		; clear precomp, MSBSYNC, WORDSYNC
+		move.w  #$9500,ADKCON(a1)		; set MFMPREC + WORDSYNC + FAST
+		move.w  #$4489,DSKSYNC(a1)
+		move.l  a0,DSKPTH(a1)
+		move.w  #$2,INTREQ(a1)			; clear DSKBLK
+		lsr.w   #$1,d0				; words, with DMAEN
+		ori.w   #$8000,d0
+		move.w  d0,DSKLEN(a1)
+		move.w  d0,DSKLEN(a1)
+		rts
 
-; WaitDiskDMA - wait for DSKBLK (INTREQR bit 1) with a 6000ms CIA timeout
+; WaitDiskDMA - wait up to 6000ms for DSKBLK. d0 = 0 OK / -1 timeout; then
+; falls into StopDiskDMA.
 WaitDiskDMA:
-		lea.l   $dff000.l,a1                      ; $0746
-		move.l  #$1770,d0                         ; $074c
-		bsr.w   $8dc                              ; $0752
-		btst.b  #$1,$1f(a1)                       ; $0756
-		bne.b   $768                              ; $075c
-		bsr.w   $8ce                              ; $075e
-		bne.b   $756                              ; $0762
-		moveq   #-1,d0                            ; $0764
-		bra.b   $76a                              ; $0766
-		moveq   #0,d0                             ; $0768
+		lea.l   CUSTOM,a1
+		move.l  #$1770,d0			; 6000 x 1ms
+		bsr.w   StartTimer1ms
+.wait:		btst.b  #$1,INTREQR+1(a1)		; DSKBLK?
+		bne.b   .ok
+		bsr.w   TimerTick
+		bne.b   .wait
+		moveq   #-1,d0
+		bra.b   StopDiskDMA
+.ok:		moveq   #0,d0
+
+; StopDiskDMA - clear DSKBLK, disk DMA off; returns with tst.l d0
 StopDiskDMA:
-		move.w  #$2,$dff09c.l                     ; $076a
-		move.w  #$4000,$dff024.l                  ; $0772
-		tst.l   d0                                ; $077a
-		rts                                       ; $077c
+		move.w  #$2,CUSTOM+INTREQ
+		move.w  #$4000,CUSTOM+DSKLEN
+		tst.l   d0
+		rts
+
+;=============================================================================
+; Drive control (CIA-B port B, all signals active low)
+;=============================================================================
+
+; MotorOffIfAsked - WORDSYNC off; if FR_CMD bit 15 is set, latch motor off
+; into the drive.
 MotorOffIfAsked:
-		move.w  #$400,$dff09e.l                   ; $077e
-		tst.w   -$1e(a6)                          ; $0786
-		bpl.b   $7aa                              ; $078a
-		moveq   #-1,d1                            ; $078c
+		move.w  #$400,CUSTOM+ADKCON		; clear WORDSYNC
+		tst.w   FR_CMD(a6)
+		bpl.b   MO_Return
+		moveq   #-1,d1				; /MTR high = motor off
+
+; PulseDriveSelect - d1 = port value (bit 7 = /MTR). A drive latches /MTR on
+; the falling edge of its /SELx, so: write, pulse /SELx low, then high.
 PulseDriveSelect:
-		move.b  d1,$bfd100.l                      ; $078e
-		move.w  -$24(a6),d0                       ; $0794
-		addq.l  #$3,d0                            ; $0798
-		bclr.l  d0,d1                             ; $079a
-		move.b  d1,$bfd100.l                      ; $079c
-		bset.l  d0,d1                             ; $07a2
-		move.b  d1,$bfd100.l                      ; $07a4
-		rts                                       ; $07aa
+		move.b  d1,CIAB_PRB
+		move.w  FR_DRIVE(a6),d0
+		addq.l  #$3,d0				; /SEL0 is bit 3
+		bclr.l  d0,d1
+		move.b  d1,CIAB_PRB
+		bset.l  d0,d1
+		move.b  d1,CIAB_PRB
+MO_Return:	rts
+
+; MotorOn - latch the motor on into the drive and wait 200ms to spin up
 MotorOn:
-		moveq   #-1,d1                            ; $07ac
-		move.b  d1,$bfd100.l                      ; $07ae
-		bclr.l  #$7,d1                            ; $07b4
-		bsr.b   $78e                              ; $07b8
-		move.l  #$c8,d0                           ; $07ba
-		bsr.w   $8ba                              ; $07c0
-		rts                                       ; $07c4
+		moveq   #-1,d1				; everything deselected
+		move.b  d1,CIAB_PRB
+		bclr.l  #$7,d1				; /MTR low = motor on
+		bsr.b   PulseDriveSelect
+		move.l  #$c8,d0				; 200ms
+		bsr.w   DelayMs
+		rts
 
-;-----------------------------------------------------------------------------
-; SeekCylinder - d2 = track (cylinder*2+side). Uses DriveTrackTable; if the
-; position is unknown it first recalibrates with SeekTrack0.
-;-----------------------------------------------------------------------------
+;=============================================================================
+; SeekCylinder - d2 = track (cylinder*2 + side). Steps the head to the
+; cylinder, then reselects the drive so /SIDE matches the track's side.
+; An unknown position ($ffff in DriveTrackTable) is first recalibrated.
+;=============================================================================
 SeekCylinder:
-		movem.l d2-d3,-(a7)                       ; $07c6
-		move.l  d2,d3                             ; $07ca
-		bsr.w   $87a                              ; $07cc
-		move.w  -$24(a6),d0                       ; $07d0
-		add.w   d0,d0                             ; $07d4
-		lea.l   DriveTrackTable(pc),a0            ; $07d6
-		move.w  (a0,d0.w),d0                      ; $07da
-		bpl.b   $7e6                              ; $07de
-		bsr.w   $81a                              ; $07e0
-		bne.b   $814                              ; $07e4
-		lsr.w   #$1,d0                            ; $07e6
-		lsr.w   #$1,d2                            ; $07e8
-		moveq   #1,d1                             ; $07ea
-		sub.w   d0,d2                             ; $07ec
-		beq.b   $800                              ; $07ee
-		bpl.b   $7f6                              ; $07f0
-		moveq   #-1,d1                            ; $07f2
-		neg.w   d2                                ; $07f4
-		moveq   #3,d0                             ; $07f6
-		bsr.w   $850                              ; $07f8
-		subq.w  #$1,d2                            ; $07fc
-		bne.b   $7f6                              ; $07fe
-		move.w  -$24(a6),d0                       ; $0800
-		add.w   d0,d0                             ; $0804
-		lea.l   DriveTrackTable(pc),a0            ; $0806
-		move.w  d3,(a0,d0.w)                      ; $080a
-		bsr.w   $87a                              ; $080e
-		moveq   #0,d0                             ; $0812
-		movem.l (a7)+,d2-d3                       ; $0814
-		rts                                       ; $0818
+		movem.l d2-d3,-(a7)
+		move.l  d2,d3				; d3 = target track
+		bsr.w   SelectDrive
+		move.w  FR_DRIVE(a6),d0
+		add.w   d0,d0
+		lea.l   DriveTrackTable(pc),a0
+		move.w  (a0,d0.w),d0			; d0 = current track
+		bpl.b   .known
+		bsr.w   SeekTrack0			; unknown: find track 0 first
+		bne.b   SC_Return
+.known:		lsr.w   #$1,d0				; current cylinder
+		lsr.w   #$1,d2				; target cylinder
+		moveq   #1,d1				; direction: inwards
+		sub.w   d0,d2				; d2 = steps
+		beq.b   .there
+		bpl.b   .step
+		moveq   #-1,d1				; outwards
+		neg.w   d2
+.step:		moveq   #3,d0				; 3ms per step
+		bsr.w   StepHead
+		subq.w  #$1,d2
+		bne.b   .step
+.there:		move.w  FR_DRIVE(a6),d0			; remember the new track
+		add.w   d0,d0
+		lea.l   DriveTrackTable(pc),a0
+		move.w  d3,(a0,d0.w)
+		bsr.w   SelectDrive			; picks /SIDE from the table
+		moveq   #0,d0
+SC_Return:	movem.l (a7)+,d2-d3
+		rts
 
-; SeekTrack0 - step outward (max $56 steps) until CIA-A /TRK0 goes low
+; SeekTrack0 - step outwards (up to 86 times) until /TK0 goes low
 SeekTrack0:
-		movem.l d2,-(a7)                          ; $081a
-		moveq   #85,d2                            ; $081e
-L_0820:
-		btst.b  #$4,$bfe001.l                     ; $0820  CIA-A /TRK0
-		beq.b   $83a                              ; $0828
-		moveq   #3,d0                             ; $082a
-		moveq   #-1,d1                            ; $082c
-		bsr.w   $850                              ; $082e
-		dbra    d2,L_0820                         ; $0832
-		moveq   #30,d0                            ; $0836
-		bra.b   $84a                              ; $0838
-		move.w  -$24(a6),d0                       ; $083a
-		add.w   d0,d0                             ; $083e
-		lea.l   DriveTrackTable(pc),a0            ; $0840
-		clr.w   (a0,d0.w)                         ; $0844
-		moveq   #0,d0                             ; $0848
-		movem.l (a7)+,d2                          ; $084a
-		rts                                       ; $084e
+		movem.l d2,-(a7)
+		moveq   #85,d2
+.check:		btst.b  #$4,CIAA_PRA			; /TK0 low = on cylinder 0
+		beq.b   .found
+		moveq   #3,d0				; 3ms
+		moveq   #-1,d1				; outwards
+		bsr.w   StepHead
+		dbra    d2,.check
+		moveq   #ERR_RANGE,d0			; never found track 0
+		bra.b   .exit
+.found:		move.w  FR_DRIVE(a6),d0
+		add.w   d0,d0
+		lea.l   DriveTrackTable(pc),a0
+		clr.w   (a0,d0.w)			; now on track 0
+		moveq   #0,d0
+.exit:		movem.l (a7)+,d2
+		rts
+
+; StepHead - one step: d1 >= 0 inwards (DIR low), < 0 outwards (DIR high);
+; pulse /STEP low then high; wait d0 ms.
 StepHead:
-		move.l  d0,-(a7)                          ; $0850
-		bsr.w   $886                              ; $0852
-		tst.b   d1                                ; $0856
-		bmi.b   $85e                              ; $0858
-		bclr.l  #$1,d0                            ; $085a
-		bclr.l  #$0,d0                            ; $085e
-		move.b  d0,$bfd100.l                      ; $0862
-		bset.l  #$0,d0                            ; $0868
-		move.b  d0,$bfd100.l                      ; $086c
-		move.l  (a7)+,d0                          ; $0872
-		bsr.w   $8ba                              ; $0874
-		rts                                       ; $0878
+		move.l  d0,-(a7)
+		bsr.w   DriveSelectBits			; d0 = port value for this drive
+		tst.b   d1
+		bmi.b   .pulse
+		bclr.l  #$1,d0				; DIR low = towards the centre
+.pulse:		bclr.l  #$0,d0				; /STEP low
+		move.b  d0,CIAB_PRB
+		bset.l  #$0,d0				; /STEP high
+		move.b  d0,CIAB_PRB
+		move.l  (a7)+,d0
+		bsr.w   DelayMs
+		rts
+
+; SelectDrive - put the drive's select/side bits on CIA-B port B
 SelectDrive:
-		bsr.w   $886                              ; $087a
-		move.b  d0,$bfd100.l                      ; $087e
-		rts                                       ; $0884
+		bsr.w   DriveSelectBits
+		move.b  d0,CIAB_PRB
+		rts
+
+; DriveSelectBits - d0.b = port B value: current /MTR kept, /SELx low for our
+; drive, /SIDE low (upper head) if the drive's current track is odd, DIR and
+; /STEP high.
 DriveSelectBits:
-		movem.w d1-d2,-(a7)                       ; $0886
-		move.w  -$24(a6),d0                       ; $088a
-		move.b  $bfd100.l,d2                      ; $088e
-		ori.b   #$7f,d2                           ; $0894
-		addi.b  #$3,d0                            ; $0898
-		bclr.l  d0,d2                             ; $089c
-		subi.b  #$3,d0                            ; $089e
-		add.w   d0,d0                             ; $08a2
-		move.w  DriveTrackTable(pc,d0.w),d1       ; $08a4  odd track = upper head
-		btst.l  #$0,d1                            ; $08a8
-		beq.b   $8b2                              ; $08ac
-		bclr.l  #$2,d2                            ; $08ae
-		move.b  d2,d0                             ; $08b2
-		movem.w (a7)+,d1-d2                       ; $08b4
-		rts                                       ; $08b8
+		movem.w d1-d2,-(a7)
+		move.w  FR_DRIVE(a6),d0
+		move.b  CIAB_PRB,d2
+		ori.b   #$7f,d2				; all high except /MTR
+		addi.b  #$3,d0
+		bclr.l  d0,d2				; /SELx low
+		subi.b  #$3,d0
+		add.w   d0,d0
+		move.w  DriveTrackTable(pc,d0.w),d1
+		btst.l  #$0,d1				; odd track = side 1
+		beq.b   .side0
+		bclr.l  #$2,d2				; /SIDE low = upper head
+.side0:		move.b  d2,d0
+		movem.w (a7)+,d1-d2
+		rts
 
-;-----------------------------------------------------------------------------
-; DelayMs / StartTimer1ms - CIA-B timer A one-shot, $02cc ticks (~1ms PAL)
-;-----------------------------------------------------------------------------
+;=============================================================================
+; Timing - CIA-B timer A in one-shot mode, $02cc ticks = 716 / 709,379 Hz
+; = 1.009ms on a PAL machine.
+;=============================================================================
+
+; DelayMs - busy-wait d0 milliseconds
 DelayMs:
-		bsr.w   $8dc                              ; $08ba
-		btst.b  #$0,$bfde00.l                     ; $08be
-		bne.b   $8be                              ; $08c6
-		subq.l  #$1,d0                            ; $08c8
-		bne.b   $8ba                              ; $08ca
-		rts                                       ; $08cc
-TimerTick:
-		btst.b  #$0,$bfde00.l                     ; $08ce
-		bne.b   $8f4                              ; $08d6
-		subq.l  #$1,d0                            ; $08d8
-		beq.b   $8f4                              ; $08da
-StartTimer1ms:
-		move.b  #$8,$bfde00.l                     ; $08dc  CIA-B CRA: one-shot
-		move.b  #$cc,$bfd400.l                    ; $08e4  TALO
-		move.b  #$2,$bfd500.l                     ; $08ec  TAHI -> $02cc, starts timer
-		rts                                       ; $08f4
+		bsr.w   StartTimer1ms
+.wait:		btst.b  #$0,CIAB_CRA			; START clears when it runs out
+		bne.b   .wait
+		subq.l  #$1,d0
+		bne.b   DelayMs
+		rts
 
-; Current cylinder for drives 0-3 ($ffff = unknown, forces a recalibrate)
+; TimerTick - for polling loops with d0 = milliseconds left. Returns Z clear
+; while time remains; when a 1ms period has ended, counts d0 down and starts
+; the next. Z set = timed out.
+TimerTick:
+		btst.b  #$0,CIAB_CRA			; still running: Z clear
+		bne.b   TT_Return
+		subq.l  #$1,d0
+		beq.b   TT_Return			; Z set: time up
+
+; StartTimer1ms - one-shot, load $02cc; writing TAHI starts it (Z clear)
+StartTimer1ms:
+		move.b  #$8,CIAB_CRA			; RUNMODE = one-shot
+		move.b  #$cc,CIAB_TALO
+		move.b  #$2,CIAB_TAHI
+TT_Return:	rts
+
+; Current track of drives 0-3; $ffff = unknown, forces a recalibrate
 DriveTrackTable:
-		dc.w	$ffff,$ffff,$ffff,$ffff	; $08f6
+		dc.w	$ffff,$ffff,$ffff,$ffff
 
 ;-----------------------------------------------------------------------------
-; End of relocated code. Bytes from here to $9ff were never copied; they are
-; leftover mastering data and serve only as the start of the MFM work area.
+; End of the relocated code ($8fe). Everything from here to $9ff is leftover
+; mastering data that was never copied. MFMBuffer only marks where the MFM
+; work buffer starts in relocated memory ($7c900).
 ;-----------------------------------------------------------------------------
 MFMBuffer:
-		dc.w	$0000,$0000,$0000,$0006,$8da8,$0000,$0000,$0000	; $08fe
-		dc.w	$0000,$0000,$0003,$3000,$0000,$0000,$0000,$0000	; $090e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $091e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $092e
-		dc.w	$0000,$0000,$0000,$0003,$9800,$0000,$0000,$0000	; $093e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $094e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $095e
-		dc.w	$0000,$0000,$0000,$0000,$0003,$e180,$0000,$0000	; $096e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $097e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $098e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0003,$c0c0,$0000	; $099e
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $09ae
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $09be
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0003,$ffc0	; $09ce
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $09de
-		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000	; $09ee
-		dc.w	$0000	; $09fe
+		dc.w	$0000,$0000,$0000,$0006,$8da8,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0003,$3000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0003,$9800,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0003,$e180,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0003,$c0c0,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0003,$ffc0
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000,$0000,$0000,$0000,$0000,$0000,$0000,$0000
+		dc.w	$0000

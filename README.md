@@ -16,7 +16,8 @@ not analysed.
 | `data/main_0600.bin` | sectors 100–807: the whole game, 362,496 bytes, load/run address `$600` |
 | `data/dos/` | files from the AmigaDOS file system (`ik.s`, `ik.bin`, `Trashcan.info`) |
 | `src/bootblock.s` | commented boot block, rebuilds **byte-identical** |
-| `src/loader.s` | commented stage-2 loader + Rob Northen trackloader, rebuilds **byte-identical** |
+| `src/loader.s` | hand-commented stage-2 loader and Rob Northen trackloader, rebuilds **byte-identical** |
+| `docs/LOADER.md` | how the loader works: relocation, `RN_DiskIO` interface, stack frame, MFM buffer, two-pass track read, drive control |
 | `src/main.s` | the whole game (generated, labelled, partly commented), rebuilds **byte-identical** |
 | `docs/FORMATS.md` | display, picture, fighter, font, sound-effect and music formats |
 | `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font (PNG) |
@@ -83,7 +84,7 @@ The image is built in the same order the disk was mastered:
 In total, 1412 of the 1760 sectors are generated from source or data.
 
 `tools/extract_all.sh` redoes the whole pipeline from the IPF: decode, split, extract,
-regenerate the residue, build and verify. `capstone` is needed only to regenerate `loader.s`.
+regenerate the residue, build and verify.
 
 ## The IPF
 
@@ -104,7 +105,7 @@ regenerate the residue, build and verify. `capstone` is needed only to regenerat
    never returns to the OS. The text *"Copylock Amiga (c)1988-90 Rob Northen Computing"*
    follows the code and is never referenced.
 2. **Stage-2** (`src/loader.s`, `$000`). Points the TRAP #0 vector at itself and executes
-   TRAP #0 to enter supervisor mode. Then it sets `SR=$2700`, disables INTENA and copper DMA,
+   TRAP #0 to make sure of supervisor mode. Then it raises the interrupt mask to 7, disables INTENA and copper DMA,
    sets `SSP=$80000`, blacks out the palette and clears the sprites. It copies its own
    loader code (`$64–$8FD`) down to `$7C066` and runs it from there.
 3. **LoadGame** (`$064`). Calls `RN_DiskIO` with drive 0, sector 100, count 708,
@@ -117,16 +118,9 @@ regenerate the residue, build and verify. `capstone` is needed only to regenerat
 
 ### RN_DiskIO (Rob Northen trackloader)
 
-A complete read/write/format routine:
-
-- **Hardware.** CIA-A/B drive select, motor, step and head; seek with recalibration to
-  track 0 and a per-drive cylinder table; CIA-B timer A for 1 ms delays.
-- **Reading.** Disk DMA with sync `$4489` and ADKCON MFM fast mode. It does a short
-  "which sector is under the head" read, then reads the whole track split at the gap, so it
-  never waits a full revolution.
-- **Decoding and writing.** Decodes with the blitter (odd/even merge in one pass) and
-  encodes in four blitter passes. Writes use precompensation from cylinder 80 inward.
-  Error codes `$18`–`$1E` are documented in the source header.
+A complete read/write/format routine that keeps all its state in a `link a6,#-$24` stack
+frame. It reads a track in two disk DMA transfers split at the track gap, and decodes the
+sectors with the blitter while the DMA is still running. See **`docs/LOADER.md`**.
 
 ## Disk map (sector = 512 bytes; track = sector / 11)
 
