@@ -25,7 +25,7 @@ not analysed.
 | `docs/MUSIC.md` | the music player and song: stream format, commands, channel block, instruments, envelopes, the `dl.` module, editing |
 | `docs/FORMATS.md` | display, picture, fighter, font, sound-effect and music formats |
 | `docs/FIGHT.md` | the fight: moves and animation tables, joystick mapping, computer opponents, hits and points (generated with the real table values) |
-| `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font; every move as a frame strip (PNG) |
+| `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font; every move as a frame strip; strike and target points (PNG) |
 | `data/assets/audio/` | 18 sound effects and 15 music instruments (WAV), with tables; `dl.IK+` module for EaglePlayer/UADE |
 | `data/disk/residue.bin` + `.map` | the 348 sectors that can't be generated (see below) |
 | `tools/` | IPF decoder, OFS extractor, ADF builder, labelled disassembler, boot-block checksum fixer |
@@ -57,6 +57,7 @@ commented. The bonus rounds, hall of fame and title-sequence steps still mostly 
 python3 tools/extract_gfx.py   data/main_0600.bin data/assets/gfx
 python3 tools/extract_audio.py data/main_0600.bin data/assets/audio [--render music.wav]
 python3 tools/extract_moves.py data/main_0600.bin data/assets/gfx      # after extract_gfx
+python3 tools/extract_hits.py  data/main_0600.bin data/assets/gfx      # after extract_gfx
 python3 tools/gen_fight_doc.py data/main_0600.bin tools/fight_doc.md.in > docs/FIGHT.md
 python3 tools/ikmusic.py       data/main_0600.bin --render music.wav     # 7m37s, 44.1 kHz
 ```

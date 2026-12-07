@@ -219,7 +219,7 @@ L_010f2:
 		addq.b  #$1,(FramesElapsed).w                     ; $010f2
 		addq.b  #$1,(D_007e0).w                           ; $010f6
 		addq.b  #$1,(D_0085c).w                           ; $010fa
-		lea.l   (D_008bb).w,a0                            ; $010fe
+		lea.l   (PopupTimer).w,a0                         ; $010fe
 		move.w  #$2,d1                                    ; $01102
 L_01106:
 		tst.b   (a0)                                      ; $01106

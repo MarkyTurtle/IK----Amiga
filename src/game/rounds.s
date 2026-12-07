@@ -137,8 +137,8 @@ GS3_BoutOver:
 		lea.l   (D_05ccd).w,a1                            ; $05d2e
 		lea.l   (D_00695).w,a2                            ; $05d32
 		lea.l   (FighterPoints).w,a3                      ; $05d36
-		lea.l   (D_00843).w,a4                            ; $05d3a
-		lea.l   (D_00846).w,a5                            ; $05d3e
+		lea.l   (ScoreHigh).w,a4                          ; $05d3a
+		lea.l   (ScoreLow).w,a5                           ; $05d3e
 		lea.l   (HumanControlled).w,a6                    ; $05d42
 		clr.w   d1                                        ; $05d46
 		clr.w   d2                                        ; $05d48
@@ -213,9 +213,9 @@ L_05e38:
 		move.w  #$2,d2                                    ; $05e3c
 		lea.l   (D_007ff).w,a0                            ; $05e40
 		lea.l   (RequestedMove).w,a1                      ; $05e44
-		lea.l   (D_008be).w,a2                            ; $05e48
-		lea.l   (D_008bb).w,a3                            ; $05e4c
-		lea.l   (D_00698).w,a4                            ; $05e50
+		lea.l   (DownTimer).w,a2                          ; $05e48
+		lea.l   (PopupTimer).w,a3                         ; $05e4c
+		lea.l   (RecoverTimer).w,a4                       ; $05e50
 		lea.l   (IdleCounter).w,a5                        ; $05e54
 L_05e58:
 		clr.b   (a0,d2.w)                                 ; $05e58
@@ -342,7 +342,7 @@ L_06048:
 		move.b  #$32,(D_007d1).w                          ; $0604e
 		jsr     (L_0656c).l                               ; $06054
 L_0605a:
-		move.b  #$1,(D_0083c).w                           ; $0605a
+		move.b  #$1,(ScoreAdd).w                          ; $0605a
 		clr.b   (D_007d5).w                               ; $06060
 		move.b  (D_00695).w,(CurrentFighter).w            ; $06064
 		move.b  (RoundClock).w,d0                         ; $0606a
@@ -350,7 +350,7 @@ L_0605a:
 		move.b  #$1,d3                                    ; $06072
 		sbcd.b  d3,d0                                     ; $06076
 		move.b  d0,(RoundClock).w                         ; $06078
-		jsr     (L_07d44).l                               ; $0607c
+		jsr     (AddScore).l                              ; $0607c
 		jsr     (L_06bba).l                               ; $06082
 		jsr     (L_0a938).l                               ; $06088
 		clr.b   (D_007d1).w                               ; $0608e
@@ -486,8 +486,8 @@ L_0623a:
 ; Called from ClearGameVariables, GS3_BoutOver, MainLoop
 ResetBout:
 		nop                                               ; $0623c
-		lea.l   (D_00843).w,a0                            ; $0623e
-		lea.l   (D_00846).w,a1                            ; $06242
+		lea.l   (ScoreHigh).w,a0                          ; $0623e
+		lea.l   (ScoreLow).w,a1                           ; $06242
 		lea.l   (FighterPoints).w,a2                      ; $06246
 		lea.l   (LastPlayerMove).w,a3                     ; $0624a
 		move.b  #$2,(CurrentFighter).w                    ; $0624e
@@ -499,12 +499,12 @@ L_0625a:
 		clr.b   (a1,d1.w)                                 ; $06264
 		clr.b   (a2,d1.w)                                 ; $06268
 		clr.b   (a3,d1.w)                                 ; $0626c
-		clr.b   (D_00842).w                               ; $06270
-		clr.b   (D_0083c).w                               ; $06274
+		clr.b   (PointsAwarded).w                         ; $06270
+		clr.b   (ScoreAdd).w                              ; $06274
 		clr.b   (D_007d5).w                               ; $06278
 		movem.l a0-a3,-(a7)                               ; $0627c
 		jsr     (AwardPoints).l                           ; $06280
-		jsr     (L_07d44).l                               ; $06286
+		jsr     (AddScore).l                              ; $06286
 		movem.l (a7)+,a0-a3                               ; $0628c
 		subq.b  #$1,(CurrentFighter).w                    ; $06290
 		subq.b  #$1,(D_00679).w                           ; $06294

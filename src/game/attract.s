@@ -75,7 +75,7 @@ L_025c2:
 		clr.b   (a0,d2.w)                                 ; $025c6
 		lea.l   (HitTaken).w,a0                           ; $025ca
 		clr.b   (a0,d2.w)                                 ; $025ce
-		lea.l   (D_00814).w,a0                            ; $025d2
+		lea.l   (OnFloor).w,a0                            ; $025d2
 		clr.b   (a0,d2.w)                                 ; $025d6
 		jsr     (StartMove).l                             ; $025da
 		move.b  #$57,d0                                   ; $025e0

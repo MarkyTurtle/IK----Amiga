@@ -17,9 +17,9 @@ The companion documents are:
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
 | Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,880 instructions, 1,894 labels |
-| Named so far | 236 labels, 87 comment blocks, 131 commented lines; "called from" lines on 224 routines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit scoring |
-| Not yet | the hit-box geometry tables, the two bonus rounds, hall of fame, title-sequence steps, the second code block's internals |
+| Named so far | 283 labels, 95 comment blocks, 134 commented lines; "called from" lines on 224 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring |
+| Not yet | the two bonus rounds, hall of fame, title-sequence steps, the second code block's internals |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -354,14 +354,17 @@ description, with the move list, joystick tables and computer-opponent tables, i
 | `SetRoundSkill` | `$06F04` | per-round skill from `Difficulty` and `RoundSkillTable` |
 | `MeasureRange` | `$07402` | `Range`, `RangeCoarse`, `Relation` between two fighters |
 | `CheckHits` / `HitCheck` | `$07666` / `$078D2` | hit detection, half or full point |
+| `AttackFrames` ... `BodyEdge` | `$074B0`-`$07665` | strike points, target points, scores, down times |
+| `AddScore` | `$07D44` | add to the BCD score |
+| `DrawDazedStars` / `DrawScorePopup` / `DrawImpactFlash` | `$091D6` / `$09290` / `$092FE` | hit effects |
 | `AwardPoints` | `$07CCC` | add points, redraw markers |
 | `StartMove` / `NextMove` | `$09830` / `$097B0` | start a move / pick the next one |
 | `AnimateFighter` | `$098F8` | one animation step |
 | `MoveStartStep` / `MoveStepFrame` / `MoveStepDX` / `MoveStepFlags` | `$09E0A` / `$09E34` / `$09F28` / `$0A01C` | the 42 moves |
 | `JoyMovesRight` / `JoyMovesLeft` / `JoyBlockRight` / `JoyBlockLeft` | `$06E6C`-`$06ECC` | joystick to move |
 
-**Next layer.** The bonus rounds (`GS5_BonusBalls`, `GS7_BonusBombs`), the hall of fame,
-the attract-mode script and the hit-box tables at `$74BB`-`$758D`.
+**Next layer.** The bonus rounds (`GS5_BonusBalls`, `GS7_BonusBombs`), the hall of fame
+and the attract-mode script.
 
 ## Oddities worth knowing
 

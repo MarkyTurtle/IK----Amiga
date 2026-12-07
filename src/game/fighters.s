@@ -34,9 +34,9 @@ DrawCurrentFighter:
 		blt.w   L_093c6                                   ; $093a6
 		cmpi.w  #$2f,(D_00940).w                          ; $093aa
 		bgt.w   L_093c6                                   ; $093b0
-		jsr     (L_09290).l                               ; $093b4
-		jsr     (L_091d6).l                               ; $093ba
-		jsr     (L_092fe).l                               ; $093c0
+		jsr     (DrawScorePopup).l                        ; $093b4
+		jsr     (DrawDazedStars).l                        ; $093ba
+		jsr     (DrawImpactFlash).l                       ; $093c0
 L_093c6:
 		rts                                               ; $093c6
 
@@ -488,7 +488,7 @@ L_09844:
 		clr.b   (a0,d2.w)                                 ; $0988c
 		lea.l   (D_0081d).w,a0                            ; $09890
 		clr.b   (a0,d2.w)                                 ; $09894
-		lea.l   (D_00814).w,a0                            ; $09898
+		lea.l   (OnFloor).w,a0                            ; $09898
 		clr.b   (a0,d2.w)                                 ; $0989c
 		rts                                               ; $098a0
 D_098a2:
@@ -497,7 +497,13 @@ D_098a2:
 		dc.b	$24,$14,$18,$18,$14,$13,$1b,$1e,$15,$22,$22,$23,$18,$1f,$22,$23	; $098c2
 		dc.b	$08,$10,$18,$18,$22,$22,$1a,$17,$1e,$1f,$17,$15,$18,$16,$19,$1c	; $098d2
 		dc.b	$18,$14,$1c,$23,$23,$1d,$0d,$0d,$00,$00,$00,$00,$00,$00,$00,$00	; $098e2
-D_098f2:
+
+;-----------------------------------------------------------------------------
+; CpuGetUpAt[Difficulty] - a computer fighter on the floor gets up
+; once DownTimer is 0 and RecoverTimer has fallen to this value.
+; A human gets up by moving the joystick, or when RecoverTimer runs out.
+;-----------------------------------------------------------------------------
+CpuGetUpAt:
 		dc.b	$7d,$64,$4b,$32,$19,$00	; $098f2
 
 ;-----------------------------------------------------------------------------
@@ -520,19 +526,19 @@ AnimateFighter:
 		bne.w   L_09914                                   ; $0990a
 		jmp     (L_09a2c).l                               ; $0990e
 L_09914:
-		lea.l   (D_00814).w,a0                            ; $09914
+		lea.l   (OnFloor).w,a0                            ; $09914
 		move.b  (a0,d2.w),d0                              ; $09918
 		beq.w   L_099b2                                   ; $0991c
-		lea.l   (D_008be).w,a0                            ; $09920
+		lea.l   (DownTimer).w,a0                          ; $09920
 		move.b  (a0,d2.w),d0                              ; $09924
 		bne.w   L_099ac                                   ; $09928
 		lea.l   (HumanControlled).w,a0                    ; $0992c
 		move.b  (a0,d2.w),d0                              ; $09930
 		bne.w   L_09998                                   ; $09934
 		move.b  (Difficulty).w,d1                         ; $09938
-		lea.l   (D_00698).w,a0                            ; $0993c
+		lea.l   (RecoverTimer).w,a0                       ; $0993c
 		move.b  (a0,d2.w),d0                              ; $09940
-		lea.l   (D_098f2).l,a0                            ; $09944
+		lea.l   (CpuGetUpAt).l,a0                         ; $09944
 		clr.w   d3                                        ; $0994a
 		move.b  (a0,d1.w),d3                              ; $0994c
 		cmp.w   d3,d0                                     ; $09950
@@ -560,7 +566,7 @@ L_09998:
 		lea.l   (RequestedMove).w,a0                      ; $09998
 		move.b  (a0,d2.w),d0                              ; $0999c
 		bne.b   L_0995a                                   ; $099a0
-		lea.l   (D_00698).w,a0                            ; $099a2
+		lea.l   (RecoverTimer).w,a0                       ; $099a2
 		move.b  (a0,d2.w),d0                              ; $099a6
 		beq.b   L_0995a                                   ; $099aa
 L_099ac:
@@ -741,9 +747,9 @@ L_09c26:
 		move.b  (a0,d2.w),d0                              ; $09c2a
 		andi.w  #$20,d0                                   ; $09c2e
 		beq.w   L_09c48                                   ; $09c32
-		lea.l   (D_00814).w,a0                            ; $09c36
+		lea.l   (OnFloor).w,a0                            ; $09c36
 		move.b  #$1,(a0,d2.w)                             ; $09c3a
-		lea.l   (D_008e0).w,a0                            ; $09c40
+		lea.l   (ImpactFlash).w,a0                        ; $09c40
 		clr.b   (a0,d2.w)                                 ; $09c44
 L_09c48:
 		jsr     (L_09cc6).l                               ; $09c48

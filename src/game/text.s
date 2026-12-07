@@ -509,13 +509,18 @@ D_091a6:
 		dc.b	$00,$02,$21,$dc,$00,$02,$1a,$5e,$00,$02,$21,$dc,$00,$02,$1a,$5e	; $091a6
 		dc.b	$00,$02,$21,$dc,$00,$02,$1a,$5e,$00,$02,$21,$de,$00,$02,$1a,$5c	; $091b6
 		dc.b	$00,$02,$21,$de,$00,$02,$1a,$5c,$00,$02,$21,$de,$00,$02,$1a,$5c	; $091c6
-; --- L_091d6: called from DrawCurrentFighter
-L_091d6:
+
+;-----------------------------------------------------------------------------
+; DrawDazedStars - circling stars over a fighter lying on frame 39,
+; 43 or 47 while DownTimer runs (StarPhase 0-4).
+;-----------------------------------------------------------------------------
+; Called from DrawCurrentFighter
+DrawDazedStars:
 		move.w  (D_0093e).w,d0                            ; $091d6
-		lea.l   (D_008be).w,a0                            ; $091da
+		lea.l   (DownTimer).w,a0                          ; $091da
 		tst.b   (a0,d0.w)                                 ; $091de
 		beq.w   L_0928e                                   ; $091e2
-		lea.l   (D_008c1).w,a0                            ; $091e6
+		lea.l   (StarPhase).w,a0                          ; $091e6
 		addq.b  #$1,(a0,d0.w)                             ; $091ea
 		cmpi.b  #$5,(a0,d0.w)                             ; $091ee
 		blt.w   L_091fc                                   ; $091f4
@@ -563,27 +568,33 @@ L_09234:
 		jsr     (L_1bb12).l                               ; $09288
 L_0928e:
 		rts                                               ; $0928e
-; --- L_09290: called from DrawCurrentFighter
-L_09290:
+
+;-----------------------------------------------------------------------------
+; DrawScorePopup - the "100".."1000" tag (PopupValue) in the
+; attacker's colour (PopupColour) over the victim while PopupTimer
+; runs (DownTimer - 25 frames).
+;-----------------------------------------------------------------------------
+; Called from DrawCurrentFighter
+DrawScorePopup:
 		clr.w   d0                                        ; $09290
 		clr.w   d1                                        ; $09292
 		clr.w   d2                                        ; $09294
 		clr.w   d3                                        ; $09296
-		lea.l   (D_008bb).w,a0                            ; $09298
+		lea.l   (PopupTimer).w,a0                         ; $09298
 		move.w  (D_0093e).w,d0                            ; $0929c
 		tst.b   (a0,d0.w)                                 ; $092a0
 		beq.w   L_092fc                                   ; $092a4
-		lea.l   (D_008c4).w,a0                            ; $092a8
+		lea.l   (PopupValue).w,a0                         ; $092a8
 		clr.l   d3                                        ; $092ac
 		move.b  (a0,d0.w),d3                              ; $092ae
 		mulu.w  #$4,d3                                    ; $092b2
-		lea.l   (D_008c7).w,a0                            ; $092b6
+		lea.l   (PopupColour).w,a0                        ; $092b6
 		move.b  (a0,d0.w),d1                              ; $092ba
 		mulu.w  #$640,d1                                  ; $092be
 		add.w   d1,d3                                     ; $092c2
 		addi.l  #$234ac,d3                                ; $092c4
 		movea.l d3,a0                                     ; $092ca
-		lea.l   (D_008ca).w,a1                            ; $092cc
+		lea.l   (PopupX).w,a1                             ; $092cc
 		clr.w   d1                                        ; $092d0
 		clr.w   d2                                        ; $092d2
 		move.b  (a1,d0.w),d1                              ; $092d4
@@ -598,9 +609,14 @@ L_09290:
 		jsr     (L_1bb12).l                               ; $092f6
 L_092fc:
 		rts                                               ; $092fc
-; --- L_092fe: called from DrawCurrentFighter
-L_092fe:
-		lea.l   (D_008e0).w,a0                            ; $092fe
+
+;-----------------------------------------------------------------------------
+; DrawImpactFlash - the burst drawn while a knocked-back fighter is
+; on frames 40-42 (ImpactFlash set by HitReaction bit 7).
+;-----------------------------------------------------------------------------
+; Called from DrawCurrentFighter
+DrawImpactFlash:
+		lea.l   (ImpactFlash).w,a0                        ; $092fe
 		move.w  (D_0093e).w,d0                            ; $09302
 		tst.b   (a0,d0.w)                                 ; $09306
 		beq.w   L_09364                                   ; $0930a
@@ -616,7 +632,7 @@ L_092fe:
 		movea.l d3,a0                                     ; $09332
 		lea.l   $2(a0),a6                                 ; $09334
 		move.w  #$83,d2                                   ; $09338
-		lea.l   (D_008e5).w,a1                            ; $0933c
+		lea.l   (ImpactX).w,a1                            ; $0933c
 		clr.w   d1                                        ; $09340
 		move.b  (a1,d0.w),d1                              ; $09342
 		movea.l (ScreenBack).w,a1                         ; $09346

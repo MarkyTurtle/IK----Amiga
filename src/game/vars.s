@@ -107,7 +107,7 @@ CurrentFighter:
 		dc.b	$00	; $0067a
 ThisFighter:
 		dc.b	$00	; $0067b
-D_0067c:
+HitBand:
 		dc.b	$00	; $0067c
 FighterFrame:
 		dc.b	$00	; $0067d
@@ -157,7 +157,7 @@ D_00696:
 		dc.b	$00	; $00696
 D_00697:
 		dc.b	$00	; $00697
-D_00698:
+RecoverTimer:
 		dc.b	$00,$00,$00,$00	; $00698
 D_0069c:
 		dc.b	$00	; $0069c
@@ -277,7 +277,7 @@ D_007ce:
 		dc.b	$00	; $007ce
 RoundNumber:
 		dc.b	$00	; $007cf
-D_007d0:
+AttackType:
 		dc.b	$00	; $007d0
 D_007d1:
 		dc.b	$00	; $007d1
@@ -333,7 +333,7 @@ D_00810:
 		dc.b	$00	; $00810
 IdleCounter:
 		dc.b	$00,$00,$00	; $00811
-D_00814:
+OnFloor:
 		dc.b	$00,$00,$00	; $00814
 Attacking:
 		dc.b	$00,$00,$00	; $00817
@@ -351,29 +351,29 @@ D_0082a:
 		dc.b	$00,$00,$00,$00	; $0082a
 FramesElapsed:
 		dc.b	$00,$00,$00,$00,$00,$00,$00	; $0082e
-D_00835:
+VictimShape:
 		dc.b	$00	; $00835
-D_00836:
+StrikeGap:
 		dc.b	$00	; $00836
-D_00837:
+Facings:
 		dc.b	$00	; $00837
-D_00838:
+StrikeWidth:
 		dc.b	$00,$00	; $00838
-D_0083a:
+StrikeX:
 		dc.b	$00	; $0083a
-D_0083b:
+BodyX:
 		dc.b	$00	; $0083b
-D_0083c:
+ScoreAdd:
 		dc.b	$00	; $0083c
 Difficulty:
 		dc.b	$00,$00	; $0083d
 ClockFrames:
 		dc.b	$00,$00,$00	; $0083f
-D_00842:
+PointsAwarded:
 		dc.b	$00	; $00842
-D_00843:
+ScoreHigh:
 		dc.b	$00,$00,$00	; $00843
-D_00846:
+ScoreLow:
 		dc.b	$00,$00,$00,$00	; $00846
 JoyValue:
 		dc.b	$00,$00	; $0084a
@@ -464,23 +464,23 @@ D_008a9:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $008a9
 D_008b9:
 		dc.b	$00	; $008b9
-D_008ba:
+HitPairIndex:
 		dc.b	$00	; $008ba
-D_008bb:
+PopupTimer:
 		dc.b	$00,$00,$00	; $008bb
-D_008be:
+DownTimer:
 		dc.b	$00,$00	; $008be
 D_008c0:
 		dc.b	$00	; $008c0
-D_008c1:
+StarPhase:
 		dc.b	$00,$00,$00	; $008c1
-D_008c4:
+PopupValue:
 		dc.b	$00,$00,$00	; $008c4
-D_008c7:
+PopupColour:
 		dc.b	$00,$00,$00	; $008c7
-D_008ca:
+PopupX:
 		dc.b	$00,$00,$00	; $008ca
-D_008cd:
+PopupY:
 		dc.b	$00,$00,$00,$00,$00,$00	; $008cd
 D_008d3:
 		dc.b	$00	; $008d3
@@ -502,9 +502,9 @@ D_008de:
 		dc.b	$00	; $008de
 D_008df:
 		dc.b	$00	; $008df
-D_008e0:
+ImpactFlash:
 		dc.b	$00,$00,$00,$00,$00	; $008e0
-D_008e5:
+ImpactX:
 		dc.b	$00,$00,$00	; $008e5
 D_008e8:
 		dc.b	$00	; $008e8
@@ -530,7 +530,7 @@ D_008fa:
 		dc.b	$00	; $008fa
 D_008fb:
 		dc.b	$00	; $008fb
-D_008fc:
+HoldAtCheck:
 		dc.b	$00,$00,$00	; $008fc
 AiReactSkill:
 		dc.b	$00	; $008ff

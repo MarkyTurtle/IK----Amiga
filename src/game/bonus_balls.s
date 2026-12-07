@@ -74,8 +74,8 @@ L_0b7f4:
 		move.b  d0,(D_007d5).w                            ; $0b80e
 		move.w  #$50,d0                                   ; $0b812
 		move.b  d0,(D_0084c).w                            ; $0b816
-		move.b  d0,(D_0083c).w                            ; $0b81a
-		jsr     (L_07d44).w                               ; $0b81e
+		move.b  d0,(ScoreAdd).w                           ; $0b81a
+		jsr     (AddScore).w                              ; $0b81e
 		move.b  #$64,(D_007d1).w                          ; $0b822
 		move.b  #$15,(D_00691).w                          ; $0b828
 		jsr     (L_0b93e).l                               ; $0b82e
@@ -85,7 +85,7 @@ L_0b7f4:
 		jmp     (L_0b8ac).l                               ; $0b846
 L_0b84c:
 		move.b  (D_00679).w,d2                            ; $0b84c
-		lea.l   (D_00814).w,a0                            ; $0b850
+		lea.l   (OnFloor).w,a0                            ; $0b850
 		clr.b   (a0,d2.w)                                 ; $0b854
 		lea.l   (HitTaken).w,a0                           ; $0b858
 		move.b  #$1,(a0,d2.w)                             ; $0b85c
@@ -98,7 +98,7 @@ L_0b874:
 		clr.w   d1                                        ; $0b876
 		clr.w   d2                                        ; $0b878
 		move.b  (D_00679).w,d2                            ; $0b87a
-		lea.l   (D_00814).w,a0                            ; $0b87e
+		lea.l   (OnFloor).w,a0                            ; $0b87e
 		tst.b   (a0,d2.w)                                 ; $0b882
 		bne.w   L_0b890                                   ; $0b886
 		jsr     (AnimateFighter).l                        ; $0b88a
@@ -285,7 +285,7 @@ L_0bb10:
 		lea.l   (D_0070b).w,a0                            ; $0bb20
 		move.b  d0,(a0,d1.w)                              ; $0bb24
 		jsr     (L_0beda).l                               ; $0bb28
-		move.b  #$1,(D_0083c).w                           ; $0bb2e
+		move.b  #$1,(ScoreAdd).w                          ; $0bb2e
 		move.b  (CurrentFighter).w,d0                     ; $0bb34
 		move.w  d0,-(a7)                                  ; $0bb38
 		move.b  (D_00679).w,(CurrentFighter).w            ; $0bb3a

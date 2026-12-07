@@ -80,8 +80,8 @@ L_0c6ae:
 		move.b  d0,(D_007d5).w                            ; $0c6c8
 		move.w  #$50,d0                                   ; $0c6cc
 		move.b  d0,(D_0084c).w                            ; $0c6d0
-		move.b  d0,(D_0083c).w                            ; $0c6d4
-		jsr     (L_07d44).w                               ; $0c6d8
+		move.b  d0,(ScoreAdd).w                           ; $0c6d4
+		jsr     (AddScore).w                              ; $0c6d8
 		move.b  #$64,(D_007d1).w                          ; $0c6dc
 		move.b  #$15,(D_00691).w                          ; $0c6e2
 		jsr     (L_0c82e).l                               ; $0c6e8
@@ -89,7 +89,7 @@ L_0c6ae:
 		jmp     (L_0c766).l                               ; $0c6f4
 L_0c6fa:
 		move.b  (D_00679).w,d2                            ; $0c6fa
-		lea.l   (D_00814).w,a0                            ; $0c6fe
+		lea.l   (OnFloor).w,a0                            ; $0c6fe
 		clr.b   (a0,d2.w)                                 ; $0c702
 		lea.l   (HitTaken).w,a0                           ; $0c706
 		move.b  #$1,(a0,d2.w)                             ; $0c70a
@@ -102,7 +102,7 @@ L_0c722:
 		clr.w   d1                                        ; $0c724
 		clr.w   d2                                        ; $0c726
 		move.b  (D_00679).w,d2                            ; $0c728
-		lea.l   (D_00814).w,a0                            ; $0c72c
+		lea.l   (OnFloor).w,a0                            ; $0c72c
 		tst.b   (a0,d2.w)                                 ; $0c730
 		bne.w   L_0c73e                                   ; $0c734
 		jsr     (AnimateFighter).l                        ; $0c738
@@ -834,7 +834,7 @@ L_0d15a:
 		beq.w   L_0d21a                                   ; $0d210
 		jsr     (L_0beda).l                               ; $0d214
 L_0d21a:
-		move.b  #$1,(D_0083c).w                           ; $0d21a
+		move.b  #$1,(ScoreAdd).w                          ; $0d21a
 		move.b  (CurrentFighter).w,-(a7)                  ; $0d220
 		move.b  (D_00679).w,(CurrentFighter).w            ; $0d224
 		jsr     (L_07e18).w                               ; $0d22a

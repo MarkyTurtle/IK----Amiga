@@ -1799,7 +1799,7 @@ L_1bafe:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   L_1bb24                                   ; $1bb10
-; --- L_1bb12: called from L_06c42, L_06cee, L_07f18, L_0825a, L_091d6, L_09290 (+4 more)
+; --- L_1bb12: called from DrawDazedStars, DrawImpactFlash, DrawScorePopup, L_06c42, L_06cee, L_07f18 (+4 more)
 L_1bb12:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16

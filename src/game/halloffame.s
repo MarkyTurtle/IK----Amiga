@@ -165,7 +165,7 @@ L_0a334:
 		clr.b   (a0,d2.w)                                 ; $0a338
 		lea.l   (HitTaken).w,a0                           ; $0a33c
 		clr.b   (a0,d2.w)                                 ; $0a340
-		lea.l   (D_00814).w,a0                            ; $0a344
+		lea.l   (OnFloor).w,a0                            ; $0a344
 		clr.b   (a0,d2.w)                                 ; $0a348
 		jsr     (StartMove).l                             ; $0a34c
 		move.b  #$57,d0                                   ; $0a352
@@ -708,7 +708,7 @@ L_0ab94:
 		move.b  #$9,(D_00935).w                           ; $0abaa
 		move.w  #$2b1,(D_00658).w                         ; $0abb0
 		clr.w   d1                                        ; $0abb6
-		move.b  d1,(D_0067c).w                            ; $0abb8
+		move.b  d1,(HitBand).w                            ; $0abb8
 		move.b  (D_008fa).w,(D_00655).w                   ; $0abbc
 		clr.w   d0                                        ; $0abc2
 		move.b  (D_008fa).w,d2                            ; $0abc4
@@ -764,7 +764,7 @@ L_0abde:
 		jsr     (L_0a5e8).l                               ; $0ac80
 		addq.b  #$1,d2                                    ; $0ac86
 		addi.w  #$28,(D_00658).w                          ; $0ac88
-		addq.b  #$1,(D_0067c).w                           ; $0ac8e
+		addq.b  #$1,(HitBand).w                           ; $0ac8e
 		addq.b  #$1,(D_00655).w                           ; $0ac92
 		move.b  (D_00654).w,d0                            ; $0ac96
 		move.w  #$1,d3                                    ; $0ac9a
@@ -772,7 +772,7 @@ L_0abde:
 		move.b  d0,(D_00654).w                            ; $0aca0
 		cmpi.b  #$50,d0                                   ; $0aca4
 		bge.w   L_0acb8                                   ; $0aca8
-		move.b  (D_0067c).w,d1                            ; $0acac
+		move.b  (HitBand).w,d1                            ; $0acac
 		cmpi.b  #$6,d1                                    ; $0acb0
 		blt.w   L_0abde                                   ; $0acb4
 L_0acb8:
@@ -812,17 +812,17 @@ L_0ad16:
 		clr.w   d2                                        ; $0ad1e
 L_0ad20:
 		clr.w   d0                                        ; $0ad20
-		move.b  d0,(D_0067c).w                            ; $0ad22
+		move.b  d0,(HitBand).w                            ; $0ad22
 L_0ad26:
-		move.b  (D_0067c).w,d1                            ; $0ad26
+		move.b  (HitBand).w,d1                            ; $0ad26
 		move.w  d1,d2                                     ; $0ad2a
 		addq.w  #$1,d2                                    ; $0ad2c
 		jsr     (L_0ad54).l                               ; $0ad2e
 		bge.w   L_0ad3e                                   ; $0ad34
 		jsr     (L_0ad7e).l                               ; $0ad38
 L_0ad3e:
-		addq.b  #$1,(D_0067c).w                           ; $0ad3e
-		move.b  (D_0067c).w,d0                            ; $0ad42
+		addq.b  #$1,(HitBand).w                           ; $0ad3e
+		move.b  (HitBand).w,d0                            ; $0ad42
 		cmp.b   (D_00656).w,d0                            ; $0ad46
 		blt.b   L_0ad26                                   ; $0ad4a
 		subq.b  #$1,(D_00656).w                           ; $0ad4c

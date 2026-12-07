@@ -251,17 +251,119 @@ The chosen move goes into `RequestedMove`, and `NextMove` starts it at once.
 
 ## Hits and points
 
-`CheckHits` takes each pair in `HitPairs` whose attacker is on an attack
-frame, and runs `HitCheck`:
+### Which pairs are tested
 
-* the attack type comes from the attacker's frame (`$7544[frame]`, negative =
-  not an attack);
-* the reach and target areas come from the tables at `$74BB`-`$758D`, measured
-  from `FighterX` in the facing direction;
-* a hit sets `HitTaken` for the victim, and sets the points (`$842`). It is
-  1 (half a point) when `HalfPointTable[Relation]` is set, otherwise 2 (a full
-  point).
+`CheckHits` runs once a frame over the six attacker/victim pairs in
+`HitPairs`/`HitPairVictim`. A pair is tested only when all of these hold:
 
-`AwardPoints` adds the points to `FighterPoints` (maximum 7) and redraws the
-markers. Six half-point markers win the round.
+* the attacker's frame is one of the ten `AttackFrames`; its position in that
+  list is the `AttackType`;
+* the attacker's `HoldCounter` was under 2 at the start of the frame, so a
+  kick held out scores only as it lands;
+* the victim has not just been hit (`HitTaken`).
+
+After a hit, `HitPairSkip` jumps past the attacker's other pair, so each
+fighter can score at most once a frame.
+
+### Geometry
+
+`HitCheck` works in `FighterX` units (2 pixels). Each distance is measured
+forward from the fighter's X, and mirrored (`X + 40 - d`) for a fighter facing
+left.
+
+* **Strike point:** `StrikeX` = attacker X + `AttackReach[type]`.
+* **Victim shape:** `BodyShape[victim's frame]` gives the shape (-1: cannot be
+  hit). `BodyEdge[shape x 6 + point]` gives six target points (`$80` = none).
+  Judging by the values, these are two high points (the head), the back and
+  front of the body, and the back and front foot. Each attack can only reach
+  some of them (`AttackBands`: high kicks and head butts the head, punches
+  high, the low kick the body, sweeps the feet).
+* **The test:** for each point the attack can reach, `BodyX` = victim X +
+  edge. The attack hits if `StrikeX` is within `AttackWidth[type]` of `BodyX`
+  on the right side, which depends on which way each fighter faces (`Facings`
+  = `Relation & 3`).
+
+Two shapes are adjusted first:
+* a fighter caught mid-sweep (shape 23) is tested as shape 35 against the low
+  punch;
+* a fighter on frame 26 (shape 19) is tested as standing (shape 0) when
+  `Relation` is 0 or 7.
+
+`tools/extract_hits.py` draws all of this:
+* `data/assets/gfx/hits_attacks.png` shows each attack frame with its strike
+  point (red) and tolerance (orange), and the target points it can reach as
+  blue rows underneath;
+* `data/assets/gfx/hits_bodies.png` shows each body shape with its six target
+  points as ticks.
+
+### The attacks
+
+* **Reach** and **width** are in 2-pixel units.
+* **Score** is the points added to the score (`ScoreFull`/`ScoreHalf`, stored
+  in BCD hundreds).
+* **Tag** is the "100"-"1000" picture shown over the victim (`PopupFull`/
+  `PopupHalf`).
+* **Down** is the time on the floor in frames (`DownTimeFull`/`DownTimeHalf`).
+
+| Type | Frame | Moves | Reach | Width | Target points | Full: score / tag / down | Half: score / tag / down |
+|---|---|---|---|---|---|---|---|
+| 0 MidKick | 14 | MidKick, DoubleKick | 34 | 7 | high A, high B | 200 / 200 / 100 | 100 / 100 / 75 |
+| 1 HighKick | 16 | HighKick, Roundhouse, DoubleKick | 32 | 6 | high A | 800 / 800 / 150 | 400 / 400 / 75 |
+| 2 LowPunch | 18 | LowPunch, SweepCombo | 30 | 6 | high A, high B | 400 / 400 / 100 | 200 / 200 / 75 |
+| 3 Punch | 20 | Punch, BackPunch, TurnPunch | 23 | 5 | high B | 800 / 400 / 100 | 400 / 200 / 75 |
+| 4 LowKick | 21 | LowKick | 26 | 5 | body back, body front | 400 / 400 / 100 | 200 / 200 / 75 |
+| 5 HeadButt | 27 | HeadButt | 21 | 6 | high A | 1000 / 1000 / 200 | 500 / 500 / 200 |
+| 6 Sweep | 32 | Sweep, BackSweep, SweepCombo | 34 | 4 | back foot, front foot | 400 / 200 / 75 | 200 / 100 / 75 |
+| 7 Splits | 67 | Splits | 33 | 6 | high A | 1000 / 1000 / 250 | 1000 / 1000 / 200 |
+| 8 FlyingKick | 69 | FlyingKick, FlyingKick2 | 28 | 6 | high A | 800 / 800 / 150 | 400 / 400 / 75 |
+| 9 Splits | 68 | Splits | 0 | 6 | high A | 1000 / 1000 / 250 | 1000 / 1000 / 200 |
+
+The tag does not always match the score. For Punch (type 3) and Sweep (type 6), the tag shows half
+of what is added. That looks like a slip in the original tables.
+
+### Half or full point
+
+A hit is a full point (2 in `PointsAwarded`) when the two fighters face each
+other (`Relation` 1 or 6). Otherwise it is half a point (1): the attacker hit
+the victim's back, or struck backwards. `AwardPoints` adds the points to
+`FighterPoints` (maximum 7) and redraws the markers. Six half-point markers
+win the round. `AddScore` adds `ScoreAdd` to the score (`ScoreHigh`/`ScoreLow`,
+four BCD digits of hundreds).
+
+### What happens to the victim
+
+The victim starts `HitReaction[type x 4 + Facings]`. Bit 7 marks a hit that
+also draws an impact burst (`ImpactFlash`, drawn by `DrawImpactFlash` on
+frames 40-42).
+
+| Type | Attacker faces right, victim right | right, left | left, right | left, left |
+|---|---|---|---|---|
+| 0 MidKick | 17 FallBack | 18 FallKnocked | 18 FallKnocked | 17 FallBack |
+| 1 HighKick | 17 FallBack | 18 FallKnocked + flash | 18 FallKnocked | 17 FallBack |
+| 2 LowPunch | 17 FallBack | 19 HitSit | 19 HitSit | 17 FallBack |
+| 3 Punch | 17 FallBack | 18 FallKnocked + flash | 18 FallKnocked + flash | 17 FallBack |
+| 4 LowKick | 17 FallBack | 31 Fall | 31 Fall | 17 FallBack |
+| 5 HeadButt | 38 FallA | 39 FallB + flash | 39 FallB | 38 FallA |
+| 6 Sweep | 17 FallBack | 31 Fall | 31 Fall | 17 FallBack |
+| 7 Splits | 38 FallA | 39 FallB | 39 FallB | 38 FallA |
+| 8 FlyingKick | 17 FallBack | 18 FallKnocked + flash | 18 FallKnocked + flash | 17 FallBack |
+| 9 Splits | 39 FallB | 38 FallA | 38 FallA | 39 FallB |
+
+On the floor:
+* `DownTimer` runs first, and `DrawDazedStars` circles stars over the
+  fighter.
+* The score tag stays up for `PopupTimer` (`DownTimer - 25` frames), drawn by
+  `DrawScorePopup` in the attacker's colour.
+* After `DownTimer` runs out, `RecoverTimer` counts down from
+  `RecoverTime[Difficulty]`.
+* A human gets up by moving the joystick, or when `RecoverTimer` reaches 0.
+* A computer fighter gets up when `RecoverTimer` falls to
+  `CpuGetUpAt[Difficulty]`, so at higher levels it is back on its feet sooner.
+* The get-up move (35, 36 or 37) depends on the frame it is lying on.
+
+| Difficulty | 0 | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|---|
+| RecoverTimer start | 255 | 200 | 150 | 100 | 75 | 50 |
+| Computer gets up at | 125 | 100 | 75 | 50 | 25 | 0 |
+| Computer stays down (frames after DownTimer) | 130 | 100 | 75 | 50 | 50 | 50 |
 
