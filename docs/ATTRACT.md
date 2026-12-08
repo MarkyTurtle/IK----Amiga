@@ -105,11 +105,16 @@ small emulator written for this project, `tools/ikemu.py`. It uses
 * one VERTB and one copper interrupt per frame (level 3);
 * key presses through the CIA-A serial register, which `ReadKeyboard`
   polls (`type_keys`);
-* `grab()`, which renders the front screen through the copper list (colour
-  changes and bitplane pointers per line).
+* `grab()`, which renders the screen through the copper list (colour changes
+  and bitplane pointers per line). It uses a copy of memory taken when the beam
+  reaches the end of the display, because after swapping screens the game may
+  start drawing into the buffer that is still being shown; that is invisible
+  on a real Amiga, but a grab taken at the end of the frame would catch it.
 
 It has no blitter (the game doesn't use one), no sound and no disk. It's
 enough to watch the title sequence, the demo, typed codes and the gags, which
-is how the gags in `SCENERY.md` were identified. `tools/capture_attract.py`
-and `tools/capture_gags.py` regenerate the pictures. The runs are
+is how the gags in `SCENERY.md` were identified and how state 6 turned out to
+be pause mode. `tools/capture_attract.py`, `tools/capture_gags.py` and
+`tools/capture_play.py` (a one-player game, pause mode and both bonus rounds)
+regenerate the pictures. The runs are
 deterministic, so the frame numbers repeat.

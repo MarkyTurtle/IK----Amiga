@@ -41,7 +41,7 @@ changes; these routines write bytes straight into both screens.
 | 4 | `GagFishJump` | a fish jumping out of the sea (sprite-sheet frames at the top left) |
 | 5 | `GagLeaf` | leaves drifting down from the tree on the right, leaving a trail of the last 16 positions |
 | 6 | `GagPacMan` | Pac-Man |
-| 7 | `GagPeriscope` | a periscope rising out of the sea in the sun's reflection |
+| 7 | `GagPeriscope` | a periscope moving through the sea, near the sun's reflection |
 
 ![The gags, captured with tools/capture_gags.py](images/gags.png)
 

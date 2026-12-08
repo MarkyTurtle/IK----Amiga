@@ -69,6 +69,7 @@ python3 tools/gen_fight_doc.py data/main_0600.bin tools/fight_doc.md.in > docs/F
 # screenshots: run the game in a small emulator (pip install machine68k)
 python3 tools/capture_attract.py data/main_0600.bin docs/images   # title + demo
 python3 tools/capture_gags.py    data/main_0600.bin docs/images   # background gags
+python3 tools/capture_play.py    data/main_0600.bin docs/images   # game, pause, bonus rounds
 python3 tools/ikmusic.py       data/main_0600.bin --render music.wav     # 7m37s, 44.1 kHz
 ```
 

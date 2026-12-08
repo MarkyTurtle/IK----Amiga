@@ -792,7 +792,7 @@ HitReaction:
 ;-----------------------------------------------------------------------------
 ; BodyShape[frame] - shape number for each fighter frame (-1 = none)
 ; BodyEdge[shape*6 + point] - 6 target points from X ($80 = none):
-; high, high, body back, body front, back foot, front foot.
+; upper, upper, body back, body front, back foot, front foot.
 ; tools/extract_hits.py draws them (data/assets/gfx/hits_*.png).
 ;-----------------------------------------------------------------------------
 BodyShape:
@@ -1046,7 +1046,7 @@ RecoverTime:
 ;  - BodyShape[victim frame] = the victim's shape (-1: cannot be hit,
 ;    e.g. lying down). A few shape/attack pairs are adjusted.
 ;  - StrikeX = attacker X + AttackReach[type], forward.
-;  - For each of 6 target points (BandBits: 2 high, 2 middle, 2 low)
+;  - For each of 6 target points (BandBits: 2 upper, 2 middle, 2 low)
 ;    in AttackBands[type]: BodyEdge[shape*6 + point] ($80 = none)
 ;    gives the victim's edge, BodyX = victim X + edge, forward for the
 ;    victim. A hit when StrikeX is within AttackWidth[type] of BodyX

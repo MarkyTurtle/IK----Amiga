@@ -13,7 +13,7 @@ SHOTS = [  # frame, crop box, caption
     (5470, (10, 92, 90, 124), '3 caterpillar on the path'),
     (3052, (0, 60, 120, 100), '4 fish jumping'),
     (3380, (220, 60, 320, 125), '5 leaves falling from the tree'),
-    (3600, (110, 60, 210, 110), '7 periscope in the sun\'s reflection'),
+    (3583, (110, 60, 210, 110), '7 periscope moving through the sea'),
 ]
 img, out = open(sys.argv[1], 'rb').read(), sys.argv[2]
 a = Amiga(img); a.start()

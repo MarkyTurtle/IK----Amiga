@@ -15,6 +15,8 @@ Each turn has two possible endings:
 After the bonus round, `BallsRoundCount` or `BombsRoundCount` goes up by one
 (0-7, then wrapping). The next round of the same kind is then harder.
 
+![A one-player game, pause mode and both bonus rounds, captured with tools/capture_play.py](images/play.png)
+
 ## Shared object system
 
 Both rounds move their objects with the same code, in the VBlank interrupt.

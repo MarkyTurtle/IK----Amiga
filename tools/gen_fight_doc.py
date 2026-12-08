@@ -59,7 +59,7 @@ af=t(0x74b0,10); ar=t(0x74bb,10); ab=t(0x74c5,10); aw=t(0x74cf,10)
 sf=t(0x74d9,10); sh=t(0x74e3,10); pf=t(0x74ed,10); ph=t(0x74f7,10); df=t(0x7501,10); dh=t(0x750b,10)
 POP=[100,200,400,500,800,1000]
 bcd=lambda v:((v>>4)*10+(v&15))*100
-PT=['high A','high B','body back','body front','back foot','front foot']
+PT=['upper A','upper B','body back','body front','back foot','front foot']
 def users(f):
     ms=sorted({m for m in range(42) for s_ in range(st[m], st[m+1] if m<41 else 0xf4) if fr[s_]==f})
     return ', '.join(N[m] for m in ms)

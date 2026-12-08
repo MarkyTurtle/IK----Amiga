@@ -109,6 +109,12 @@ class Amiga:
         steps = 64
         for i in range(steps):
             self.line = i * 312 // steps
+            if i == steps * 260 // 312:
+                # end of the display: keep what is on screen now. After this the
+                # game may start drawing into the buffer that is still displayed
+                # (it is not visible on a real Amiga, but a grab taken at the end
+                # of the frame would see it).
+                self.snap = (dict(self.reg), self.mem.r_block(0, 0x80000))
             if self.keys and not self.cia.get('sdr_ready') and i == 0:
                 code = self.keys.pop(0)
             else:
@@ -133,12 +139,13 @@ class Amiga:
 
     # ---- display
     def grab(self, path=None, scale=2):
-        regs = dict(self.reg)
+        regs, ram = getattr(self, 'snap', None) or (dict(self.reg), self.mem.r_block(0, 0x80000))
+        r16 = lambda a: (ram[a] << 8) | ram[a + 1]
         cop = regs.get(0x080, 0) << 16 | regs.get(0x082, 0)
         # copper: list of (vpos, reg, value)
         moves = []; pc = cop; vpos = 0; hi = 0
         for _ in range(4000):
-            a, b = self.mem.r16(pc), self.mem.r16(pc + 2); pc += 4
+            a, b = r16(pc), r16(pc + 2); pc += 4
             if a & 1 == 0:
                 moves.append((vpos, a & 0x1fe, b))
             else:
@@ -168,7 +175,7 @@ class Amiga:
             v = top + y
             while mi < len(moves) and moves[mi][0] <= v:
                 apply(moves[mi][1], moves[mi][2]); mi += 1
-            rows = [self.mem.r_block(bp[p], 40) for p in range(4)]
+            rows = [ram[bp[p] & 0x7ffff:(bp[p] & 0x7ffff) + 40] for p in range(4)]
             for x in range(320):
                 byte, bit = x >> 3, 7 - (x & 7)
                 c = 0

@@ -198,10 +198,12 @@ left.
 * **Strike point:** `StrikeX` = attacker X + `AttackReach[type]`.
 * **Victim shape:** `BodyShape[victim's frame]` gives the shape (-1: cannot be
   hit). `BodyEdge[shape x 6 + point]` gives six target points (`$80` = none).
-  Judging by the values, these are two high points (the head), the back and
-  front of the body, and the back and front foot. Each attack can only reach
-  some of them (`AttackBands`: high kicks and head butts the head, punches
-  high, the low kick the body, sweeps the feet).
+  Judging by the values, these are two upper-body points (they vanish when
+  a fighter crouches for a sweep and stay when he tucks up in a jump), the
+  back and front of the body, and the back and front foot. Each attack can
+  only reach some of them (`AttackBands`): high kicks, flying kicks, the splits and head
+  butts reach the first upper point, the punch the second, the mid kick and
+  the crouching low punch both, the low kick the body, and sweeps the feet.
 * **The test:** for each point the attack can reach, `BodyX` = victim X +
   edge. The attack hits if `StrikeX` is within `AttackWidth[type]` of `BodyX`
   on the right side, which depends on which way each fighter faces (`Facings`

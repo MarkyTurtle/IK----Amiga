@@ -274,10 +274,12 @@ left.
 * **Strike point:** `StrikeX` = attacker X + `AttackReach[type]`.
 * **Victim shape:** `BodyShape[victim's frame]` gives the shape (-1: cannot be
   hit). `BodyEdge[shape x 6 + point]` gives six target points (`$80` = none).
-  Judging by the values, these are two high points (the head), the back and
-  front of the body, and the back and front foot. Each attack can only reach
-  some of them (`AttackBands`: high kicks and head butts the head, punches
-  high, the low kick the body, sweeps the feet).
+  Judging by the values, these are two upper-body points (they vanish when
+  a fighter crouches for a sweep and stay when he tucks up in a jump), the
+  back and front of the body, and the back and front foot. Each attack can
+  only reach some of them (`AttackBands`): high kicks, flying kicks, the splits and head
+  butts reach the first upper point, the punch the second, the mid kick and
+  the crouching low punch both, the low kick the body, and sweeps the feet.
 * **The test:** for each point the attack can reach, `BodyX` = victim X +
   edge. The attack hits if `StrikeX` is within `AttackWidth[type]` of `BodyX`
   on the right side, which depends on which way each fighter faces (`Facings`
@@ -307,16 +309,16 @@ Two shapes are adjusted first:
 
 | Type | Frame | Moves | Reach | Width | Target points | Full: score / tag / down | Half: score / tag / down |
 |---|---|---|---|---|---|---|---|
-| 0 MidKick | 14 | MidKick, DoubleKick | 34 | 7 | high A, high B | 200 / 200 / 100 | 100 / 100 / 75 |
-| 1 HighKick | 16 | HighKick, Roundhouse, DoubleKick | 32 | 6 | high A | 800 / 800 / 150 | 400 / 400 / 75 |
-| 2 LowPunch | 18 | LowPunch, SweepCombo | 30 | 6 | high A, high B | 400 / 400 / 100 | 200 / 200 / 75 |
-| 3 Punch | 20 | Punch, BackPunch, TurnPunch | 23 | 5 | high B | 800 / 400 / 100 | 400 / 200 / 75 |
+| 0 MidKick | 14 | MidKick, DoubleKick | 34 | 7 | upper A, upper B | 200 / 200 / 100 | 100 / 100 / 75 |
+| 1 HighKick | 16 | HighKick, Roundhouse, DoubleKick | 32 | 6 | upper A | 800 / 800 / 150 | 400 / 400 / 75 |
+| 2 LowPunch | 18 | LowPunch, SweepCombo | 30 | 6 | upper A, upper B | 400 / 400 / 100 | 200 / 200 / 75 |
+| 3 Punch | 20 | Punch, BackPunch, TurnPunch | 23 | 5 | upper B | 800 / 400 / 100 | 400 / 200 / 75 |
 | 4 LowKick | 21 | LowKick | 26 | 5 | body back, body front | 400 / 400 / 100 | 200 / 200 / 75 |
-| 5 HeadButt | 27 | HeadButt | 21 | 6 | high A | 1000 / 1000 / 200 | 500 / 500 / 200 |
+| 5 HeadButt | 27 | HeadButt | 21 | 6 | upper A | 1000 / 1000 / 200 | 500 / 500 / 200 |
 | 6 Sweep | 32 | Sweep, BackSweep, SweepCombo | 34 | 4 | back foot, front foot | 400 / 200 / 75 | 200 / 100 / 75 |
-| 7 Splits | 67 | Splits | 33 | 6 | high A | 1000 / 1000 / 250 | 1000 / 1000 / 200 |
-| 8 FlyingKick | 69 | FlyingKick, FlyingKick2 | 28 | 6 | high A | 800 / 800 / 150 | 400 / 400 / 75 |
-| 9 Splits | 68 | Splits | 0 | 6 | high A | 1000 / 1000 / 250 | 1000 / 1000 / 200 |
+| 7 Splits | 67 | Splits | 33 | 6 | upper A | 1000 / 1000 / 250 | 1000 / 1000 / 200 |
+| 8 FlyingKick | 69 | FlyingKick, FlyingKick2 | 28 | 6 | upper A | 800 / 800 / 150 | 400 / 400 / 75 |
+| 9 Splits | 68 | Splits | 0 | 6 | upper A | 1000 / 1000 / 250 | 1000 / 1000 / 200 |
 
 The tag does not always match the score. For Punch (type 3) and Sweep (type 6), the tag shows half
 of what is added. That looks like a slip in the original tables.

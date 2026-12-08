@@ -6,7 +6,7 @@ from the fighter's X, forward for a fighter facing right:
     AttackReach ($74bb) = strike point, AttackWidth ($74cf) = tolerance,
     AttackBands ($74c5) = which of 6 target points it can hit (bit 5 = 0);
   - bodies: BodyShape ($7544) gives each frame a shape, BodyEdge ($758d)
-    gives 6 target points ($80 = none): two high (head), two middle (body,
+    gives 6 target points ($80 = none): two upper-body, two middle (body,
     back and front), two low (back foot, front foot), going by the values.
 The data has no heights, so the points are drawn as six rows of ticks under
 each frame (row 0 first), with a faint line up through the picture. Red line
