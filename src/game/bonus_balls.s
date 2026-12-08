@@ -22,8 +22,8 @@ GS5_BonusBalls:
 		clr.b   (BonusObjectsOn).w                        ; $0b710
 		jsr     (HideFighters).l                          ; $0b714
 		jsr     (L_096e0).l                               ; $0b71a
-		move.w  #$1,(D_096dc).l                           ; $0b720
-		move.w  #$1,(D_096de).l                           ; $0b728
+		move.w  #$1,(RecordFighterMask).l                 ; $0b720
+		move.w  #$1,(RecordSpriteMask).l                  ; $0b728
 		move.b  #$1,(BonusPlayer).w                       ; $0b730
 		move.b  #$1,(CurrentFighter).w                    ; $0b736
 		lea.l   (ObjScreenPtr).w,a0                       ; $0b73c
@@ -126,8 +126,8 @@ L_0b8c4:
 		jsr     (L_0773c).w                               ; $0b8c8
 		jsr     (HideFighters).l                          ; $0b8cc
 		jsr     (L_0adce).l                               ; $0b8d2
-		clr.w   (D_096dc).l                               ; $0b8d8
-		clr.w   (D_096de).l                               ; $0b8de
+		clr.w   (RecordFighterMask).l                     ; $0b8d8
+		clr.w   (RecordSpriteMask).l                      ; $0b8de
 		jsr     (L_096e0).l                               ; $0b8e4
 		clr.b   (BallsRunning).w                          ; $0b8ea
 		move.w  #$1,d1                                    ; $0b8ee
@@ -204,12 +204,12 @@ DrawShield:
 		movea.l #D_2399c,a0                               ; $0b9da
 L_0b9e0:
 		suba.l  a5,a5                                     ; $0b9e0
-		jsr     (L_1bafe).l                               ; $0b9e2
+		jsr     (DrawSprite).l                            ; $0b9e2
 		cmpi.b  #$1,(ShieldSprite).w                      ; $0b9e8
 		bne.w   L_0ba00                                   ; $0b9ee
 		addi.w  #$10,d1                                   ; $0b9f2
 		lea.l   $2(a0),a0                                 ; $0b9f6
-		jsr     (L_1bafe).l                               ; $0b9fa
+		jsr     (DrawSprite).l                            ; $0b9fa
 L_0ba00:
 		rts                                               ; $0ba00
 
@@ -846,17 +846,17 @@ L_0c1f2:
 		lea.l   (ObjX).w,a3                               ; $0c218
 		clr.w   d1                                        ; $0c21c
 		move.b  (a3,d7.w),d1                              ; $0c21e
-		lea.l   (D_19696).l,a4                            ; $0c222
+		lea.l   (EdgeMaskMid).l,a4                        ; $0c222
 		cmpi.w  #$10,d1                                   ; $0c228
 		bge.w   L_0c240                                   ; $0c22c
-		lea.l   (D_1969a).l,a4                            ; $0c230
+		lea.l   (EdgeMaskLeft).l,a4                       ; $0c230
 		cmpi.w  #$8,d1                                    ; $0c236
 		blt.w   L_0c2c4                                   ; $0c23a
 		bra.b   L_0c256                                   ; $0c23e
 L_0c240:
 		cmpi.w  #$a8,d1                                   ; $0c240
 		blt.w   L_0c256                                   ; $0c244
-		lea.l   (D_1969e).l,a4                            ; $0c248
+		lea.l   (EdgeMaskRight).l,a4                      ; $0c248
 		cmpi.w  #$b0,d1                                   ; $0c24e
 		bge.w   L_0c2c4                                   ; $0c252
 L_0c256:
@@ -929,7 +929,7 @@ L_0c2e8:
 		move.b  $46(a2,d3.w),d4                           ; $0c310
 		add.w   d4,d4                                     ; $0c314
 		adda.l  d4,a0                                     ; $0c316
-		jsr     (L_1bafe).l                               ; $0c318
+		jsr     (DrawSprite).l                            ; $0c318
 		move.w  d3,d4                                     ; $0c31e
 		asl.w   #$2,d4                                    ; $0c320
 		move.l  a1,(a6,d4.w)                              ; $0c322
@@ -982,7 +982,7 @@ L_0c360:
 		add.w   d4,d4                                     ; $0c39c
 		adda.l  d4,a0                                     ; $0c39e
 		clr.l   d0                                        ; $0c3a0
-		jsr     (L_1bca8).l                               ; $0c3a2
+		jsr     (EraseSprite).l                           ; $0c3a2
 		tst.b   (BonusPlayerHit).w                        ; $0c3a8
 		bne.w   L_0c3c0                                   ; $0c3ac
 		cmpi.w  #$77,d1                                   ; $0c3b0
@@ -990,7 +990,7 @@ L_0c360:
 		cmpi.w  #$10e,d1                                  ; $0c3b8
 		bge.w   L_0c3e6                                   ; $0c3bc
 L_0c3c0:
-		jsr     (L_1bdba).l                               ; $0c3c0
+		jsr     (DrawSpriteHit).l                         ; $0c3c0
 		tst.l   d0                                        ; $0c3c6
 		beq.w   L_0c3d6                                   ; $0c3c8
 		lea.l   (ObjHitBody).w,a1                         ; $0c3cc

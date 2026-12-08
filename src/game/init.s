@@ -50,7 +50,7 @@ L_017b8:
 		nop                                               ; $0180c
 		nop                                               ; $0180e
 		jsr     (BuildMirroredFighters).l                 ; $01810
-		jsr     (L_1894c).l                               ; $01816
+		jsr     (SceneryInit).l                           ; $01816
 		jsr     (ConvertPictures).l                       ; $0181c
 		jsr     (L_0af44).l                               ; $01822
 		jsr     (InstallInterrupts).l                     ; $01828

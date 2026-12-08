@@ -56,8 +56,8 @@ L_00b22:
 ; (display, sound, input, clock) happens in the VBlank interrupt.
 ;-----------------------------------------------------------------------------
 MainLoop:
-		move.w  #$0,(D_096dc).l                           ; $00b38
-		move.w  #$0,(D_096de).l                           ; $00b40
+		move.w  #$0,(RecordFighterMask).l                 ; $00b38
+		move.w  #$0,(RecordSpriteMask).l                  ; $00b40
 		clr.w   d0                                        ; $00b48
 		move.b  (GameState).w,d0                          ; $00b4a
 		cmpi.b  #$1,d0                                    ; $00b4e

@@ -78,7 +78,7 @@ L_093e6:
 		add.l   (ScreenBack).w,d0                         ; $0941a
 		movea.l d0,a5                                     ; $0941e
 		movea.l (D_00640).w,a3                            ; $09420
-		move.w  (D_096dc).l,d5                            ; $09424
+		move.w  (RecordFighterMask).l,d5                  ; $09424
 L_0942a:
 		movea.w (a0)+,a1                                  ; $0942a
 		move.w  (a0)+,d6                                  ; $0942c
@@ -95,7 +95,7 @@ L_0942a:
 		mulu.w  #$28,d0                                   ; $0944a
 		swap    d1                                        ; $0944e
 		add.w   d1,d0                                     ; $09450
-		add.l   (D_096d4).l,d0                            ; $09452
+		add.l   (HitMaskFightersNext).l,d0                ; $09452
 		movea.l d0,a4                                     ; $09458
 L_0945a:
 		moveq   #0,d0                                     ; $0945a
@@ -169,7 +169,7 @@ L_094e6:
 		add.l   (ScreenBack).w,d0                         ; $0951a
 		movea.l d0,a5                                     ; $0951e
 		movea.l (D_00640).w,a3                            ; $09520
-		move.w  (D_096dc).l,d5                            ; $09524
+		move.w  (RecordFighterMask).l,d5                  ; $09524
 L_0952a:
 		movea.w (a0)+,a1                                  ; $0952a
 		move.w  (a0)+,d6                                  ; $0952c
@@ -186,7 +186,7 @@ L_0952a:
 		mulu.w  #$28,d0                                   ; $0954a
 		swap    d1                                        ; $0954e
 		add.w   d1,d0                                     ; $09550
-		add.l   (D_096d4).l,d0                            ; $09552
+		add.l   (HitMaskFightersNext).l,d0                ; $09552
 		movea.l d0,a4                                     ; $09558
 L_0955a:
 		moveq   #0,d0                                     ; $0955a
@@ -264,7 +264,7 @@ L_095ec:
 		add.l   (ScreenBack).w,d0                         ; $09620
 		movea.l d0,a5                                     ; $09624
 		movea.l (D_00640).w,a3                            ; $09626
-		move.w  (D_096dc).l,d5                            ; $0962a
+		move.w  (RecordFighterMask).l,d5                  ; $0962a
 L_09630:
 		movea.w (a0)+,a1                                  ; $09630
 		move.w  (a0)+,d6                                  ; $09632
@@ -281,7 +281,7 @@ L_09630:
 		mulu.w  #$28,d0                                   ; $09650
 		swap    d1                                        ; $09654
 		add.w   d1,d0                                     ; $09656
-		add.l   (D_096d4).l,d0                            ; $09658
+		add.l   (HitMaskFightersNext).l,d0                ; $09658
 		movea.l d0,a4                                     ; $0965e
 L_09660:
 		moveq   #0,d0                                     ; $09660
@@ -328,17 +328,17 @@ L_096b8:
 		jsr     (DrawShadow).l                            ; $096c4
 L_096ca:
 		rts                                               ; $096ca
-D_096cc:
+HitMaskFighters:
 		dc.b	$00,$00,$00,$00	; $096cc
-D_096d0:
+HitMaskSprites:
 		dc.b	$00,$00,$00,$00	; $096d0
-D_096d4:
+HitMaskFightersNext:
 		dc.b	$00,$00,$00,$00	; $096d4
-D_096d8:
+HitMaskSpritesNext:
 		dc.b	$00,$00,$00,$00	; $096d8
-D_096dc:
+RecordFighterMask:
 		dc.b	$00,$00	; $096dc
-D_096de:
+RecordSpriteMask:
 		dc.b	$00,$00	; $096de
 ; --- L_096e0: called from GS5_BonusBalls, GS7_BonusBombs, ResetBout
 L_096e0:
@@ -371,18 +371,18 @@ L_09724:
 		move.l  d1,(a0)+                                  ; $09736
 		dbra    d7,L_09724                                ; $09738
 		rts                                               ; $0973c
-		tst.w   (D_096dc).l                               ; $0973e
+		tst.w   (RecordFighterMask).l                     ; $0973e
 		beq.w   L_09762                                   ; $09744
-		movea.l (D_096cc).l,a0                            ; $09748
+		movea.l (HitMaskFighters).l,a0                    ; $09748
 		lea.l   $1180(a0),a0                              ; $0974e
 		move.w  #$4f,d7                                   ; $09752
 		lea.l   $78a00.l,a1                               ; $09756
 		jsr     (L_0978a).l                               ; $0975c
 L_09762:
 		rts                                               ; $09762
-		tst.w   (D_096de).l                               ; $09764
+		tst.w   (RecordSpriteMask).l                      ; $09764
 		beq.w   L_09788                                   ; $0976a
-		movea.l (D_096d0).l,a0                            ; $0976e
+		movea.l (HitMaskSprites).l,a0                     ; $0976e
 		lea.l   $1180(a0),a0                              ; $09774
 		lea.l   $70a00.l,a1                               ; $09778
 		move.w  #$4f,d7                                   ; $0977e

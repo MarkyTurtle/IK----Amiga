@@ -38,9 +38,10 @@ by `ObjectIndex`:
 floor: the position is mirrored, `NegateVY` reverses the speed, and a bounce
 sound plays. It removes an object that leaves the screen.
 
-Collisions are pixel tests (routines in the second code block, `$1BCA8`,
-`$1BDBA`, `$1C076`). Each object is tested against what is already drawn, not
-against boxes.
+Collisions are pixel tests (`DrawSpriteHit`, `EraseSpriteHit` in the second
+code block). Each object's outline is tested against masks of what the
+fighter and the shield or foot mark drew the frame before, not against boxes.
+See `SCENERY.md`.
 
 ## Balls (state 5)
 

@@ -123,14 +123,14 @@ L_06c4c:
 		move.w  #$5,d6                                    ; $06c54
 		movea.l #$78000,a1                                ; $06c58
 		suba.l  a5,a5                                     ; $06c5e
-		jsr     (L_1bb12).l                               ; $06c60
+		jsr     (DrawSpriteW).l                           ; $06c60
 		movea.l #$70000,a1                                ; $06c66
-		jsr     (L_1bb12).l                               ; $06c6c
+		jsr     (DrawSpriteW).l                           ; $06c6c
 		addq.w  #$8,d1                                    ; $06c72
 		lea.l   $2(a0),a0                                 ; $06c74
-		jsr     (L_1bb12).l                               ; $06c78
+		jsr     (DrawSpriteW).l                           ; $06c78
 		movea.l #$78000,a1                                ; $06c7e
-		jsr     (L_1bb12).l                               ; $06c84
+		jsr     (DrawSpriteW).l                           ; $06c84
 		rts                                               ; $06c8a
 ; --- L_06c8c: called from VBlank
 L_06c8c:
@@ -175,9 +175,9 @@ L_06cfa:
 		move.w  #$f,d6                                    ; $06d02
 		movea.l #$78000,a1                                ; $06d06
 		suba.l  a5,a5                                     ; $06d0c
-		jsr     (L_1bb12).l                               ; $06d0e
+		jsr     (DrawSpriteW).l                           ; $06d0e
 		movea.l #$70000,a1                                ; $06d14
-		jsr     (L_1bb12).l                               ; $06d1a
+		jsr     (DrawSpriteW).l                           ; $06d1a
 		move.l  (a7)+,d2                                  ; $06d20
 		rts                                               ; $06d22
 
@@ -948,12 +948,12 @@ L_077ce:
 		move.b  #$4,(D_00615).w                           ; $077d8
 		move.l  #$78000,(ScreenBack).w                    ; $077de
 		move.l  #$70000,(ScreenFront).w                   ; $077e6
-		move.l  #$66e20,(D_096d4).l                       ; $077ee
-		move.l  #$6ae20,(D_096d8).l                       ; $077f8
-		move.l  #$68e20,(D_096cc).l                       ; $07802
-		move.l  #$6ce20,(D_096d0).l                       ; $0780c
-		clr.w   (D_096dc).l                               ; $07816
-		clr.w   (D_096de).l                               ; $0781c
+		move.l  #$66e20,(HitMaskFightersNext).l           ; $077ee
+		move.l  #$6ae20,(HitMaskSpritesNext).l            ; $077f8
+		move.l  #$68e20,(HitMaskFighters).l               ; $07802
+		move.l  #$6ce20,(HitMaskSprites).l                ; $0780c
+		clr.w   (RecordFighterMask).l                     ; $07816
+		clr.w   (RecordSpriteMask).l                      ; $0781c
 		jsr     (L_0adae).l                               ; $07822
 		move.b  #$0,(D_00903).w                           ; $07828
 		move.w  #$f,(D_00624).w                           ; $0782e
@@ -971,7 +971,7 @@ D_07858:
 		dc.b	$00,$00	; $07858
 D_0785a:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_NewBout, HofDemo (+11 more)
+; --- Random: called from ComputerOpponent, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_NewBout, GagFishJump (+13 more)
 Random:
 		jsr     (L_0786a).l                               ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -1514,9 +1514,9 @@ L_07ee4:
 		movea.l #D_22e7e,a0                               ; $07efa
 		movea.l (ScreenFront).w,a1                        ; $07f00
 		suba.l  a5,a5                                     ; $07f04
-		jsr     (L_1bcbc).l                               ; $07f06
+		jsr     (EraseSpriteW).l                          ; $07f06
 		movea.l (ScreenBack).w,a1                         ; $07f0c
-		jsr     (L_1bcbc).l                               ; $07f10
+		jsr     (EraseSpriteW).l                          ; $07f10
 		rts                                               ; $07f16
 ; --- L_07f18: called from L_08ca8
 L_07f18:
@@ -1530,7 +1530,7 @@ L_07f18:
 		movea.l #D_22e7e,a0                               ; $07f30
 		movea.l (ScreenBack).w,a1                         ; $07f36
 		suba.l  a5,a5                                     ; $07f3a
-		jsr     (L_1bb12).l                               ; $07f3c
+		jsr     (DrawSpriteW).l                           ; $07f3c
 		rts                                               ; $07f42
 ; --- L_07f44: called from L_07e32
 L_07f44:
@@ -1809,7 +1809,7 @@ L_082ba:
 		movea.l #D_22dc0,a0                               ; $082e0
 		adda.l  d0,a0                                     ; $082e6
 		move.w  #$1,d0                                    ; $082e8
-		jsr     (L_1bb12).l                               ; $082ec
+		jsr     (DrawSpriteW).l                           ; $082ec
 L_082f2:
 		subq.b  #$1,(D_008b9).w                           ; $082f2
 		bpl.b   L_0827a                                   ; $082f6

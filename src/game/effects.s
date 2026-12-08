@@ -50,8 +50,8 @@ L_0ae4a:
 L_0ae58:
 		movea.l (D_0063c).w,a3                            ; $0ae58
 		clr.w   d3                                        ; $0ae5c
-		move.w  (D_096dc).l,d4                            ; $0ae5e
-		move.w  (D_096de).l,d5                            ; $0ae64
+		move.w  (RecordFighterMask).l,d4                  ; $0ae5e
+		move.w  (RecordSpriteMask).l,d5                   ; $0ae64
 		clr.l   d6                                        ; $0ae6a
 L_0ae6c:
 		addq.w  #$1,d3                                    ; $0ae6c
@@ -72,8 +72,8 @@ L_0ae6c:
 		add.w   d7,d2                                     ; $0ae9c
 		movea.l d2,a4                                     ; $0ae9e
 		movea.l d2,a5                                     ; $0aea0
-		adda.l  (D_096d4).l,a4                            ; $0aea2
-		adda.l  (D_096d8).l,a5                            ; $0aea8
+		adda.l  (HitMaskFightersNext).l,a4                ; $0aea2
+		adda.l  (HitMaskSpritesNext).l,a5                 ; $0aea8
 		andi.l  #$7ffe,d0                                 ; $0aeae
 		addi.l  #$2c5ca,d0                                ; $0aeb4
 		movea.l d0,a1                                     ; $0aeba

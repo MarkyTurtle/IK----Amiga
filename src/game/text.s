@@ -562,10 +562,10 @@ L_09234:
 		move.w  #$c,d6                                    ; $09270
 		movea.l (ScreenBack).w,a1                         ; $09274
 		movea.l #$0,a5                                    ; $09278
-		jsr     (L_1bb12).l                               ; $0927e
+		jsr     (DrawSpriteW).l                           ; $0927e
 		addq.w  #$8,d1                                    ; $09284
 		movea.l a6,a0                                     ; $09286
-		jsr     (L_1bb12).l                               ; $09288
+		jsr     (DrawSpriteW).l                           ; $09288
 L_0928e:
 		rts                                               ; $0928e
 
@@ -603,10 +603,10 @@ DrawScorePopup:
 		move.w  #$9,d6                                    ; $092e0
 		movea.l (ScreenBack).w,a1                         ; $092e4
 		suba.l  a5,a5                                     ; $092e8
-		jsr     (L_1bb12).l                               ; $092ea
+		jsr     (DrawSpriteW).l                           ; $092ea
 		addq.w  #$8,d1                                    ; $092f0
 		lea.l   $2(a0),a0                                 ; $092f2
-		jsr     (L_1bb12).l                               ; $092f6
+		jsr     (DrawSpriteW).l                           ; $092f6
 L_092fc:
 		rts                                               ; $092fc
 
@@ -639,9 +639,9 @@ DrawImpactFlash:
 		suba.l  a5,a5                                     ; $0934a
 		move.w  #$1,d0                                    ; $0934c
 		move.w  #$18,d6                                   ; $09350
-		jsr     (L_1bb12).l                               ; $09354
+		jsr     (DrawSpriteW).l                           ; $09354
 		addq.w  #$8,d1                                    ; $0935a
 		movea.l a6,a0                                     ; $0935c
-		jsr     (L_1bb12).l                               ; $0935e
+		jsr     (DrawSpriteW).l                           ; $0935e
 L_09364:
 		rts                                               ; $09364

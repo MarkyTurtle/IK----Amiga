@@ -25,8 +25,8 @@ GS7_BonusBombs:
 		jsr     (BombsSetup).l                            ; $0c5c0
 		jsr     (L_096e0).l                               ; $0c5c6
 		move.w  #$e00,(D_00624).w                         ; $0c5cc
-		move.w  #$1,(D_096dc).l                           ; $0c5d2
-		move.w  #$1,(D_096de).l                           ; $0c5da
+		move.w  #$1,(RecordFighterMask).l                 ; $0c5d2
+		move.w  #$1,(RecordSpriteMask).l                  ; $0c5da
 		move.b  #$1,(BonusPlayer).w                       ; $0c5e2
 		move.b  #$1,(CurrentFighter).w                    ; $0c5e8
 		clr.b   (HitTaken).w                              ; $0c5ee
@@ -134,8 +134,8 @@ L_0c77e:
 		jsr     (BombsSetup).l                            ; $0c786
 		move.w  #$e,(D_00624).w                           ; $0c78c
 		jsr     (L_0adce).l                               ; $0c792
-		clr.w   (D_096dc).l                               ; $0c798
-		clr.w   (D_096de).l                               ; $0c79e
+		clr.w   (RecordFighterMask).l                     ; $0c798
+		clr.w   (RecordSpriteMask).l                      ; $0c79e
 		jsr     (L_096e0).l                               ; $0c7a4
 		clr.b   (BombsRunning).w                          ; $0c7aa
 		move.w  (a7)+,d0                                  ; $0c7ae
@@ -235,7 +235,7 @@ L_0c8ee:
 		movea.l #D_22dbc,a0                               ; $0c8fa
 		movea.l (ScreenBack).w,a1                         ; $0c900
 		suba.l  a5,a5                                     ; $0c904
-		jsr     (L_1bb12).l                               ; $0c906
+		jsr     (DrawSpriteW).l                           ; $0c906
 L_0c90c:
 		rts                                               ; $0c90c
 
@@ -529,9 +529,9 @@ DrawBlast:
 		move.b  (D_0067f).w,d0                            ; $0cd38
 		move.b  (D_00682).w,d1                            ; $0cd3c
 		move.b  (D_00685).w,d2                            ; $0cd40
-		move.w  (D_096dc).l,d3                            ; $0cd44
+		move.w  (RecordFighterMask).l,d3                  ; $0cd44
 		movem.w d0-d3,-(a7)                               ; $0cd4a
-		clr.w   (D_096dc).l                               ; $0cd4e
+		clr.w   (RecordFighterMask).l                     ; $0cd4e
 		lea.l   (ObjX).w,a0                               ; $0cd54
 		clr.w   d0                                        ; $0cd58
 		move.b  (a0,d7.w),d0                              ; $0cd5a
@@ -564,7 +564,7 @@ L_0cdbc:
 		jsr     (DrawFighterBlue).l                       ; $0cdbc
 L_0cdc2:
 		movem.w (a7)+,d0-d3                               ; $0cdc2
-		move.w  d3,(D_096dc).l                            ; $0cdc6
+		move.w  d3,(RecordFighterMask).l                  ; $0cdc6
 		move.b  d2,(D_00685).w                            ; $0cdcc
 		move.b  d1,(D_00682).w                            ; $0cdd0
 		move.b  d0,(D_0067f).w                            ; $0cdd4
@@ -633,7 +633,7 @@ FragmentHitsPlayer:
 		move.b  -$28(a4,d5.w),d2                          ; $0ce9e
 		addi.w  #$60,d2                                   ; $0cea2
 		move.w  #$9,d6                                    ; $0cea6
-		jsr     (L_1c076).l                               ; $0ceaa
+		jsr     (EraseSpriteHit).l                        ; $0ceaa
 		tst.l   d3                                        ; $0ceb0
 		beq.w   L_0cf1a                                   ; $0ceb2
 		tst.b   (BonusPlayerHit).w                        ; $0ceb6
@@ -693,7 +693,7 @@ DrawFragment:
 		move.b  -$28(a4,d5.w),d2                          ; $0cf70
 		addi.w  #$60,d2                                   ; $0cf74
 		move.w  #$9,d6                                    ; $0cf78
-		jsr     (L_1bef0).l                               ; $0cf7c
+		jsr     (EraseSpriteB).l                          ; $0cf7c
 		rts                                               ; $0cf82
 FragmentDX:
 		dc.b	$00,$00,$04,$04	; $0cf84
@@ -794,7 +794,7 @@ DrawBomb:
 		move.w  #$a,d6                                    ; $0d0ea
 		movea.l #D_22e7c,a0                               ; $0d0ee
 		movem.l d1-d2/d6-d7/a1,-(a7)                      ; $0d0f4
-		jsr     (L_1bef0).l                               ; $0d0f8
+		jsr     (EraseSpriteB).l                          ; $0d0f8
 		movem.l (a7)+,d1-d2/d6-d7/a1                      ; $0d0fe
 		lea.l   (ObjFlags).w,a4                           ; $0d102
 		subi.w  #$8,d2                                    ; $0d106
@@ -810,7 +810,7 @@ L_0d128:
 		movea.l (a6,d3.w),a0                              ; $0d12a
 		suba.l  a5,a5                                     ; $0d12e
 		clr.w   d0                                        ; $0d130
-		jsr     (L_1bafe).l                               ; $0d132
+		jsr     (DrawSprite).l                            ; $0d132
 L_0d138:
 		lea.l   (ObjScreenPtr).w,a4                       ; $0d138
 		move.w  d7,d6                                     ; $0d13c
@@ -852,7 +852,7 @@ KickBomb:
 		move.w  #$a,d6                                    ; $0d198
 		movea.l #D_22e7c,a0                               ; $0d19c
 		movem.l d1-d2/d6-d7/a1,-(a7)                      ; $0d1a2
-		jsr     (L_1c076).l                               ; $0d1a6
+		jsr     (EraseSpriteHit).l                        ; $0d1a6
 		movem.l (a7)+,d1-d2/d6-d7/a1                      ; $0d1ac
 		tst.l   d4                                        ; $0d1b0
 		beq.w   L_0d23c                                   ; $0d1b2
@@ -903,7 +903,7 @@ L_0d268:
 		movea.l (a6,d3.w),a0                              ; $0d26a
 		suba.l  a5,a5                                     ; $0d26e
 		clr.w   d0                                        ; $0d270
-		jsr     (L_1bca8).l                               ; $0d272
+		jsr     (EraseSprite).l                           ; $0d272
 L_0d278:
 		lea.l   (ObjScreenPtr).w,a4                       ; $0d278
 		asl.w   #$2,d7                                    ; $0d27c

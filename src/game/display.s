@@ -254,7 +254,7 @@ L_0114a:
 		move.b  (DelayedSfx).w,d1                         ; $0115c
 		jsr     (PlaySfx).l                               ; $01160
 L_01166:
-		jsr     (L_18952).l                               ; $01166
+		jsr     (SceneryTick).l                           ; $01166
 		jsr     (DrawEntryBorder).l                       ; $0116c
 		cmpi.b  #$26,(RoundClock).w                       ; $01172
 		bne.w   L_01194                                   ; $01178

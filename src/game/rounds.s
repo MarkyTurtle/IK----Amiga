@@ -756,10 +756,10 @@ L_065c4:
 		move.l  $8(a0,d0.w),(D_0063c).w                   ; $065fc
 		move.l  (D_0063c).w,(D_00640).w                   ; $06602
 		move.l  $10(a0,d0.w),(ScreenFront).w              ; $06608
-		move.l  $18(a0,d0.w),(D_096cc).l                  ; $0660e
-		move.l  $20(a0,d0.w),(D_096d0).l                  ; $06616
-		move.l  $28(a0,d0.w),(D_096d4).l                  ; $0661e
-		move.l  $30(a0,d0.w),(D_096d8).l                  ; $06626
+		move.l  $18(a0,d0.w),(HitMaskFighters).l          ; $0660e
+		move.l  $20(a0,d0.w),(HitMaskSprites).l           ; $06616
+		move.l  $28(a0,d0.w),(HitMaskFightersNext).l      ; $0661e
+		move.l  $30(a0,d0.w),(HitMaskSpritesNext).l       ; $06626
 		jsr     (L_06ad8).l                               ; $0662e
 		jsr     (SetBeltColours).l                        ; $06634
 		rts                                               ; $0663a

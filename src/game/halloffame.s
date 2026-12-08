@@ -289,7 +289,7 @@ DrawEntryBorder:
 		move.w  #$3,d6                                    ; $0a4e8
 		movea.l (ScreenFront).w,a1                        ; $0a4ec
 		suba.l  a5,a5                                     ; $0a4f0
-		lea.l   (L_1bca8).l,a6                            ; $0a4f2
+		lea.l   (EraseSprite).l,a6                        ; $0a4f2
 		clr.w   (D_0a5b0).l                               ; $0a4f8
 		jsr     (BorderSprites).l                         ; $0a4fe
 		addq.w  #$2,(BorderShift).w                       ; $0a504
@@ -298,7 +298,7 @@ DrawEntryBorder:
 		subq.w  #$1,(BorderPhase).w                       ; $0a512
 L_0a516:
 		andi.w  #$7,(BorderPhase).w                       ; $0a516
-		lea.l   (L_1bafe).l,a6                            ; $0a51c
+		lea.l   (DrawSprite).l,a6                         ; $0a51c
 		clr.w   (D_0a5b0).l                               ; $0a522
 		jsr     (BorderSprites).l                         ; $0a528
 L_0a52e:

@@ -12,7 +12,7 @@
 GS8_Attract:
 		jsr     (L_02a7a).l                               ; $024ac
 		clr.w   (D_00968).w                               ; $024b2
-		clr.b   (D_18850).l                               ; $024b6
+		clr.b   (GagState).l                              ; $024b6
 		clr.w   (D_0096c).w                               ; $024bc
 		move.w  #$2,d1                                    ; $024c0
 		jsr     (L_0773c).l                               ; $024c4
@@ -20,18 +20,18 @@ GS8_Attract:
 		move.l  #$78000,(ScreenBack).w                    ; $024d2
 		move.l  #D_1c1dc,(D_0063c).w                      ; $024da
 		move.l  #D_1c1dc,(D_00640).w                      ; $024e2
-		move.l  #$66e20,(D_096cc).l                       ; $024ea
-		move.l  #$6ae20,(D_096d0).l                       ; $024f4
-		move.l  #$66e20,(D_096d4).l                       ; $024fe
-		move.l  #$6ae20,(D_096d8).l                       ; $02508
+		move.l  #$66e20,(HitMaskFighters).l               ; $024ea
+		move.l  #$6ae20,(HitMaskSprites).l                ; $024f4
+		move.l  #$66e20,(HitMaskFightersNext).l           ; $024fe
+		move.l  #$6ae20,(HitMaskSpritesNext).l            ; $02508
 		clr.b   (HumanControlled).w                       ; $02512
 		clr.b   (D_0060a).w                               ; $02516
 		clr.b   (D_0060b).w                               ; $0251a
 		clr.b   (FighterPoints).w                         ; $0251e
 		clr.b   (D_007d3).w                               ; $02522
 		clr.b   (D_007d4).w                               ; $02526
-		move.w  #$0,(D_096dc).l                           ; $0252a
-		move.w  #$0,(D_096de).l                           ; $02532
+		move.w  #$0,(RecordFighterMask).l                 ; $0252a
+		move.w  #$0,(RecordSpriteMask).l                  ; $02532
 		move.b  #$1,(AiInAttract).w                       ; $0253a
 		lea.l   $78000.l,a0                               ; $02540
 		lea.l   $70000.l,a1                               ; $02546
@@ -116,7 +116,7 @@ L_02640:
 		ble.w   L_02664                                   ; $0265e
 		clr.w   d2                                        ; $02662
 L_02664:
-		move.w  d2,(D_096dc).l                            ; $02664
+		move.w  d2,(RecordFighterMask).l                  ; $02664
 		jsr     (DrawCurrentFighter).l                    ; $0266a
 		subq.b  #$1,(CurrentFighter).w                    ; $02670
 		bpl.b   L_02626                                   ; $02674
@@ -146,7 +146,7 @@ L_026d0:
 		move.w  #$1,(D_00618).w                           ; $026d2
 		jsr     (CopyArenaToScreens).w                    ; $026d8
 		clr.b   (AiInAttract).w                           ; $026dc
-		clr.w   (D_096dc).l                               ; $026e0
+		clr.w   (RecordFighterMask).l                     ; $026e0
 		jsr     (StartGame).l                             ; $026e6
 		rts                                               ; $026ec
 D_026ee:

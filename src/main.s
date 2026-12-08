@@ -50,7 +50,7 @@
 		include	"src/game/bonus_bombs.s"		; State 7: bonus round - bombs
 		include	"src/game/music_player.s"		; Music player (see docs/MUSIC.md)
 		include	"src/game/music_data.s"		; Music data and samples (structured version: src/music/ik_music.s)
-		include	"src/game/module2.s"		; Second code block: sprite-sheet items and effects; German text
+		include	"src/game/module2.s"		; Second code block: scenery animation, background gags, sprite routines; German text
 		include	"src/game/gfx_data.s"		; Graphics data: tables and the three pictures
 		include	"src/game/sfx_data.s"		; Sound effect tables and samples
 		include	"src/game/fighter_data.s"		; Fighter frame table, shadows and frames

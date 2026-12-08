@@ -11,7 +11,8 @@ The companion documents are:
 - `FIGHT.md`: moves, joystick, computer opponents, hits and points;
 - `BONUS.md`: the bonus rounds;
 - `HALLOFFAME.md`: game over, the table, name entry and belts;
-- `KEYS.md`: keyboard commands and typed codes.
+- `KEYS.md`: keyboard commands and typed codes;
+- `SCENERY.md`: the second code block - sea, sun, background gags, sprite routines.
 
 ## Status at a glance
 
@@ -19,10 +20,10 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,899 labels |
-| Named so far | 480 labels, 127 comment blocks, 134 commented lines; "called from" lines on 226 routines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes |
-| Not yet | title-sequence steps, the second code block's internals |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,900 labels |
+| Named so far | 534 labels, 136 comment blocks, 134 commented lines; "called from" lines on 227 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block |
+| Not yet | title-sequence steps; inside the gags (exact paths, frame data) |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -132,7 +133,7 @@ the repo root, so `include`/`incbin` paths are relative to it.
 | `bonus_bombs.s` | `$0C5AC` | state 7: bonus round, bombs |
 | `music_player.s` | `$0D284` | music player |
 | `music_data.s` | `$0D5D4` | music data (structured version: `src/music/ik_music.s`) |
-| `module2.s` | `$187C8` | second code block; German text |
+| `module2.s` | `$187C8` | second code block: scenery animation, background gags, sprite and collision routines; German text |
 | `gfx_data.s` | `$1C18E` | graphics tables; the three pictures (`incbin`) |
 | `sfx_data.s` | `$342CA` | sound-effect tables; samples (`incbin`) |
 | `fighter_data.s` | `$48220` | fighter frame table; shadows and frames (`incbin`) |
@@ -379,8 +380,13 @@ belts come from `BeltFromScore` / `BeltThresholds` and also colour the fighters'
 (`SetBeltColours`). `KeyCommands` (VBlank) handles the keyboard and the typed words. See
 `HALLOFFAME.md` and `KEYS.md`.
 
-**Next layer.** The attract-mode script (`GS8_Attract`) and the second code block
-(sprite drawing, pixel collision, the background gags).
+### Second code block
+
+`SceneryTick` (VBlank) animates the sea, the sun's reflection and the glints, and runs one
+background gag at a time (`GagTick`). `DrawSprite`, `EraseSprite` and `DrawSpriteHit` are
+the shared sprite and pixel-collision routines. See `SCENERY.md`.
+
+**Next layer.** The attract-mode script (`GS8_Attract`).
 
 ## Oddities worth knowing
 
