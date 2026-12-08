@@ -209,6 +209,41 @@ The game never touches the disk again.
 (`$3E(a7)`) for `PauseSpin`, a tight loop, and keeps the real PC in `PausedPC`. Unpausing
 puts it back. The foreground freezes mid-instruction-stream with no cooperation needed.
 
+## How the hardware is used: no blitter
+
+The game never uses the blitter. Every graphic is drawn by the 68000.
+
+- **No blitter registers.** No game source file touches a blitter register
+  (`$DFF040`-`$DFF074`), either directly or through a base address in a register.
+- **Blitter DMA is never on.** At start-up `Init` turns on only master DMA, bitplanes and
+  the copper (`DMACON` = `$8380`). The blitter-enable bit (`$0040`) is never set; later
+  `DMACON` writes only switch audio channels on and off.
+- **The only blitter use on the disk** is in the Rob Northen trackloader, which decodes MFM
+  sector data with it while loading (see `LOADER.md`). It never draws anything.
+
+Every drawing routine uses the CPU instead:
+
+| What | Routines | How |
+|---|---|---|
+| fighters | `DrawFighterWhite` / `Red` / `Blue` | each line of a frame shifted with `ror.l` and merged with `and`/`or`, plane by plane; each fighter routes the 3 data bits to its own bitplanes |
+| sprite-sheet items (balls, bombs, score tags, stars, gags) | `DrawSprite`, `DrawSpriteW`, `EraseSprite`... | the same shift-and-mask, with an outline mask made by OR-ing the 4 planes |
+| text | `DrawChar`, `DrawCharAt` | the 8-pixel font plotted a byte at a time |
+| sea and sun | `DrawSunReflection`, `DrawWaterLights`, `DrawGlints` | bytes written straight into both screens |
+| pictures and mirrored fighters | `ConvertPictures`, `BuildMirroredFighters` | built by the CPU at start-up |
+| collisions (bonus rounds) | `DrawSpriteHit`, `EraseSpriteHit` | CPU `and`/`or` over the outline masks |
+
+Three other chips do work for the game:
+
+- the **copper** for the palettes, the sky gradient and per-line colour changes, and the
+  copper interrupts that time sound effects;
+- **Paula** for sound;
+- the **CIAs** for the keyboard and timing.
+
+The likely reason is the Atari ST heritage (see "Oddities worth knowing"). The ST has no
+blitter as standard, so the drawing code was written for a CPU-only machine and kept for
+the Amiga version. The fighter frames are stored as short runs of 16-pixel columns, a
+format that suits the CPU.
+
 ## Memory map (game running)
 
 | range | contents |
@@ -396,8 +431,10 @@ the shared sprite and pixel-collision routines. See `SCENERY.md`.
     variables area;
   - a random-number routine at `$2E9C` and a few other dead routines (listed in
     `trace_main.py`).
-- **ST heritage.** The game was written on the Atari ST. Its pictures are still in ST
-  layout and are converted at start-up.
+- **ST heritage.** The game was written on the Atari ST:
+  - its pictures are still in ST layout and are converted at start-up;
+  - the keyboard is mapped to ST/PC scan codes (`KeyMap`);
+  - every graphic is drawn by the CPU, with no blitter (see "How the hardware is used").
 - **Disk mastering.** The DOS file system is a decoy that reserves space for the raw data
   (see the README).
 - **Copy protection.** The Copylock string is in the boot block, but there's no key track

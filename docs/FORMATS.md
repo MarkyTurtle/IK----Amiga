@@ -10,6 +10,9 @@ implement everything described here.
 - **Interleaved bitplanes.** Each line holds plane 0–3 at 40 bytes each, so a line is 160
   bytes and the modulo is 120. A full screen is 32,000 bytes.
 - **Double-buffered** at `$78000` and `$70000` (`ScreenFront`, `SetBitplanePointers`).
+- **Drawn by the CPU.** The blitter is never used for graphics: blitter DMA is never
+  switched on, and the fighters, sprites, text and sea effects are all drawn by the 68000
+  with shifts and `and`/`or` masks. See "How the hardware is used" in `DISASSEMBLY.md`.
 - **The palette lives in the copper list** (`CopperGame`, `$BF0`):
   - the score-panel palette at raster line `$21`;
   - the scenery palette at line `$43`;
