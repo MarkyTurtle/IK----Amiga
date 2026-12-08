@@ -73,15 +73,20 @@ ReadJoysticks:
 		move.w  $dff00a.l,d0                              ; $01b5e
 		move.b  $bfe001.l,d7                              ; $01b64
 		lsl.w   #$1,d7                                    ; $01b6a
-		jsr     (L_01b8e).l                               ; $01b6c
+		jsr     (DecodeJoystick).l                        ; $01b6c
 		move.b  d0,(Joy0State).w                          ; $01b72
 		move.w  $dff00c.l,d0                              ; $01b76
 		move.b  $bfe001.l,d7                              ; $01b7c
-		jsr     (L_01b8e).l                               ; $01b82
+		jsr     (DecodeJoystick).l                        ; $01b82
 		move.b  d0,(Joy1State).w                          ; $01b88
 		rts                                               ; $01b8c
-; --- L_01b8e: called from ReadJoysticks
-L_01b8e:
+
+;-----------------------------------------------------------------------------
+; DecodeJoystick - d0 = JOYxDAT: turn the counter bits into the
+; game's direction bits (up, down, left, right; 0 = pressed)
+;-----------------------------------------------------------------------------
+; Called from ReadJoysticks
+DecodeJoystick:
 		move.w  d0,d1                                     ; $01b8e
 		move.w  d0,d2                                     ; $01b90
 		move.w  d0,d3                                     ; $01b92

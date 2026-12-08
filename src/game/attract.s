@@ -23,11 +23,11 @@ GS8_Attract:
 		clr.b   (GagState).l                              ; $024b6
 		clr.w   (EchoFrame).w                             ; $024bc
 		move.w  #$2,d1                                    ; $024c0
-		jsr     (L_0773c).l                               ; $024c4
+		jsr     (WaitFrames).l                            ; $024c4
 		move.l  #$70000,(ScreenFront).w                   ; $024ca
 		move.l  #$78000,(ScreenBack).w                    ; $024d2
-		move.l  #D_1c1dc,(D_0063c).w                      ; $024da
-		move.l  #D_1c1dc,(D_00640).w                      ; $024e2
+		move.l  #D_1c1dc,(EraseList).w                    ; $024da
+		move.l  #D_1c1dc,(EraseListWrite).w               ; $024e2
 		move.l  #$66e20,(HitMaskFighters).l               ; $024ea
 		move.l  #$6ae20,(HitMaskSprites).l                ; $024f4
 		move.l  #$66e20,(HitMaskFightersNext).l           ; $024fe
@@ -92,9 +92,9 @@ L_025c2:
 		subq.b  #$1,d2                                    ; $025ec
 		bpl.b   L_025c2                                   ; $025ee
 L_025f0:
-		jsr     (L_0af00).l                               ; $025f0
-		move.l  #D_1c1dc,(D_0063c).w                      ; $025f6
-		move.l  #D_1c1dc,(D_00640).w                      ; $025fe
+		jsr     (ClearEraseList).l                        ; $025f0
+		move.l  #D_1c1dc,(EraseList).w                    ; $025f6
+		move.l  #D_1c1dc,(EraseListWrite).w               ; $025fe
 		move.w  #$1b7,d1                                  ; $02606
 		lea.l   $67fa0.l,a0                               ; $0260a
 		clr.l   d0                                        ; $02610
@@ -147,7 +147,7 @@ L_0268c:
 		jsr     (DrawEchoes).l                            ; $026b8
 		addq.w  #$1,(EchoFrame).w                         ; $026be
 		move.w  #$1,d1                                    ; $026c2
-		jsr     (L_0773c).l                               ; $026c6
+		jsr     (WaitFrames).l                            ; $026c6
 		jmp     (L_025f0).w                               ; $026cc
 L_026d0:
 		nop                                               ; $026d0
@@ -650,10 +650,16 @@ D_02e90:
 		dc.b	$00,$00	; $02e90
 D_02e92:
 		dc.b	$00,$00	; $02e92
-; --- L_02e94: called from InitSparkles
-L_02e94:
-		jsr     (L_0786a).l                               ; $02e94
+
+;-----------------------------------------------------------------------------
+; SparkleRandom - RandomWord. SparkleRandomOld (unused) is an older
+; generator that mixed bytes of the sound samples
+;-----------------------------------------------------------------------------
+; Called from InitSparkles
+SparkleRandom:
+		jsr     (RandomWord).l                            ; $02e94
 		rts                                               ; $02e9a
+SparkleRandomOld:
 		movem.l d3/a0,-(a7)                               ; $02e9c
 		addq.w  #$1,(D_02e90).w                           ; $02ea0
 		move.w  (D_02e90).w,d0                            ; $02ea4
@@ -700,7 +706,7 @@ L_02f3e:
 		move.w  $8(a1,d0.w),(a0)+                         ; $02f48
 L_02f4c:
 		clr.w   d6                                        ; $02f4c
-		jsr     (L_02e94).w                               ; $02f4e
+		jsr     (SparkleRandom).w                         ; $02f4e
 		tst.w   d0                                        ; $02f52
 		bmi.w   L_02f66                                   ; $02f54
 		andi.w  #$ff,d0                                   ; $02f58
@@ -716,7 +722,7 @@ L_02f66:
 		move.w  d4,d1                                     ; $02f70
 		neg.w   d4                                        ; $02f72
 L_02f74:
-		jsr     (L_02e94).w                               ; $02f74
+		jsr     (SparkleRandom).w                         ; $02f74
 		tst.w   d0                                        ; $02f78
 		bmi.w   L_02f8c                                   ; $02f7a
 		andi.w  #$ff,d0                                   ; $02f7e

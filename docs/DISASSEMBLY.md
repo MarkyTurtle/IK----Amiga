@@ -21,10 +21,10 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,900 labels |
-| Named so far | 629 labels, 153 comment blocks, 134 commented lines; "called from" lines on 227 routines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode |
-| Not yet | smaller helpers: round clock and messages, judge, score panel, text layout |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,903 labels |
+| Named so far | 712 labels, 179 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
+| Not yet | local branch targets keep `L_xxxxx` labels and many data tables keep `D_xxxxx`; a few guesses are marked in the docs |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -124,12 +124,12 @@ the repo root, so `include`/`incbin` paths are relative to it.
 | `gfxsetup.s` | `$01BCA` | ST picture conversion, mirrored fighter frames |
 | `fight.s` | `$01E4A` | state 1: the fight |
 | `attract.s` | `$024AC` | state 8: title sequence and attract mode; work buffers |
-| `rounds.s` | `$05B42` | states 6 and 3, scoring, rounds, bonus selection, frame pacing |
-| `gamelogic.s` | `$06AD8` | player input, computer opponents, range, hit checks, points |
+| `rounds.s` | `$05B42` | pause mode (6), bout over (3), placing, rounds, bonus selection, frame pacing and screen swap, keyboard commands |
+| `gamelogic.s` | `$06AD8` | status line, player input, computer opponents, range, hit checks, points and score, the judge |
 | `text.s` | `$08324` | messages, `ShowMessage`, `DrawChar`, colours, font |
 | `fighters.s` | `$09366` | fighter drawing and animation |
 | `halloffame.s` | `$0A110` | state 4: hall of fame |
-| `effects.s` | `$0ADAE` | shadows and screen effects used during play |
+| `effects.s` | `$0ADAE` | erasing last frame's sprites, shadows and their slant |
 | `bonus_balls.s` | `$0B706` | state 5: bonus round, balls |
 | `bonus_bombs.s` | `$0C5AC` | state 7: bonus round, bombs |
 | `music_player.s` | `$0D284` | music player |
@@ -427,8 +427,26 @@ the shared sprite and pixel-collision routines. See `SCENERY.md`.
 `GS8_Attract` runs the 33 title steps from VBlank (`TitleSequenceTick`, `TitleStepTable`)
 and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
 
-**Next layer.** Smaller helpers in `rounds.s`, `fighters.s`, `text.s` and `effects.s`
-(round clock, messages, judge, score panel).
+### Each frame of a bout: panel, judge, screens
+
+- **Status line.** `DrawStatusLine` writes "LV" and the level, "TIME=" (or "DEMO", or a
+  flashing "PAUSE") and the clock, which flashes in its last 6 seconds (`DrawPanelChar`).
+  `DrawSpeedLabel`/`DrawSpeedName` show "SPEED = NORMAL" and so on;
+  `FlashPlayerIcons` flashes each player's fist icon at the start of a bout.
+- **The judge.** `UpdateJudge` handles every message (`RequestedMessage`): `PlaceJudge` finds
+  the widest gap between the fighters (`JudgeSpaceMap`, 40 columns), `DrawBubble` draws a
+  speech bubble sized to the text in the message band (line 117), `ShowMessage` fills it,
+  and `DrawJudge` draws the judge with the white fighter's routine (frame `$46`, talking
+  frames while he speaks), with a few puffs of dust as he appears (`DrawJudgeDust`).
+- **Frame pacing and screens.** `WaitFrame` waits for the game speed, then falls through into
+  `SwapScreens`, which waits for the raster, swaps screens, erase lists and collision masks,
+  and redraws the status line.
+- **Erasing.** Every sprite drawn is listed (`EraseList`); `EraseSprites` copies the arena
+  picture back under each one next time round, then `ClearShadowStrip` empties lines
+  192-199. Shadows are drawn there in plane 0 and `SlantShadows` rolls their rows sideways
+  so they slant.
+- **Drawing order.** `DrawFighters` draws fighter 2 first, then the other two, swapping
+  which is on top (`TopFighter`).
 
 ## Oddities worth knowing
 

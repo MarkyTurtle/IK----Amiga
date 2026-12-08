@@ -27,7 +27,7 @@ L_0a120:
 		jsr     (HofDemo).l                               ; $0a126
 		jmp     (L_0a304).l                               ; $0a12c
 L_0a132:
-		move.b  #$1e,(D_008f6).w                          ; $0a132
+		move.b  #$1e,(PlayerIconFlash).w                  ; $0a132
 		move.b  #$1e,(D_008f7).w                          ; $0a138
 		clr.w   d2                                        ; $0a13e
 		clr.w   d0                                        ; $0a140
@@ -57,19 +57,19 @@ L_0a15e:
 		jsr     (CompareHof).l                            ; $0a198
 		blt.w   L_0a1de                                   ; $0a19e
 L_0a1a2:
-		move.b  #$13,(D_00691).w                          ; $0a1a2
-		move.b  #$c8,(D_007d1).w                          ; $0a1a8
-		jsr     (L_0656c).w                               ; $0a1ae
+		move.b  #$13,(RequestedMessage).w                 ; $0a1a2
+		move.b  #$c8,(MessageTimer).w                     ; $0a1a8
+		jsr     (WaitMessage).w                           ; $0a1ae
 L_0a1b2:
 		clr.b   (HumanControlled).w                       ; $0a1b2
 		clr.b   (D_0060a).w                               ; $0a1b6
 		move.w  #$1,d2                                    ; $0a1ba
-		jsr     (L_06cee).w                               ; $0a1be
+		jsr     (DrawIconPlain).w                         ; $0a1be
 		clr.w   d2                                        ; $0a1c2
-		jsr     (L_06cee).w                               ; $0a1c4
-		move.b  #$14,(D_00691).w                          ; $0a1c8
-		move.b  #$96,(D_007d1).w                          ; $0a1ce
-		jsr     (L_0656c).w                               ; $0a1d4
+		jsr     (DrawIconPlain).w                         ; $0a1c4
+		move.b  #$14,(RequestedMessage).w                 ; $0a1c8
+		move.b  #$96,(MessageTimer).w                     ; $0a1ce
+		jsr     (WaitMessage).w                           ; $0a1d4
 		jmp     (L_0a120).l                               ; $0a1d8
 L_0a1de:
 		jsr     (SortHof).l                               ; $0a1de
@@ -99,9 +99,9 @@ L_0a202:
 L_0a22c:
 		move.b  d0,(HofEntryRow).w                        ; $0a22c
 		move.b  d1,(HofTopRow).w                          ; $0a230
-		move.b  #$12,(D_00691).w                          ; $0a234
-		move.b  #$c8,(D_007d1).w                          ; $0a23a
-		jsr     (L_0656c).w                               ; $0a240
+		move.b  #$12,(RequestedMessage).w                 ; $0a234
+		move.b  #$c8,(MessageTimer).w                     ; $0a23a
+		jsr     (WaitMessage).w                           ; $0a240
 		clr.w   d1                                        ; $0a244
 		move.b  (ThirdPlace).w,d1                         ; $0a246
 		lea.l   (FighterFacing).w,a0                      ; $0a24a
@@ -125,19 +125,19 @@ L_0a22c:
 		move.b  #$31,(a0,d1.w)                            ; $0a29a
 		jsr     (HofShow).l                               ; $0a2a0
 		move.w  #$28,d1                                   ; $0a2a6
-		jsr     (L_0773c).w                               ; $0a2aa
+		jsr     (WaitFrames).w                            ; $0a2aa
 		clr.w   d1                                        ; $0a2ae
 		move.b  (ThirdPlace).w,d1                         ; $0a2b0
 		lea.l   (FighterFrame).w,a0                       ; $0a2b4
 		move.b  #$30,(a0,d1.w)                            ; $0a2b8
 		jsr     (HofShow).l                               ; $0a2be
 		move.w  #$64,d1                                   ; $0a2c4
-		jsr     (L_0773c).w                               ; $0a2c8
+		jsr     (WaitFrames).w                            ; $0a2c8
 		clr.w   d2                                        ; $0a2cc
 		move.b  (ThirdPlace).w,d2                         ; $0a2ce
 		lea.l   (HumanControlled).w,a0                    ; $0a2d2
 		clr.b   (a0,d2.w)                                 ; $0a2d6
-		jsr     (L_06cee).w                               ; $0a2da
+		jsr     (DrawIconPlain).w                         ; $0a2da
 		clr.w   d0                                        ; $0a2de
 		clr.w   d1                                        ; $0a2e0
 		clr.w   d2                                        ; $0a2e2
@@ -148,8 +148,8 @@ L_0a2e6:
 		blt.b   L_0a2e6                                   ; $0a2ee
 		clr.b   (AiInAttract).w                           ; $0a2f0
 		clr.w   (BorderOn).w                              ; $0a2f4
-		jsr     (L_0adce).l                               ; $0a2f8
-		jsr     (L_08dc8).l                               ; $0a2fe
+		jsr     (RestoreFightArea).l                      ; $0a2f8
+		jsr     (RestoreMessageBand).l                    ; $0a2fe
 L_0a304:
 		move.b  #$8,(GameState).w                         ; $0a304
 		clr.w   d0                                        ; $0a30a
@@ -158,9 +158,9 @@ L_0a304:
 		move.b  d0,(D_0060b).w                            ; $0a314
 		move.b  d0,(AiInAttract).w                        ; $0a318
 		clr.w   d2                                        ; $0a31c
-		jsr     (L_06cee).w                               ; $0a31e
+		jsr     (DrawIconPlain).w                         ; $0a31e
 		move.w  #$1,d2                                    ; $0a322
-		jsr     (L_06cee).w                               ; $0a326
+		jsr     (DrawIconPlain).w                         ; $0a326
 		rts                                               ; $0a32a
 
 ;-----------------------------------------------------------------------------
@@ -204,7 +204,7 @@ L_0a334:
 		jsr     (HofStart).l                              ; $0a3ae
 		move.b  #$6,(FramesElapsed).w                     ; $0a3b4
 L_0a3ba:
-		jsr     (L_07772).w                               ; $0a3ba
+		jsr     (FighterControlNoInput).w                 ; $0a3ba
 		jsr     (HofFrame).l                              ; $0a3be
 		tst.b   (HofTopRow).w                             ; $0a3c4
 		beq.w   L_0a436                                   ; $0a3c8
@@ -217,11 +217,11 @@ L_0a3ba:
 		blt.b   L_0a3ba                                   ; $0a3ea
 L_0a3ec:
 		clr.b   (AiInAttract).w                           ; $0a3ec
-		jsr     (L_0adce).l                               ; $0a3f0
-		jsr     (L_08dc8).l                               ; $0a3f6
+		jsr     (RestoreFightArea).l                      ; $0a3f0
+		jsr     (RestoreMessageBand).l                    ; $0a3f6
 		rts                                               ; $0a3fc
 L_0a3fe:
-		jsr     (L_07772).w                               ; $0a3fe
+		jsr     (FighterControlNoInput).w                 ; $0a3fe
 		jsr     (HofFrame).l                              ; $0a402
 		cmpi.b  #$48,(LastKey).w                          ; $0a408
 		bne.w   L_0a41e                                   ; $0a40e
@@ -240,9 +240,9 @@ L_0a436:
 		bra.b   L_0a3ec                                   ; $0a43e
 ; --- HofStart: called from GS4_HallOfFame, HofDemo
 HofStart:
-		move.b  #$ff,(D_00691).w                          ; $0a440
-		jsr     (L_07e32).w                               ; $0a446
-		jsr     (L_0adce).l                               ; $0a44a
+		move.b  #$ff,(RequestedMessage).w                 ; $0a440
+		jsr     (UpdateJudge).w                           ; $0a446
+		jsr     (RestoreFightArea).l                      ; $0a44a
 ; --- HofShow: called from GS4_HallOfFame
 HofShow:
 		move.b  #$1,(AiInAttract).w                       ; $0a450
@@ -252,8 +252,8 @@ HofShow:
 		rts                                               ; $0a466
 ; --- HofFrame: called from HofDemo, HofShow
 HofFrame:
-		jsr     (L_0af00).l                               ; $0a468
-		jsr     (L_0adf4).l                               ; $0a46e
+		jsr     (ClearEraseList).l                        ; $0a468
+		jsr     (RestoreFightAreaBack).l                  ; $0a46e
 		move.b  #$1,(CurrentFighter).w                    ; $0a474
 		jsr     (DrawCurrentFighter).l                    ; $0a47a
 		move.b  #$0,(CurrentFighter).w                    ; $0a480
@@ -262,7 +262,7 @@ HofFrame:
 		bne.w   L_0a4b2                                   ; $0a490
 		move.b  #$2,(CurrentFighter).w                    ; $0a494
 		jsr     (DrawCurrentFighter).l                    ; $0a49a
-		jsr     (L_0b00a).l                               ; $0a4a0
+		jsr     (SlantShadows).l                          ; $0a4a0
 		jsr     (DrawHofTable).l                          ; $0a4a6
 		jsr     (WaitFrame).w                             ; $0a4ac
 		rts                                               ; $0a4b0
@@ -270,7 +270,7 @@ L_0a4b2:
 		jsr     (DrawHofTable).l                          ; $0a4b2
 		move.b  #$2,(CurrentFighter).w                    ; $0a4b8
 		jsr     (DrawCurrentFighter).l                    ; $0a4be
-		jsr     (L_0b00a).l                               ; $0a4c4
+		jsr     (SlantShadows).l                          ; $0a4c4
 		jsr     (WaitFrame).w                             ; $0a4ca
 		rts                                               ; $0a4ce
 
@@ -547,7 +547,7 @@ L_0a804:
 		move.b  (EntryLetter).w,d2                        ; $0a80e
 		jsr     (DrawCharBoth).l                          ; $0a812
 		move.w  #$1,d1                                    ; $0a818
-		jsr     (L_0773c).w                               ; $0a81c
+		jsr     (WaitFrames).w                            ; $0a81c
 		jmp     (L_0a734).l                               ; $0a820
 L_0a826:
 		move.b  #$4,(CharColour).w                        ; $0a826
@@ -637,7 +637,7 @@ L_0a91c:
 ; score: BeltColoursP1/P2[BeltFromScore]; red ($C00) for a
 ; computer fighter, default colours in state 6
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, GS3_BoutOver, L_065c4
+; Called from ClearGameVariables, GS3_BoutOver, SwapScreens
 SetBeltColours:
 		move.w  #$cc0,(D_00622).w                         ; $0a938
 		cmpi.b  #$6,(GameState).w                         ; $0a93e

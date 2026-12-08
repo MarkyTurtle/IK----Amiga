@@ -39,7 +39,7 @@ L_017b8:
 		movem.l (Palette).l,d0-d7                         ; $017c8
 		movem.l d0-d7,$dff180.l                           ; $017d0
 		movem.l d0-d7,(PaletteWork).l                     ; $017d8
-		jsr     (L_01a2c).l                               ; $017e0
+		jsr     (HardwareOff).l                           ; $017e0
 		clr.b   (MusicSlowFlag).w                         ; $017e6
 		cmpi.l  #$1010202,(WarmStartMagic).w              ; $017ea  already initialised? (survives a soft restart)
 		beq.w   L_018c2                                   ; $017f2
@@ -52,7 +52,7 @@ L_017b8:
 		jsr     (BuildMirroredFighters).l                 ; $01810
 		jsr     (SceneryInit).l                           ; $01816
 		jsr     (ConvertPictures).l                       ; $0181c
-		jsr     (L_0af44).l                               ; $01822
+		jsr     (ClearShadowStripPicture).l               ; $01822
 		jsr     (InstallInterrupts).l                     ; $01828
 		lea.l   $dff180.l,a0                              ; $0182e
 		move.w  #$f,d1                                    ; $01834
@@ -115,7 +115,7 @@ L_018c2:
 		jsr     (ClearGameVariables).l                    ; $0191c
 		jsr     (MusicOn).w                               ; $01922
 		move.b  #$8,(GameState).w                         ; $01926
-		jsr     (L_019c4).l                               ; $0192c
+		jsr     (StartDisplay).l                          ; $0192c
 		jmp     (L_00aca).w                               ; $01932
 ; --- InstallInterrupts: called from Init
 InstallInterrupts:
@@ -149,8 +149,15 @@ Level3Interrupt:
 AckInterrupt:
 		move.w  $dff01e.l,$dff09c.l                       ; $019b8
 		rte                                               ; $019c2
-; --- L_019c4: called from Init
-L_019c4:
+
+;-----------------------------------------------------------------------------
+; StartDisplay - with interrupts off: reset sound, filter and frame
+; counters, black palette, wait for the top of the screen, set the
+; bitplanes and copper list (InitDisplay) and switch on DMA and the
+; interrupts
+;-----------------------------------------------------------------------------
+; Called from Init
+StartDisplay:
 		move.w  #$2700,sr                                 ; $019c4
 		jsr     (SfxReset).w                              ; $019c8
 		bset.b  #$1,$bfe001.l                             ; $019cc
@@ -164,15 +171,19 @@ L_019c4:
 		move.l  #$78000,(ScreenFront).w                   ; $019f8
 		move.w  #$2,d0                                    ; $01a00
 		move.w  #$a,d1                                    ; $01a04
-		jsr     (L_0775c).l                               ; $01a08
+		jsr     (WaitRaster).l                            ; $01a08
 		jsr     (SetBitplanePointers).w                   ; $01a0e
 		jsr     (InitDisplay).w                           ; $01a12
 		move.w  #$8380,$dff096.l                          ; $01a16
 		move.w  #$c030,$dff09a.l                          ; $01a1e
 		move.w  #$2000,sr                                 ; $01a26
 		rts                                               ; $01a2a
-; --- L_01a2c: called from Init
-L_01a2c:
+
+;-----------------------------------------------------------------------------
+; HardwareOff - disable all interrupts, clear requests, stop all DMA
+;-----------------------------------------------------------------------------
+; Called from Init
+HardwareOff:
 		nop                                               ; $01a2c
 		move.w  #$7fff,$dff09a.l                          ; $01a2e
 		move.w  #$7fff,$dff09c.l                          ; $01a36

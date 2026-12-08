@@ -125,7 +125,7 @@ MessageColours:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$0a,$0b,$05,$01,$06	; $089ce
 		dc.b	$00,$03,$00,$00,$01,$00,$00,$00,$05,$05,$05,$00,$0b,$03,$01,$03	; $089de
 		dc.b	$01,$08,$05,$05,$06,$05,$00,$00,$05,$05,$05,$05,$05,$05,$05,$05	; $089ee
-D_089fe:
+MessageTalks:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$01,$01,$01,$01,$01,$01	; $089fe
 		dc.b	$00,$00,$00,$00,$01,$00,$00,$01,$01,$01,$01,$01,$01,$01,$01,$01	; $08a0e
 		dc.b	$00,$00,$00,$01,$01,$01,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $08a1e
@@ -136,7 +136,7 @@ D_089fe:
 ; MessageTableGerman (the German text lives in the second code block).
 ; Characters go through DrawChar.
 ;-----------------------------------------------------------------------------
-; Called from L_07e32
+; Called from UpdateJudge
 ShowMessage:
 		clr.w   d0                                        ; $08a2e
 		clr.w   d1                                        ; $08a30
@@ -145,15 +145,15 @@ ShowMessage:
 		move.b  (MessageNumber).w,d0                      ; $08a36
 		cmpi.w  #$28,d0                                   ; $08a3a
 		blt.w   L_08a54                                   ; $08a3e
-		move.b  #$3,(D_00872).w                           ; $08a42
-		jsr     (L_082fa).l                               ; $08a48
+		move.b  #$3,(BubbleWidth).w                       ; $08a42
+		jsr     (ClearMessage).l                          ; $08a48
 		jmp     (L_08c28).l                               ; $08a4e
 L_08a54:
 		clr.b   (TextDoubleHeight).w                      ; $08a54
 		clr.b   (D_00888).w                               ; $08a58
 		clr.b   (TextRow).w                               ; $08a5c
 		clr.b   (D_00881).w                               ; $08a60
-		move.b  (D_00875).w,(TextColumn).w                ; $08a64
+		move.b  (BubbleColumn).w,(TextColumn).w           ; $08a64
 		addq.b  #$1,(TextColumn).w                        ; $08a6a
 		clr.w   d0                                        ; $08a6e
 		lea.l   (MessageColours).l,a0                     ; $08a70
@@ -240,7 +240,7 @@ L_08b94:
 		move.b  (TextRow).w,d0                            ; $08b9c
 		cmpi.b  #$3,d0                                    ; $08ba0
 		bge.w   L_08bb8                                   ; $08ba4
-		move.b  (D_00875).w,(TextColumn).w                ; $08ba8
+		move.b  (BubbleColumn).w,(TextColumn).w           ; $08ba8
 		addq.b  #$1,(TextColumn).w                        ; $08bae
 		addq.b  #$1,d0                                    ; $08bb2
 L_08bb4:
@@ -311,10 +311,10 @@ DrawChar:
 L_08c7c:
 		move.b  (a1,d1.w),d0                              ; $08c7c
 		moveq   #0,d3                                     ; $08c80
-		jsr     (L_08d72).l                               ; $08c82
+		jsr     (PlotBubbleByte).l                        ; $08c82
 		tst.b   (TextDoubleHeight).w                      ; $08c88
 		beq.w   L_08c96                                   ; $08c8c
-		jsr     (L_08d72).l                               ; $08c90
+		jsr     (PlotBubbleByte).l                        ; $08c90
 L_08c96:
 		addq.b  #$1,d1                                    ; $08c96
 		cmp.w   #$5,d1                                    ; $08c98
@@ -322,61 +322,67 @@ L_08c96:
 		addq.b  #$1,(TextColumn).w                        ; $08c9e
 		movem.l (a7)+,d0-d2                               ; $08ca2
 		rts                                               ; $08ca6
-; --- L_08ca8: called from L_07e32
-L_08ca8:
-		move.b  (D_00872).w,d0                            ; $08ca8
+
+;-----------------------------------------------------------------------------
+; DrawBubble - the speech bubble in the message band (line 117):
+; rounded ends, BubbleWidth columns from BubbleColumn, in TextColour,
+; then its tail towards the judge (DrawBubbleTail)
+;-----------------------------------------------------------------------------
+; Called from UpdateJudge
+DrawBubble:
+		move.b  (BubbleWidth).w,d0                        ; $08ca8
 		subq.b  #$2,d0                                    ; $08cac
 		beq.w   L_08d5c                                   ; $08cae
 		bmi.w   L_08d5c                                   ; $08cb2
 		move.b  d0,(AiRowOffset).w                        ; $08cb6
-		move.b  (D_00875).w,(AiPick).w                    ; $08cba
+		move.b  (BubbleColumn).w,(AiPick).w               ; $08cba
 		move.b  (TextColour).w,d0                         ; $08cc0
 		andi.w  #$f,d0                                    ; $08cc4
 		lsl.w   #$3,d0                                    ; $08cc8
 		lea.l   (TextColourTable).l,a0                    ; $08cca
 		movem.w (a0,d0.w),d4-d7                           ; $08cd0
-		jsr     (L_08d5e).l                               ; $08cd6
+		jsr     (BubbleAddress).l                         ; $08cd6
 		move.w  #$0,d3                                    ; $08cdc
 		move.w  #$1,d0                                    ; $08ce0
-		jsr     (L_08d72).l                               ; $08ce4
+		jsr     (PlotBubbleByte).l                        ; $08ce4
 		move.w  #$12,d3                                   ; $08cea
 		move.w  #$3,d0                                    ; $08cee
-		jsr     (L_08d72).l                               ; $08cf2
+		jsr     (PlotBubbleByte).l                        ; $08cf2
 		move.w  #$0,d3                                    ; $08cf8
 		move.w  #$1,d0                                    ; $08cfc
-		jsr     (L_08d72).l                               ; $08d00
+		jsr     (PlotBubbleByte).l                        ; $08d00
 L_08d06:
 		addq.b  #$1,(AiPick).w                            ; $08d06
-		jsr     (L_08d5e).l                               ; $08d0a
+		jsr     (BubbleAddress).l                         ; $08d0a
 		move.w  #$14,d3                                   ; $08d10
 		move.w  #$ff,d0                                   ; $08d14
-		jsr     (L_08d72).l                               ; $08d18
+		jsr     (PlotBubbleByte).l                        ; $08d18
 		subq.b  #$1,(AiRowOffset).w                       ; $08d1e
 		bne.b   L_08d06                                   ; $08d22
 		addq.b  #$1,(AiPick).w                            ; $08d24
-		jsr     (L_08d5e).l                               ; $08d28
+		jsr     (BubbleAddress).l                         ; $08d28
 		move.w  #$0,d3                                    ; $08d2e
 		move.w  #$80,d0                                   ; $08d32
-		jsr     (L_08d72).l                               ; $08d36
+		jsr     (PlotBubbleByte).l                        ; $08d36
 		move.w  #$12,d3                                   ; $08d3c
 		move.w  #$c0,d0                                   ; $08d40
-		jsr     (L_08d72).l                               ; $08d44
+		jsr     (PlotBubbleByte).l                        ; $08d44
 		move.w  #$0,d3                                    ; $08d4a
 		move.w  #$80,d0                                   ; $08d4e
-		jsr     (L_08d72).l                               ; $08d52
-		jsr     (L_07f18).w                               ; $08d58
+		jsr     (PlotBubbleByte).l                        ; $08d52
+		jsr     (DrawBubbleTail).w                        ; $08d58
 L_08d5c:
 		rts                                               ; $08d5c
-; --- L_08d5e: called from L_08ca8
-L_08d5e:
+; --- BubbleAddress: called from DrawBubble
+BubbleAddress:
 		clr.l   d0                                        ; $08d5e
 		movea.l #D_04920,a0                               ; $08d60
 		adda.l  (ScreenBack).w,a0                         ; $08d66
 		move.b  (AiPick).w,d0                             ; $08d6a
 		adda.l  d0,a0                                     ; $08d6e
 		rts                                               ; $08d70
-; --- L_08d72: called from DrawChar, L_08ca8
-L_08d72:
+; --- PlotBubbleByte: called from DrawBubble, DrawChar
+PlotBubbleByte:
 		movem.w d0-d3,-(a7)                               ; $08d72
 L_08d76:
 		move.w  d0,d1                                     ; $08d76
@@ -411,12 +417,17 @@ L_08d76:
 		dbra    d3,L_08d76                                ; $08dbe
 		movem.w (a7)+,d0-d3                               ; $08dc2
 		rts                                               ; $08dc6
-; --- L_08dc8: called from GS4_HallOfFame, HofDemo
-L_08dc8:
-		jsr     (L_08dd0).l                               ; $08dc8
+; --- RestoreMessageBand: called from GS4_HallOfFame, HofDemo
+RestoreMessageBand:
+		jsr     (RestoreMessageBandBack).l                ; $08dc8
 		rts                                               ; $08dce
-; --- L_08dd0: called from L_082fa, L_08dc8
-L_08dd0:
+
+;-----------------------------------------------------------------------------
+; RestoreMessageBandBack - copy 21 lines of the arena picture from
+; line 117 back over the message band
+;-----------------------------------------------------------------------------
+; Called from ClearMessage, RestoreMessageBand
+RestoreMessageBandBack:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $08dd0
 		movea.l #D_04920,a5                               ; $08dd4
 		movea.l a5,a6                                     ; $08dda

@@ -1849,7 +1849,7 @@ DrawSprite:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   L_1bb24                                   ; $1bb10
-; --- DrawSpriteW: called from DrawDazedStars, DrawFootMark, DrawImpactFlash, DrawScorePopup, GagCaterpillar, GagFishJump (+5 more)
+; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars, DrawFootMark, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16
@@ -1934,11 +1934,11 @@ L_1bc10:
 		rts                                               ; $1bc14
 ; --- DrawSpriteList: called from DrawSpriteW
 DrawSpriteList:
-		movea.l (D_00640).w,a3                            ; $1bc16
+		movea.l (EraseListWrite).w,a3                     ; $1bc16
 		move.l  a1,(a3)+                                  ; $1bc1a
 		move.w  d6,(a3)+                                  ; $1bc1c
 		addq.w  #$1,-$2(a3)                               ; $1bc1e
-		move.l  a3,(D_00640).w                            ; $1bc22
+		move.l  a3,(EraseListWrite).w                     ; $1bc22
 ; --- DrawSpriteLines: called from DrawSpriteW
 DrawSpriteLines:
 		moveq   #0,d0                                     ; $1bc26
@@ -2005,7 +2005,7 @@ EraseSprite:
 		andi.w  #$f,d7                                    ; $1bcb4
 		lsr.w   #$1,d1                                    ; $1bcb8
 		bra.b   L_1bcce                                   ; $1bcba
-; --- EraseSpriteW: called from L_07ee4
+; --- EraseSpriteW: called from EraseBubbleTail
 EraseSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bcbc
 		andi.l  #$ff,d1                                   ; $1bcc0

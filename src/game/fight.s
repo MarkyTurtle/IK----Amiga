@@ -24,8 +24,8 @@ L_01e5c:
 		jsr     (CodeMessageFrame).l                      ; $01e6a
 		bra.w   L_01e86                                   ; $01e70
 L_01e74:
-		jsr     (L_0648c).l                               ; $01e74
-		jsr     (L_0b00a).l                               ; $01e7a
+		jsr     (EraseAndDrawFighters).l                  ; $01e74
+		jsr     (SlantShadows).l                          ; $01e7a
 		jsr     (WaitFrame).l                             ; $01e80
 L_01e86:
 		jsr     (CheckHits).l                             ; $01e86
@@ -35,17 +35,17 @@ L_01e86:
 		move.b  #$6,(GameState).w                         ; $01e9a  space bar -> GS6_PauseMode
 L_01ea0:
 		rts                                               ; $01ea0
-; --- CodeMessageFrame: called from GS1_Fight, L_0656c
+; --- CodeMessageFrame: called from GS1_Fight, WaitMessage
 CodeMessageFrame:
-		jsr     (L_0af00).l                               ; $01ea2
-		jsr     (L_0adf4).l                               ; $01ea8
-		jsr     (L_06492).l                               ; $01eae
+		jsr     (ClearEraseList).l                        ; $01ea2
+		jsr     (RestoreFightAreaBack).l                  ; $01ea8
+		jsr     (DrawFighters).l                          ; $01eae
 		cmpi.b  #$3,(GameState).w                         ; $01eb4
 		beq.w   L_01ec8                                   ; $01eba
 		cmpi.b  #$4,(GameState).w                         ; $01ebe
 		bne.w   L_01ece                                   ; $01ec4
 L_01ec8:
-		jsr     (L_07e32).l                               ; $01ec8
+		jsr     (UpdateJudge).l                           ; $01ec8
 L_01ece:
 		move.w  #$0,(D_0062e).w                           ; $01ece
 		cmpi.w  #$14,(CodeMsgTimer).w                     ; $01ed4
@@ -55,13 +55,13 @@ L_01ece:
 		cmpi.b  #$f,(a0,d0.w)                             ; $01ee8
 		beq.w   L_01f08                                   ; $01eee
 		move.w  #$ffff,(D_0062e).w                        ; $01ef2
-		jsr     (L_0b00a).l                               ; $01ef8
+		jsr     (SlantShadows).l                          ; $01ef8
 		jsr     (ShowCodeMessage).l                       ; $01efe
 		bra.w   L_01f14                                   ; $01f04
 L_01f08:
 		jsr     (ShowCodeMessage).l                       ; $01f08
 L_01f0e:
-		jsr     (L_0b00a).l                               ; $01f0e
+		jsr     (SlantShadows).l                          ; $01f0e
 L_01f14:
 		jsr     (WaitFrame).l                             ; $01f14
 		rts                                               ; $01f1a
@@ -70,7 +70,7 @@ L_01f14:
 ; ShowCodeMessage - print CodeMessages[CodeMsgNumber] (German:
 ; CodeMessagesGerman) in CodeMsgColours[n] while CodeMsgTimer runs
 ;-----------------------------------------------------------------------------
-; Called from CodeMessageFrame, GS3_BoutOver, L_06548
+; Called from BoutOverFrame, CodeMessageFrame, GS3_BoutOver
 ShowCodeMessage:
 		move.w  (CodeMsgNumber).w,d0                      ; $01f1c
 		andi.w  #$1f,d0                                   ; $01f20

@@ -54,7 +54,8 @@ python3 tools/gen_main.py   data/main_0600.bin build/trace.json tools/main_ann.p
 The display, interrupts, input, picture conversion, fighter drawing, sound effects, music
 player, moves, joystick handling, computer opponents, hit scoring, the bonus rounds,
 the hall of fame, the keyboard commands, the second code block (scenery, gags, sprite
-routines) and the title sequence are named and commented.
+routines) and the title sequence are named and commented: every routine that is called has
+a name.
 
 ## Extracting the assets
 

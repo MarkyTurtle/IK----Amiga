@@ -110,7 +110,7 @@ MusicOn:
 		move.b  #$1,(MusicEnabled).w                      ; $013be
 		move.w  #$f,(MusicVolume).w                       ; $013c4
 		rts                                               ; $013ca
-; --- SfxReset: called from L_019c4, StartGame
+; --- SfxReset: called from StartDisplay, StartGame
 SfxReset:
 		move.w  #$0,$dff0d8.l                             ; $013cc
 		move.w  #$1,$dff0d6.l                             ; $013d4
@@ -146,7 +146,7 @@ L_01410:
 		lea.l   (StepFlags).w,a0                          ; $01434
 		move.b  (a0,d2.w),d0                              ; $01438
 		move.b  d0,(D_0086a).w                            ; $0143c
-		jsr     (L_014e6).l                               ; $01440
+		jsr     (PickFrameSfx).l                          ; $01440
 L_01446:
 		subq.b  #$1,(D_0086b).w                           ; $01446
 		bpl.b   L_01410                                   ; $0144a
@@ -179,8 +179,14 @@ D_014c2:
 D_014d3:
 		dc.b	$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$0d,$0c,$0e,$ff,$ff,$ff	; $014d3
 		dc.b	$ff,$00,$00	; $014e3
-; --- L_014e6: called from SfxFromAnimation
-L_014e6:
+
+;-----------------------------------------------------------------------------
+; PickFrameSfx - the frame that triggered a sound (SfxEventTable,
+; 17 entries) picks one of three sounds: a hit (ScoredHit) or a miss
+; by the attacker, or the victim's; some are delayed (DelayedSfx)
+;-----------------------------------------------------------------------------
+; Called from SfxFromAnimation
+PickFrameSfx:
 		clr.w   d2                                        ; $014e6
 		move.b  (D_00868).w,d0                            ; $014e8
 L_014ec:
@@ -193,7 +199,7 @@ L_014ec:
 		jmp     (L_01598).l                               ; $01500
 L_01506:
 		move.b  (D_0086b).w,d1                            ; $01506
-		lea.l   (D_0080e).w,a0                            ; $0150a
+		lea.l   (ScoredHit).w,a0                          ; $0150a
 		tst.b   (a0,d1.w)                                 ; $0150e
 		beq.w   L_01542                                   ; $01512
 		lea.l   (D_014a0).w,a0                            ; $01516

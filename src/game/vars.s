@@ -75,9 +75,9 @@ ScreenFront:
 		dc.b	$00,$00,$00,$00	; $00634
 ScreenBack:
 		dc.b	$00,$00,$00,$00	; $00638
-D_0063c:
+EraseList:
 		dc.b	$00,$00,$00,$00	; $0063c
-D_00640:
+EraseListWrite:
 		dc.b	$00,$00,$00,$00	; $00640
 D_00644:
 		dc.b	$00,$00,$00,$00	; $00644
@@ -143,7 +143,7 @@ D_0068f:
 		dc.b	$00	; $0068f
 D_00690:
 		dc.b	$00	; $00690
-D_00691:
+RequestedMessage:
 		dc.b	$00	; $00691
 MessageNumber:
 		dc.b	$00	; $00692
@@ -279,7 +279,7 @@ RoundNumber:
 		dc.b	$00	; $007cf
 AttackType:
 		dc.b	$00	; $007d0
-D_007d1:
+MessageTimer:
 		dc.b	$00	; $007d1
 FighterPoints:
 		dc.b	$00	; $007d2
@@ -325,7 +325,7 @@ D_0080c:
 		dc.b	$00	; $0080c
 D_0080d:
 		dc.b	$00	; $0080d
-D_0080e:
+ScoredHit:
 		dc.b	$00	; $0080e
 D_0080f:
 		dc.b	$00	; $0080f
@@ -345,7 +345,7 @@ LastPlayerMove:
 		dc.b	$00	; $00820
 D_00821:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $00821
-D_00829:
+TopFighter:
 		dc.b	$00	; $00829
 HofDrawOrder:
 		dc.b	$00,$00,$00,$00	; $0082a
@@ -419,13 +419,13 @@ DelayedSfxTimer:
 		dc.b	$00	; $0086e
 DelayedSfx:
 		dc.b	$00,$00,$00	; $0086f
-D_00872:
+BubbleWidth:
 		dc.b	$00	; $00872
-D_00873:
+BubbleShown:
 		dc.b	$00	; $00873
-D_00874:
+JudgeColumn:
 		dc.b	$00	; $00874
-D_00875:
+BubbleColumn:
 		dc.b	$00	; $00875
 D_00876:
 		dc.b	$00,$00	; $00876
@@ -510,7 +510,7 @@ BallsRoundCount:
 		dc.b	$00	; $008e8
 BombsRoundCount:
 		dc.b	$00	; $008e9
-D_008ea:
+JudgeDustCount:
 		dc.b	$00	; $008ea
 D_008eb:
 		dc.b	$00	; $008eb
@@ -518,7 +518,7 @@ SavedX:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $008ec
 PauseKeyDelay:
 		dc.b	$00	; $008f5
-D_008f6:
+PlayerIconFlash:
 		dc.b	$00	; $008f6
 D_008f7:
 		dc.b	$00	; $008f7
@@ -542,15 +542,15 @@ D_00902:
 		dc.b	$00	; $00902
 D_00903:
 		dc.b	$00	; $00903
-D_00904:
+JudgeSpaceMap:
 		dcb.b	40,0			; $00904-$0092b
 TextColour:
 		dc.b	$00	; $0092c
-D_0092d:
+PanelColour:
 		dc.b	$00	; $0092d
 D_0092e:
 		dc.b	$00,$00	; $0092e
-D_00930:
+FrameCount:
 		dc.b	$00,$00,$00,$00,$00	; $00930
 CharColour:
 		dc.b	$00	; $00935

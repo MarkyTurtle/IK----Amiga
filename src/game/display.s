@@ -96,7 +96,7 @@ UpdateCopperList:
 ; SetBitplanePointers - BPL1-4PT from ScreenFront, planes 40 bytes apart
 ; (interleaved: 4 x 40 bytes per line, modulo 120)
 ;-----------------------------------------------------------------------------
-; Called from InitDisplay, L_019c4, VBlank
+; Called from InitDisplay, StartDisplay, VBlank
 SetBitplanePointers:
 		move.l  (ScreenFront).w,d0                        ; $00ef4
 		move.l  d0,$dff0e0.l                              ; $00ef8
@@ -112,7 +112,7 @@ SetBitplanePointers:
 ; InitDisplay - 320x200 lores, 4 interleaved bitplanes at $78000
 ; DIW $3481-$fcc1, DDF $38-$d0, modulos $78.
 ;-----------------------------------------------------------------------------
-; Called from L_019c4
+; Called from StartDisplay
 InitDisplay:
 		move.l  #$78000,(ScreenFront).w                   ; $00f24
 		jsr     (SetBitplanePointers).w                   ; $00f2c
@@ -150,9 +150,9 @@ VBlank:
 		bne.w   L_00fb6                                   ; $00fae
 		addq.b  #$1,(SlowTimer).w                         ; $00fb2
 L_00fb6:
-		tst.b   (D_007d1).w                               ; $00fb6
+		tst.b   (MessageTimer).w                          ; $00fb6
 		beq.w   L_00fc2                                   ; $00fba
-		subq.b  #$1,(D_007d1).w                           ; $00fbe
+		subq.b  #$1,(MessageTimer).w                      ; $00fbe
 L_00fc2:
 		jsr     (SfxStartQueued).l                        ; $00fc2
 		jsr     (MusicTick).l                             ; $00fc8
@@ -273,7 +273,7 @@ L_01194:
 		move.b  (FrameCounter).w,d1                       ; $01196
 		andi.w  #$3,d1                                    ; $0119a
 		bne.w   L_011a8                                   ; $0119e
-		jsr     (L_06c8c).l                               ; $011a2
+		jsr     (FlashPlayerIcons).l                      ; $011a2
 L_011a8:
 		nop                                               ; $011a8
 		nop                                               ; $011aa

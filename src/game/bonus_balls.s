@@ -21,7 +21,7 @@ GS5_BonusBalls:
 		clr.b   (BallsRunning).w                          ; $0b70c
 		clr.b   (BonusObjectsOn).w                        ; $0b710
 		jsr     (HideFighters).l                          ; $0b714
-		jsr     (L_096e0).l                               ; $0b71a
+		jsr     (ClearHitMasks).l                         ; $0b71a
 		move.w  #$1,(RecordFighterMask).l                 ; $0b720
 		move.w  #$1,(RecordSpriteMask).l                  ; $0b728
 		move.b  #$1,(BonusPlayer).w                       ; $0b730
@@ -37,7 +37,7 @@ L_0b74a:
 		move.b  (a0,d2.w),d0                              ; $0b752
 		beq.w   L_0b8ac                                   ; $0b756
 		move.b  #$14,d0                                   ; $0b75a
-		lea.l   (D_008f6).w,a0                            ; $0b75e
+		lea.l   (PlayerIconFlash).w,a0                    ; $0b75e
 		move.b  d0,(a0,d2.w)                              ; $0b762
 		move.w  #$4,d1                                    ; $0b766
 		jsr     (ClearObjects).l                          ; $0b76a
@@ -61,13 +61,13 @@ L_0b74a:
 		move.b  #$1,(D_0070f).w                           ; $0b7b8
 		move.b  #$73,(D_00723).w                          ; $0b7be
 		move.b  #$1,(D_006a6).w                           ; $0b7c4
-		move.b  #$16,(D_00691).w                          ; $0b7ca
-		move.b  #$64,(D_007d1).w                          ; $0b7d0
+		move.b  #$16,(RequestedMessage).w                 ; $0b7ca
+		move.b  #$64,(MessageTimer).w                     ; $0b7d0
 		jsr     (BallsFrame).l                            ; $0b7d6
-		jsr     (L_096e0).l                               ; $0b7dc
+		jsr     (ClearHitMasks).l                         ; $0b7dc
 		move.b  #$1,(BonusObjectsOn).w                    ; $0b7e2
 		move.b  #$1,(BallsRunning).w                      ; $0b7e8
-		move.b  #$ff,(D_00691).w                          ; $0b7ee
+		move.b  #$ff,(RequestedMessage).w                 ; $0b7ee
 L_0b7f4:
 		jsr     (BallsFrame).l                            ; $0b7f4
 		move.b  (BonusPlayerHit).w,d0                     ; $0b7fa
@@ -81,11 +81,11 @@ L_0b7f4:
 		move.b  d0,(D_0084c).w                            ; $0b816
 		move.b  d0,(ScoreAdd).w                           ; $0b81a
 		jsr     (AddScore).w                              ; $0b81e
-		move.b  #$64,(D_007d1).w                          ; $0b822
-		move.b  #$15,(D_00691).w                          ; $0b828
+		move.b  #$64,(MessageTimer).w                     ; $0b822
+		move.b  #$15,(RequestedMessage).w                 ; $0b828
 		jsr     (BallsFrame).l                            ; $0b82e
-		move.b  #$ff,(D_00691).w                          ; $0b834
-		move.b  #$32,(D_007d1).w                          ; $0b83a
+		move.b  #$ff,(RequestedMessage).w                 ; $0b834
+		move.b  #$32,(MessageTimer).w                     ; $0b83a
 		jsr     (BallsFrame).l                            ; $0b840
 		jmp     (L_0b8ac).l                               ; $0b846
 L_0b84c:
@@ -109,7 +109,7 @@ L_0b874:
 		jsr     (AnimateFighter).l                        ; $0b88a
 L_0b890:
 		jsr     (ThudOnLanding).l                         ; $0b890
-		clr.b   (D_007d1).w                               ; $0b896
+		clr.b   (MessageTimer).w                          ; $0b896
 		move.b  #$14,(FramesElapsed).w                    ; $0b89a
 		jsr     (BallsFrame).l                            ; $0b8a0
 		move.b  (ObjectsInPlay).w,d0                      ; $0b8a6
@@ -123,15 +123,15 @@ L_0b8ac:
 		jmp     (L_0b74a).l                               ; $0b8be
 L_0b8c4:
 		move.w  #$28,d1                                   ; $0b8c4
-		jsr     (L_0773c).w                               ; $0b8c8
+		jsr     (WaitFrames).w                            ; $0b8c8
 		jsr     (HideFighters).l                          ; $0b8cc
-		jsr     (L_0adce).l                               ; $0b8d2
+		jsr     (RestoreFightArea).l                      ; $0b8d2
 		clr.w   (RecordFighterMask).l                     ; $0b8d8
 		clr.w   (RecordSpriteMask).l                      ; $0b8de
-		jsr     (L_096e0).l                               ; $0b8e4
+		jsr     (ClearHitMasks).l                         ; $0b8e4
 		clr.b   (BallsRunning).w                          ; $0b8ea
 		move.w  #$1,d1                                    ; $0b8ee
-		jsr     (L_0773c).w                               ; $0b8f2
+		jsr     (WaitFrames).w                            ; $0b8f2
 		move.b  #$1,(GameState).w                         ; $0b8f6
 		rts                                               ; $0b8fc
 
@@ -148,8 +148,8 @@ HideFighters:
 		move.b  #$88,(D_00681).w                          ; $0b914
 		move.b  #$88,(D_00682).w                          ; $0b91a
 		clr.b   (D_006a6).w                               ; $0b920
-		move.b  #$ff,(D_00691).w                          ; $0b924
-		move.b  #$0,(D_007d1).w                           ; $0b92a
+		move.b  #$ff,(RequestedMessage).w                 ; $0b924
+		move.b  #$0,(MessageTimer).w                      ; $0b92a
 		jsr     (BallsFrame).l                            ; $0b930
 		jsr     (BallsFrame).l                            ; $0b936
 		rts                                               ; $0b93c
@@ -161,18 +161,18 @@ HideFighters:
 ;-----------------------------------------------------------------------------
 ; Called from GS5_BonusBalls, HideFighters
 BallsFrame:
-		jsr     (L_0ae4a).l                               ; $0b93e
-		jsr     (L_07e32).w                               ; $0b944
+		jsr     (EraseSprites).l                          ; $0b93e
+		jsr     (UpdateJudge).w                           ; $0b944
 		jsr     (ShieldControl).l                         ; $0b948
 		jsr     (DrawCurrentFighter).l                    ; $0b94e
 		jsr     (DrawShield).l                            ; $0b954
-		tst.b   (D_00873).w                               ; $0b95a
+		tst.b   (BubbleShown).w                           ; $0b95a
 		beq.w   L_0b968                                   ; $0b95e
-		jsr     (L_0b00a).l                               ; $0b962
+		jsr     (SlantShadows).l                          ; $0b962
 L_0b968:
 		move.b  #$14,(FramesElapsed).w                    ; $0b968
 		jsr     (WaitFrame).w                             ; $0b96e
-		tst.b   (D_007d1).w                               ; $0b972
+		tst.b   (MessageTimer).w                          ; $0b972
 		bne.b   BallsFrame                                ; $0b976
 		rts                                               ; $0b978
 ; --- DrawShield: called from BallsFrame
@@ -1113,7 +1113,7 @@ PrintHexByte:
 		blt.w   L_0c582                                   ; $0c57c
 		addq.w  #$7,d0                                    ; $0c580
 L_0c582:
-		jsr     (L_07c32).w                               ; $0c582
+		jsr     (DrawPanelChar).w                         ; $0c582
 		addq.w  #$1,d1                                    ; $0c586
 		move.w  d2,d0                                     ; $0c588
 		andi.w  #$f,d0                                    ; $0c58a
@@ -1121,7 +1121,7 @@ L_0c582:
 		blt.w   L_0c598                                   ; $0c592
 		addq.w  #$7,d0                                    ; $0c596
 L_0c598:
-		jsr     (L_07c32).w                               ; $0c598
+		jsr     (DrawPanelChar).w                         ; $0c598
 		addq.w  #$1,d1                                    ; $0c59c
 		movem.l (a7)+,d0/d2                               ; $0c59e
 		rts                                               ; $0c5a2

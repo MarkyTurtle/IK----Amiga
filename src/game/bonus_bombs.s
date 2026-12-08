@@ -23,7 +23,7 @@ GS7_BonusBombs:
 		clr.b   (BombsRunning).w                          ; $0c5b8
 		clr.b   (BonusObjectsOn).w                        ; $0c5bc
 		jsr     (BombsSetup).l                            ; $0c5c0
-		jsr     (L_096e0).l                               ; $0c5c6
+		jsr     (ClearHitMasks).l                         ; $0c5c6
 		move.w  #$e00,(D_00624).w                         ; $0c5cc
 		move.w  #$1,(RecordFighterMask).l                 ; $0c5d2
 		move.w  #$1,(RecordSpriteMask).l                  ; $0c5da
@@ -47,7 +47,7 @@ L_0c60e:
 		beq.w   L_0c766                                   ; $0c61c
 		move.b  #$0,d0                                    ; $0c620
 		jsr     (StartMove).l                             ; $0c624
-		lea.l   (D_008f6).w,a0                            ; $0c62a
+		lea.l   (PlayerIconFlash).w,a0                    ; $0c62a
 		move.b  #$14,(a0,d2.w)                            ; $0c62e
 		move.w  #$9,d1                                    ; $0c634
 		jsr     (ClearObjects).l                          ; $0c638
@@ -68,12 +68,12 @@ L_0c60e:
 		move.b  (a0,d0.w),(BombInterval).w                ; $0c67a
 		move.b  #$19,(BombTimer).w                        ; $0c680
 		move.b  (BonusPlayer).w,d1                        ; $0c686
-		move.b  #$20,(D_00691).w                          ; $0c68a
-		move.b  #$96,(D_007d1).w                          ; $0c690
+		move.b  #$20,(RequestedMessage).w                 ; $0c68a
+		move.b  #$96,(MessageTimer).w                     ; $0c690
 		jsr     (BombsFrame).l                            ; $0c696
 		move.b  #$1,(BonusObjectsOn).w                    ; $0c69c
 		move.b  #$1,(BombsRunning).w                      ; $0c6a2
-		move.b  #$ff,(D_00691).w                          ; $0c6a8
+		move.b  #$ff,(RequestedMessage).w                 ; $0c6a8
 L_0c6ae:
 		jsr     (BombsFrame).l                            ; $0c6ae
 		move.b  (BonusPlayerHit).w,d0                     ; $0c6b4
@@ -87,10 +87,10 @@ L_0c6ae:
 		move.b  d0,(D_0084c).w                            ; $0c6d0
 		move.b  d0,(ScoreAdd).w                           ; $0c6d4
 		jsr     (AddScore).w                              ; $0c6d8
-		move.b  #$64,(D_007d1).w                          ; $0c6dc
-		move.b  #$15,(D_00691).w                          ; $0c6e2
+		move.b  #$64,(MessageTimer).w                     ; $0c6dc
+		move.b  #$15,(RequestedMessage).w                 ; $0c6e2
 		jsr     (BombsFrame).l                            ; $0c6e8
-		move.b  #$ff,(D_00691).w                          ; $0c6ee
+		move.b  #$ff,(RequestedMessage).w                 ; $0c6ee
 		jmp     (L_0c766).l                               ; $0c6f4
 L_0c6fa:
 		move.b  (BonusPlayer).w,d2                        ; $0c6fa
@@ -113,14 +113,14 @@ L_0c722:
 		jsr     (AnimateFighter).l                        ; $0c738
 L_0c73e:
 		jsr     (ThudOnLanding).l                         ; $0c73e
-		move.b  #$3,(D_007d1).w                           ; $0c744
+		move.b  #$3,(MessageTimer).w                      ; $0c744
 		jsr     (BombsFrame).l                            ; $0c74a
 		move.b  (ObjectsInPlay).w,d0                      ; $0c750
 		bne.b   L_0c722                                   ; $0c754
 		clr.b   (BonusObjectsOn).w                        ; $0c756
 		clr.b   (BallsRunning).w                          ; $0c75a
 		move.w  #$4b,d1                                   ; $0c75e
-		jsr     (L_0773c).w                               ; $0c762
+		jsr     (WaitFrames).w                            ; $0c762
 L_0c766:
 		move.b  (BonusPlayer).w,d1                        ; $0c766
 		subq.b  #$1,d1                                    ; $0c76a
@@ -130,18 +130,18 @@ L_0c766:
 		jmp     (L_0c60e).l                               ; $0c778
 L_0c77e:
 		move.w  #$28,d1                                   ; $0c77e
-		jsr     (L_0773c).w                               ; $0c782
+		jsr     (WaitFrames).w                            ; $0c782
 		jsr     (BombsSetup).l                            ; $0c786
 		move.w  #$e,(D_00624).w                           ; $0c78c
-		jsr     (L_0adce).l                               ; $0c792
+		jsr     (RestoreFightArea).l                      ; $0c792
 		clr.w   (RecordFighterMask).l                     ; $0c798
 		clr.w   (RecordSpriteMask).l                      ; $0c79e
-		jsr     (L_096e0).l                               ; $0c7a4
+		jsr     (ClearHitMasks).l                         ; $0c7a4
 		clr.b   (BombsRunning).w                          ; $0c7aa
 		move.w  (a7)+,d0                                  ; $0c7ae
 		move.b  d0,(GameSpeed).w                          ; $0c7b0
 		move.w  #$1,d1                                    ; $0c7b4
-		jsr     (L_0773c).w                               ; $0c7b8
+		jsr     (WaitFrames).w                            ; $0c7b8
 		move.b  #$1,(GameState).w                         ; $0c7bc
 		rts                                               ; $0c7c2
 ; --- BombsSetup: called from GS7_BonusBombs
@@ -156,21 +156,21 @@ BombsSetup:
 		move.b  #$78,(FighterX).w                         ; $0c7e6
 		move.b  #$78,(D_00681).w                          ; $0c7ec
 		move.b  #$78,(D_00682).w                          ; $0c7f2
-		move.b  #$ff,(D_00691).w                          ; $0c7f8
-		move.b  #$0,(D_007d1).w                           ; $0c7fe
-		jsr     (L_0ae4a).l                               ; $0c804
-		jsr     (L_07e32).w                               ; $0c80a
+		move.b  #$ff,(RequestedMessage).w                 ; $0c7f8
+		move.b  #$0,(MessageTimer).w                      ; $0c7fe
+		jsr     (EraseSprites).l                          ; $0c804
+		jsr     (UpdateJudge).w                           ; $0c80a
 		jsr     (DrawCurrentFighter).l                    ; $0c80e
 		jsr     (WaitFrame).w                             ; $0c814
-		jsr     (L_0ae4a).l                               ; $0c818
-		jsr     (L_07e32).w                               ; $0c81e
+		jsr     (EraseSprites).l                          ; $0c818
+		jsr     (UpdateJudge).w                           ; $0c81e
 		jsr     (DrawCurrentFighter).l                    ; $0c822
 		jsr     (WaitFrame).w                             ; $0c828
 		rts                                               ; $0c82c
 ; --- BombsFrame: called from GS7_BonusBombs
 BombsFrame:
-		jsr     (L_0ae4a).l                               ; $0c82e
-		jsr     (L_07e32).w                               ; $0c834
+		jsr     (EraseSprites).l                          ; $0c82e
+		jsr     (UpdateJudge).w                           ; $0c834
 		tst.b   (BonusPlayerHit).w                        ; $0c838
 		beq.w   L_0c848                                   ; $0c83c
 		move.b  #$2,(GameSpeed).w                         ; $0c840
@@ -186,10 +186,10 @@ L_0c852:
 		andi.b  #$f,(a0,d0.w)                             ; $0c862
 		jsr     (DrawFootMark).l                          ; $0c868
 		jsr     (DrawBlasts).l                            ; $0c86e
-		jsr     (L_0b00a).l                               ; $0c874
+		jsr     (SlantShadows).l                          ; $0c874
 		jsr     (WaitFrame).w                             ; $0c87a
 		jsr     (SfxFromAnimation).w                      ; $0c87e
-		tst.b   (D_007d1).w                               ; $0c882
+		tst.b   (MessageTimer).w                          ; $0c882
 		bne.b   BombsFrame                                ; $0c886
 		rts                                               ; $0c888
 
@@ -309,7 +309,7 @@ DropBomb:
 		move.b  #$1,(BonusAllLaunched).w                  ; $0c9a8
 		bra.w   L_0cb1a                                   ; $0c9ae
 L_0c9b2:
-		tst.b   (D_00873).w                               ; $0c9b2
+		tst.b   (BubbleShown).w                           ; $0c9b2
 		bne.w   L_0cb1a                                   ; $0c9b6
 		subq.b  #$1,(BombTimer).w                         ; $0c9ba
 		bne.w   L_0cb1a                                   ; $0c9be

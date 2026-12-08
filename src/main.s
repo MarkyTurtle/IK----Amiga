@@ -40,12 +40,12 @@
 		include	"src/game/gfxsetup.s"		; ST picture conversion, mirrored fighter frames
 		include	"src/game/fight.s"		; State 1: the fight
 		include	"src/game/attract.s"		; State 8: title sequence and attract mode; work buffers
-		include	"src/game/rounds.s"		; States 6 and 3: new bout, bout over, scoring, rounds, frame pacing
-		include	"src/game/gamelogic.s"		; Game logic: fighters, moves, computer opponents (mostly unnamed)
+		include	"src/game/rounds.s"		; States 6 and 3: pause mode, bout over, rounds, frame pacing, keyboard commands
+		include	"src/game/gamelogic.s"		; Game logic: status line, input, computer opponents, hits, score, judge
 		include	"src/game/text.s"		; Text: messages, text renderer, colours, font
 		include	"src/game/fighters.s"		; Fighter drawing and animation
 		include	"src/game/halloffame.s"		; State 4: hall of fame
-		include	"src/game/effects.s"		; Shadows and screen effects used during play
+		include	"src/game/effects.s"		; Erasing, shadows and their slant
 		include	"src/game/bonus_balls.s"		; State 5: bonus round - balls
 		include	"src/game/bonus_bombs.s"		; State 7: bonus round - bombs
 		include	"src/game/music_player.s"		; Music player (see docs/MUSIC.md)
