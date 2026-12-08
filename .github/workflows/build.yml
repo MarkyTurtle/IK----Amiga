@@ -11,11 +11,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build vasm (68000, Motorola syntax)
+      # vasm is fetched from its official site (http://sun.hasenbraten.de/vasm)
+      # only when the cache is empty, so CI doesn't hit the site on every run.
+      # Change the cache key below to fetch a newer release.
+      - name: Restore vasm from cache
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/vasm/vasmm68k_mot
+          key: vasm-release-2.0f-m68k-mot-v1
+
+      - name: Build vasm (68000, Motorola syntax) from the official release
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
         run: |
-          git clone --depth 1 https://github.com/StarWolf3000/vasm-mirror.git /tmp/vasm
-          make -C /tmp/vasm CPU=m68k SYNTAX=mot -j"$(nproc)"
-          echo /tmp/vasm >> "$GITHUB_PATH"
+          mkdir -p /tmp/vasm-src /tmp/vasm
+          curl -fsSL --retry 3 --retry-delay 10 \
+            -A "IK-Amiga-CI (github.com/MarkyTurtle/IK----Amiga)" \
+            -o /tmp/vasm.tar.gz http://sun.hasenbraten.de/vasm/release/vasm.tar.gz
+          tar -xzf /tmp/vasm.tar.gz -C /tmp/vasm-src
+          make -C /tmp/vasm-src/vasm CPU=m68k SYNTAX=mot -j"$(nproc)"
+          cp /tmp/vasm-src/vasm/vasmm68k_mot /tmp/vasm/
+          /tmp/vasm/vasmm68k_mot -v | head -3
+
+      - name: Put vasm on the path
+        run: echo /tmp/vasm >> "$GITHUB_PATH"
 
       - name: Build and verify against the original
         run: ./build.sh
