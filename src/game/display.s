@@ -72,13 +72,18 @@ CopperTitle:
 		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1,$43,$01,$ff,$00	; $00e94
 		dc.b	$00,$9c,$80,$10,$57,$01,$ff,$00,$00,$9c,$80,$10,$6b,$01,$ff,$00	; $00ea4
 		dc.b	$00,$9c,$80,$10,$ff,$ff,$ff,$fe	; $00eb4
+
+;-----------------------------------------------------------------------------
+; Ripple colours - the four sea-ripple colours that * or 8 cycles
+; (RippleColour = 0, 2, 4, 6), written into the copper list
+;-----------------------------------------------------------------------------
 D_00ebc:
 		dc.b	$0c,$68,$02,$6e,$0e,$86,$04,$ae	; $00ebc
 ; --- UpdateCopperList: called from VBlank
 UpdateCopperList:
 		lea.l   (D_00ebc).w,a0                            ; $00ec4
 		clr.w   d0                                        ; $00ec8
-		move.b  (SkyColour).w,d0                          ; $00eca
+		move.b  (RippleColour).w,d0                       ; $00eca
 		move.w  (a0,d0.w),(D_00daa).w                     ; $00ece
 		move.w  (D_0061e).w,(D_00e4e).w                   ; $00ed4
 		move.w  (D_00620).w,(D_00e52).w                   ; $00eda
@@ -212,9 +217,9 @@ L_010c8:
 		nop                                               ; $010dc
 		tst.w   (PauseFlag).w                             ; $010de
 		bne.w   L_011fe                                   ; $010e2
-		tst.b   (D_008f5).w                               ; $010e6
+		tst.b   (PauseKeyDelay).w                         ; $010e6
 		beq.w   L_010f2                                   ; $010ea
-		subq.b  #$1,(D_008f5).w                           ; $010ee
+		subq.b  #$1,(PauseKeyDelay).w                     ; $010ee
 L_010f2:
 		addq.b  #$1,(FramesElapsed).w                     ; $010f2
 		addq.b  #$1,(D_007e0).w                           ; $010f6

@@ -49,7 +49,7 @@ L_00b22:
 ;   3 GS3_BoutOver     rank the fighters when a bout ends
 ;   4 GS4_HallOfFame   high-score table / name entry
 ;   5 GS5_BonusBalls   bonus round: deflect bouncing balls with the shield
-;   6 GS6_NewBout      set the fighters up for the next bout
+;   6 GS6_PauseMode    pause (space bar): the fighters do a kata
 ;   7 GS7_BonusBombs   bonus round: kick the bombs away
 ;   8 GS8_Attract      title sequence and attract mode
 ; States 4, 5 and 7 are followed by ResetBout. Most per-frame work
@@ -72,7 +72,7 @@ L_00b62:
 L_00b76:
 		cmpi.b  #$6,d0                                    ; $00b76
 		bne.w   L_00b86                                   ; $00b7a
-		jsr     (GS6_NewBout).l                           ; $00b7e
+		jsr     (GS6_PauseMode).l                         ; $00b7e
 		bra.b   L_00bec                                   ; $00b84
 L_00b86:
 		cmpi.b  #$4,d0                                    ; $00b86

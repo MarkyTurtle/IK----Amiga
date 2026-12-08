@@ -123,7 +123,7 @@ SfxReset:
 ; SfxFromAnimation - pick sound effects from the fighters' animation
 ; frame changes using the tables at SfxEventTable ($145c, 17-entry rows).
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame, GS1_Fight, GS3_BoutOver, GS6_NewBout
+; Called from BombsFrame, GS1_Fight, GS3_BoutOver, GS6_PauseMode
 SfxFromAnimation:
 		clr.w   d0                                        ; $013f6
 		clr.w   d1                                        ; $013f8

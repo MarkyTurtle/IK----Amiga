@@ -12,7 +12,8 @@ The companion documents are:
 - `BONUS.md`: the bonus rounds;
 - `HALLOFFAME.md`: game over, the table, name entry and belts;
 - `KEYS.md`: keyboard commands and typed codes;
-- `SCENERY.md`: the second code block - sea, sun, background gags, sprite routines.
+- `SCENERY.md`: the second code block - sea, sun, background gags, sprite routines;
+- `ATTRACT.md`: the title sequence, the demo, and the screenshot emulator.
 
 ## Status at a glance
 
@@ -21,9 +22,9 @@ The companion documents are:
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
 | Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,900 labels |
-| Named so far | 534 labels, 136 comment blocks, 134 commented lines; "called from" lines on 227 routines |
-| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block |
-| Not yet | title-sequence steps; inside the gags (exact paths, frame data) |
+| Named so far | 629 labels, 153 comment blocks, 134 commented lines; "called from" lines on 227 routines |
+| Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode |
+| Not yet | smaller helpers: round clock and messages, judge, score panel, text layout |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -362,7 +363,7 @@ format that suits the CPU.
 | 3 | `GS3_BoutOver` | rank the fighters | compares the fighters' points pair by pair |
 | 4 | `GS4_HallOfFame` | high-score table / name entry | prints "POS NAME BELT SCORE"; entered from `L_0615A`, returns to 8 |
 | 5 | `GS5_BonusBalls` | bonus round: balls | chosen every third round when `BonusToggle` is 0 |
-| 6 | `GS6_NewBout` | set up the next bout | resets all three fighters, returns to 1 |
+| 6 | `GS6_PauseMode` | pause (space bar) | the fighters do a 13-move kata in two groups until space or fire, then back to 1 |
 | 7 | `GS7_BonusBombs` | bonus round: bombs | chosen when `BonusToggle` is 1. The toggle flips each time, so balls and bombs alternate, starting with balls |
 | 8 | `GS8_Attract` | title and attract mode | set by `Init`; uses the title picture; prints "DEMO" |
 
@@ -421,7 +422,13 @@ belts come from `BeltFromScore` / `BeltThresholds` and also colour the fighters'
 background gag at a time (`GagTick`). `DrawSprite`, `EraseSprite` and `DrawSpriteHit` are
 the shared sprite and pixel-collision routines. See `SCENERY.md`.
 
-**Next layer.** The attract-mode script (`GS8_Attract`).
+### Title sequence
+
+`GS8_Attract` runs the 33 title steps from VBlank (`TitleSequenceTick`, `TitleStepTable`)
+and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
+
+**Next layer.** Smaller helpers in `rounds.s`, `fighters.s`, `text.s` and `effects.s`
+(round clock, messages, judge, score panel).
 
 ## Oddities worth knowing
 

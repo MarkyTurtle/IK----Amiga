@@ -30,9 +30,9 @@ L_01e74:
 L_01e86:
 		jsr     (CheckHits).l                             ; $01e86
 		jsr     (SfxFromAnimation).w                      ; $01e8c
-		jsr     (L_0615a).l                               ; $01e90
+		jsr     (CheckPauseKey).l                         ; $01e90
 		bne.w   L_01ea0                                   ; $01e96
-		move.b  #$6,(GameState).w                         ; $01e9a  bout stopped -> GS6_NewBout
+		move.b  #$6,(GameState).w                         ; $01e9a  space bar -> GS6_PauseMode
 L_01ea0:
 		rts                                               ; $01ea0
 ; --- CodeMessageFrame: called from GS1_Fight, L_0656c

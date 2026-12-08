@@ -99,7 +99,7 @@ L_018c2:
 		clr.b   (D_0060a).w                               ; $018c6
 		clr.b   (D_0060b).w                               ; $018ca
 		move.b  #$2,(GameSpeed).w                         ; $018ce
-		clr.b   (SkyColour).w                             ; $018d4
+		clr.b   (RippleColour).w                          ; $018d4
 		move.w  #$333,(ShadowColour).w                    ; $018d8
 		clr.w   (RudeCount).w                             ; $018de
 		clr.w   (D_0062a).w                               ; $018e2

@@ -16,6 +16,9 @@
 
 ## Keys
 
+The game's own help page (the last title screen, see `ATTRACT.md`) lists most of these.
+
+
 | Key | Action |
 |---|---|
 | F1 / F2 | start a one- or two-player game; in the demo, fire on port 2 starts one player and fire on port 1 two |
@@ -24,12 +27,13 @@
 | F6-F10 | game speed 0-4 (`SpeedKeys`); the sprite sheet has the labels BORING, YAWN, NORMAL, SWIFT, TURBO |
 | `=` or keypad `+` | music volume up |
 | `-` or keypad `-` | music volume down |
-| keypad `*` or `8` | next sky colour scheme (`SkyColour`) |
+| keypad `*` or `8` | next sea-ripple colour (`RippleColour`: `$C68`, `$26E`, `$E86`, `$4AE`) |
 | S | shadow colour `$333`/`$444` (`ShadowColour`) |
 | J | the judge's robe: plain or checked (`JudgeRobe`, frames `$46`/`$52` on) |
 | T | (early rounds, in `NextMove`) the trousers fall down |
 | B | (balls round) other shield picture (`AltShield`) |
-| P | (between bouts) sound effects during the walk-on (`WalkOnSfx`) |
+| SPACE | pause mode (state 6, `GS6_PauseMode`): the fighters line up and do a kata; space or fire carries on |
+| P | (in pause mode) sound effects for the kata on/off (`PauseSfx`) |
 | HELP | (during a bout) message 0-3: demo mode, or each player's current belt |
 
 ## Typed words

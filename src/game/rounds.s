@@ -5,20 +5,25 @@
 
 
 ;-----------------------------------------------------------------------------
-; GS6_NewBout - put the three fighters back in their start positions
-; and reset their per-bout state, then back to state 1.
+; GS6_PauseMode - entered from the fight with the space bar
+; (CheckPauseKey). Saves each fighter's X and facing (SavedX), lines
+; them up at PauseStartX and has them run through the 13-move
+; PauseRoutine together (PauseStep each), each drawn twice
+; (DrawPauseFighters) so six karateka exercise in two groups. P
+; toggles their sound effects (PauseSfx). Space or fire restores
+; the saved positions and goes back to the fight (state 1).
 ;-----------------------------------------------------------------------------
 ; Called from MainLoop
-GS6_NewBout:
+GS6_PauseMode:
 		jsr     (L_0adce).l                               ; $05b42
-		clr.w   (WalkOnSfx).w                             ; $05b48
+		clr.w   (PauseSfx).w                              ; $05b48
 		clr.w   d0                                        ; $05b4c
 		clr.w   d1                                        ; $05b4e
 		clr.w   d2                                        ; $05b50
 		lea.l   (FighterX).w,a0                           ; $05b52
 		lea.l   (FighterFacing).w,a1                      ; $05b56
-		lea.l   (D_008ec).w,a2                            ; $05b5a
-		lea.l   (D_05b30).w,a3                            ; $05b5e
+		lea.l   (SavedX).w,a2                             ; $05b5a
+		lea.l   (PauseStartX).w,a3                        ; $05b5e
 		lea.l   (FighterFrame).w,a4                       ; $05b62
 		lea.l   (RequestedMove).w,a5                      ; $05b66
 		move.w  #$2,d2                                    ; $05b6a
@@ -27,14 +32,14 @@ L_05b6e:
 		move.b  (a3,d2.w),(a0,d2.w)                       ; $05b74
 		move.b  (a1,d2.w),$3(a2,d2.w)                     ; $05b7a
 		clr.b   (a4,d2.w)                                 ; $05b80
-		move.b  (D_05b33).w,(a5,d2.w)                     ; $05b84
+		move.b  (PauseRoutine).w,(a5,d2.w)                ; $05b84
 		clr.w   d0                                        ; $05b8a
 		movem.l d2/a0-a5,-(a7)                            ; $05b8c
 		jsr     (StartMove).l                             ; $05b90
 		movem.l (a7)+,d2/a0-a5                            ; $05b96
 		dbra    d2,L_05b6e                                ; $05b9a
 		clr.w   d2                                        ; $05b9e
-		clr.b   (D_007cc).w                               ; $05ba0
+		clr.b   (PauseStep).w                             ; $05ba0
 		clr.b   (D_007cd).w                               ; $05ba4
 		clr.b   (D_007ce).w                               ; $05ba8
 		clr.b   (FighterFacing).w                         ; $05bac
@@ -56,9 +61,9 @@ L_05be8:
 		andi.w  #$10,d0                                   ; $05bf0
 		beq.w   L_05c42                                   ; $05bf4
 		lea.l   (RequestedMove).w,a1                      ; $05bf8
-		lea.l   (D_05b33).w,a0                            ; $05bfc
+		lea.l   (PauseRoutine).w,a0                       ; $05bfc
 		clr.w   d1                                        ; $05c00
-		lea.l   (D_007cc).w,a2                            ; $05c02
+		lea.l   (PauseStep).w,a2                          ; $05c02
 		move.b  (a2,d2.w),d1                              ; $05c06
 		move.b  (a0,d1.w),d0                              ; $05c0a
 		move.b  d0,(a1,d2.w)                              ; $05c0e
@@ -68,7 +73,7 @@ L_05be8:
 		movem.l (a7)+,d1-d2/a0-a1                         ; $05c20
 		lea.l   (RequestedMove).w,a1                      ; $05c24
 		clr.b   (a1,d2.w)                                 ; $05c28
-		lea.l   (D_007cc).w,a0                            ; $05c2c
+		lea.l   (PauseStep).w,a0                          ; $05c2c
 		addq.b  #$1,(a0,d2.w)                             ; $05c30
 		cmpi.b  #$d,(a0,d2.w)                             ; $05c34
 		blt.w   L_05c42                                   ; $05c3a
@@ -82,17 +87,17 @@ L_05c4e:
 		jsr     (AnimateFighter).l                        ; $05c54
 		subq.b  #$1,(BonusPlayer).w                       ; $05c5a
 		bpl.b   L_05c4e                                   ; $05c5e
-		jsr     (L_064c8).l                               ; $05c60
+		jsr     (DrawPauseFighters).l                     ; $05c60
 		jsr     (WaitFrame).l                             ; $05c66
-		tst.w   (WalkOnSfx).w                             ; $05c6c
+		tst.w   (PauseSfx).w                              ; $05c6c
 		beq.w   L_05c78                                   ; $05c70
 		jsr     (SfxFromAnimation).w                      ; $05c74
 L_05c78:
-		jsr     (L_0615a).l                               ; $05c78
+		jsr     (CheckPauseKey).l                         ; $05c78
 		bne.w   L_05be4                                   ; $05c7e
 		jsr     (L_0adce).l                               ; $05c82
 		lea.l   (RequestedMove).w,a0                      ; $05c88
-		lea.l   (D_008ec).w,a1                            ; $05c8c
+		lea.l   (SavedX).w,a1                             ; $05c8c
 		lea.l   (FighterFacing).w,a2                      ; $05c90
 		lea.l   (FighterX).w,a3                           ; $05c94
 		move.w  #$2,d2                                    ; $05c98
@@ -404,9 +409,14 @@ L_060ec:
 		beq.w   L_061d2                                   ; $0614a
 		jsr     (ResetBout).l                             ; $0614e
 		jmp     (L_061d2).l                               ; $06154
-; --- L_0615a: called from GS1_Fight, GS6_NewBout
-L_0615a:
-		tst.b   (D_008f5).w                               ; $0615a
+
+;-----------------------------------------------------------------------------
+; CheckPauseKey - d0 = 0 (and PauseKeyDelay set) when the space bar
+; is pressed, or in pause mode when either fire button is pressed
+;-----------------------------------------------------------------------------
+; Called from GS1_Fight, GS6_PauseMode
+CheckPauseKey:
+		tst.b   (PauseKeyDelay).w                         ; $0615a
 		bne.w   L_0619c                                   ; $0615e
 		cmpi.b  #$39,(LastKey).w                          ; $06162
 		beq.w   L_0618a                                   ; $06168
@@ -418,7 +428,7 @@ L_0615a:
 		beq.w   L_06198                                   ; $06186
 L_0618a:
 		clr.b   (LastKey).w                               ; $0618a
-		move.b  #$19,(D_008f5).w                          ; $0618e
+		move.b  #$19,(PauseKeyDelay).w                    ; $0618e
 		clr.w   d0                                        ; $06194
 		bra.b   L_0619c                                   ; $06196
 L_06198:
@@ -653,7 +663,7 @@ L_06444:
 ; --- L_0648c: called from GS1_Fight
 L_0648c:
 		jsr     (L_0ae4a).l                               ; $0648c
-; --- L_06492: called from CodeMessageFrame, GS3_BoutOver, L_064c8, L_06548, L_0656c
+; --- L_06492: called from CodeMessageFrame, DrawPauseFighters, GS3_BoutOver, L_06548, L_0656c
 L_06492:
 		move.b  #$2,(CurrentFighter).w                    ; $06492
 		jsr     (DrawCurrentFighter).l                    ; $06498
@@ -667,8 +677,8 @@ L_06492:
 		move.b  d0,(CurrentFighter).w                     ; $064bc
 		jsr     (DrawCurrentFighter).l                    ; $064c0
 		rts                                               ; $064c6
-; --- L_064c8: called from GS6_NewBout
-L_064c8:
+; --- DrawPauseFighters: called from GS6_PauseMode
+DrawPauseFighters:
 		jsr     (L_0ae4a).l                               ; $064c8
 		move.b  #$2,(CurrentFighter).w                    ; $064ce
 		jsr     (DrawCurrentFighter).l                    ; $064d4
@@ -703,7 +713,7 @@ L_06548:
 L_06564:
 		jsr     (WaitFrame).l                             ; $06564
 		rts                                               ; $0656a
-; --- L_0656c: called from GS3_BoutOver, GS4_HallOfFame, L_0615a
+; --- L_0656c: called from CheckPauseKey, GS3_BoutOver, GS4_HallOfFame
 L_0656c:
 		tst.w   (CodeMsgTimer).w                          ; $0656c
 		beq.w   L_0657c                                   ; $06570
@@ -727,7 +737,7 @@ GameSpeedTable:
 ; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
 ; F6-F10 speed keys change.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame, GS1_Fight, GS3_BoutOver (+5 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame, DrawPauseFighters, GS1_Fight (+5 more)
 WaitFrame:
 		clr.w   d2                                        ; $065a6
 		move.b  (GameSpeed).w,d2                          ; $065a8
@@ -782,8 +792,8 @@ SpeedKeys:
 ; background gags, TITL restart, GERM/UK language, and 20 CodeWords
 ; that show a message (two rude words: "TUT TUT", a second time
 ; restarts the game). Keys: F1/F2 start, F3 music, F4 sfx, F6-F10
-; speed, S shadow colour, * or 8 sky colour, +/- music volume,
-; J judge's robe, B shield (balls round), P walk-on sounds, HELP
+; speed, S shadow colour, * or 8 ripple colour, +/- music volume,
+; J judge's robe, B shield (balls round), P pause-mode sounds, HELP
 ; belt status.
 ;-----------------------------------------------------------------------------
 ; Called from VBlank
@@ -839,8 +849,8 @@ L_0673a:
 		cmpi.b  #$66,(a1)                                 ; $0673a
 		bne.w   L_06750                                   ; $0673e
 L_06742:
-		addq.b  #$2,(SkyColour).w                         ; $06742
-		andi.b  #$6,(SkyColour).w                         ; $06746
+		addq.b  #$2,(RippleColour).w                      ; $06742
+		andi.b  #$6,(RippleColour).w                      ; $06746
 		bra.w   L_06a26                                   ; $0674c
 L_06750:
 		cmpi.b  #$9,(a1)                                  ; $06750
@@ -942,8 +952,8 @@ L_068ca:
 		bne.w   L_068ec                                   ; $068ce
 		cmpi.b  #$6,(GameState).w                         ; $068d2
 		bne.w   L_068ec                                   ; $068d8
-		eori.w  #$1,(WalkOnSfx).w                         ; $068dc
-		andi.w  #$1,(WalkOnSfx).w                         ; $068e2
+		eori.w  #$1,(PauseSfx).w                          ; $068dc
+		andi.w  #$1,(PauseSfx).w                          ; $068e2
 		bra.w   L_06a26                                   ; $068e8
 L_068ec:
 		cmpi.b  #$24,(a1)                                 ; $068ec

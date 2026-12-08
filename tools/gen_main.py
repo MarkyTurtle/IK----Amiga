@@ -16,6 +16,8 @@ code = {int(k, 16): v for k, v in tr['code'].items()}
 tables = {int(k, 16): v for k, v in tr['tables'].items()}
 ann = runpy.run_path(sys.argv[3]) if os.path.exists(sys.argv[3]) else {}
 NAMES = ann.get('NAMES', {}); BLOCK = ann.get('BLOCK', {}); LINE = ann.get('LINE', {})
+_dup = sorted({n for n in NAMES.values() if list(NAMES.values()).count(n) > 1})
+if _dup: sys.exit('duplicate names in annotations: ' + ', '.join(_dup))
 HEADER = ann.get('HEADER', ''); EQUS = ann.get('EQUS', {})
 SECTIONS = ann.get('SECTIONS', [(0x600, None, '')]); BINARIES = ann.get('BINARIES', [])
 INCBIN = {a: (f'data/bin/{f}', e - a) for a, e, f in BINARIES}

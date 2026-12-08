@@ -37,7 +37,7 @@ SfxEnabled:
 		dc.b	$00	; $00611
 MusicSlowFlag:
 		dc.b	$00	; $00612
-SkyColour:
+RippleColour:
 		dc.b	$00,$00	; $00613
 D_00615:
 		dc.b	$00	; $00615
@@ -269,7 +269,7 @@ BombInterval:
 		dc.b	$00	; $007ca
 BombTimer:
 		dc.b	$00	; $007cb
-D_007cc:
+PauseStep:
 		dc.b	$00	; $007cc
 D_007cd:
 		dc.b	$00	; $007cd
@@ -514,9 +514,9 @@ D_008ea:
 		dc.b	$00	; $008ea
 D_008eb:
 		dc.b	$00	; $008eb
-D_008ec:
+SavedX:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $008ec
-D_008f5:
+PauseKeyDelay:
 		dc.b	$00	; $008f5
 D_008f6:
 		dc.b	$00	; $008f6
@@ -576,7 +576,7 @@ BorderOn:
 		dc.b	$00,$00	; $00946
 AltShield:
 		dc.b	$00,$00	; $00948
-WalkOnSfx:
+PauseSfx:
 		dc.b	$00,$00	; $0094a
 PauseFlag:
 		dc.b	$00,$00	; $0094c
@@ -592,29 +592,29 @@ D_00956:
 		dc.b	$00,$00	; $00956
 D_00958:
 		dc.b	$00,$00,$00,$00,$00,$00	; $00958
-D_0095e:
+FadeDelay:
 		dc.b	$00,$00	; $0095e
-D_00960:
+TitleStep:
 		dc.b	$00,$00	; $00960
-D_00962:
+TitleStepDone:
 		dc.b	$00,$00	; $00962
-D_00964:
+TitleFinished:
 		dc.b	$00,$00	; $00964
-D_00966:
+TitleStepFrames:
 		dc.b	$00,$00	; $00966
-D_00968:
+DemoCountdown:
 		dc.b	$00,$00	; $00968
-D_0096a:
+EchoesOn:
 		dc.b	$00,$00	; $0096a
-D_0096c:
+EchoFrame:
 		dc.b	$00,$00	; $0096c
-D_0096e:
+HelpCycleIndex:
 		dc.b	$00,$00	; $0096e
-D_00970:
+HelpCycleHold:
 		dc.b	$00,$00	; $00970
-D_00972:
+HelpCycleRepeat:
 		dc.b	$00,$00	; $00972
-D_00974:
+HelpCycleTimer:
 		dc.b	$00,$00	; $00974
 LastKeys4:
 		dc.b	$00,$00,$00,$00	; $00976

@@ -65,10 +65,10 @@ D_2399c		equ	SpriteSheetPicture+$6f40	; $2399c
 ;-----------------------------------------------------------------------------
 TitlePicture:
 		incbin	"data/bin/title_st.bin"		; $248ca-$2c5c9 (32000 bytes)
-D_248de		equ	TitlePicture+$14	; $248de
-D_293ca		equ	TitlePicture+$4b00	; $293ca
-D_293de		equ	TitlePicture+$4b14	; $293de
-D_2acca		equ	TitlePicture+$6400	; $2acca
+TitleHelpPage		equ	TitlePicture+$14	; $248de
+TitleCredits		equ	TitlePicture+$4b00	; $293ca
+TitleStudioPanel		equ	TitlePicture+$4b14	; $293de
+TitleMusicCredit		equ	TitlePicture+$6400	; $2acca
 D_2c5c8		equ	TitlePicture+$7cfe	; $2c5c8
 
 ;-----------------------------------------------------------------------------

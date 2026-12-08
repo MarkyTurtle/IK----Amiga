@@ -233,7 +233,7 @@ D_18bb2:
 ;-----------------------------------------------------------------------------
 SceneryTickBody:
 		jsr     (EraseFish).l                             ; $18c42
-		jsr     (EraseSwimmer).l                          ; $18c48
+		jsr     (EraseCaterpillar).l                      ; $18c48
 		jsr     (ErasePeriscope).l                        ; $18c4e
 		btst.b  #$0,(FrameCounter).w                      ; $18c54
 		bne.w   L_18c64                                   ; $18c5a
@@ -552,8 +552,8 @@ L_191f2:
 GagStates:
 		dc.l	GagIdle		; $191f4
 		dc.l	GagBirdFly		; $191f8
-		dc.l	GagPopUp		; $191fc
-		dc.l	GagSwimmer		; $19200
+		dc.l	GagSpider		; $191fc
+		dc.l	GagCaterpillar		; $19200
 		dc.l	GagFishJump		; $19204
 		dc.l	GagLeaf		; $19208
 		dc.l	GagPacMan		; $1920c
@@ -561,8 +561,8 @@ GagStates:
 
 ;-----------------------------------------------------------------------------
 ; GagTick - run gag GagState through GagStates: 0 idle (GagIdle
-; picks the next), 1 bird, 2 pop-up figure, 3 swimmer, 4 fish
-; jumping, 5 falling leaf, 6 Pac-Man, 7 periscope
+; picks the next), 1 bird, 2 spider on a thread, 3 caterpillar, 4 fish
+; jumping, 5 falling leaves, 6 Pac-Man, 7 periscope
 ;-----------------------------------------------------------------------------
 ; Called from SceneryTickBody
 GagTick:
@@ -576,7 +576,7 @@ GagTick:
 ;-----------------------------------------------------------------------------
 ; GagIdle - no gags in the bonus rounds or name entry. A typed
 ; PAC/PERI/FISH/BIRD forces that gag. Otherwise, twice every 256
-; frames: half the time a random bird/pop-up/swimmer/fish (start
+; frames: half the time a random bird/spider/caterpillar/fish (start
 ; position and direction from GagSetup), half the time
 ; GagPickRare: RareGagTable - leaf 13/16, Pac-Man 1/16,
 ; periscope 2/16.
@@ -832,7 +832,7 @@ EdgeMaskLeft:
 		dc.b	$00,$00,$ff,$ff	; $1969a
 EdgeMaskRight:
 		dc.b	$ff,$ff,$00,$00	; $1969e
-GagPopUp:
+GagSpider:
 		move.b  (GagFrame).l,d0                           ; $196a2
 		andi.b  #$3,d0                                    ; $196a8
 		bne.w   L_19818                                   ; $196ac
@@ -951,8 +951,8 @@ D_1985a:
 		dc.b	$10,$40,$10,$e0,$11,$80,$12,$20,$12,$c0,$13,$60,$14,$00,$14,$a0	; $1989a
 		dc.b	$15,$40,$00,$0c,$00,$0a,$00,$08,$00,$06,$00,$04,$00,$02,$00,$00	; $198aa
 		dcb.b	74,0			; $198ba-$19903
-; --- EraseSwimmer: called from SceneryTickBody
-EraseSwimmer:
+; --- EraseCaterpillar: called from SceneryTickBody
+EraseCaterpillar:
 		cmpi.b  #$3,(GagState).l                          ; $19904
 		bne.w   L_1992a                                   ; $1990c
 		move.l  (D_18930).l,d1                            ; $19910
@@ -962,7 +962,7 @@ EraseSwimmer:
 		clr.l   (D_18930).l                               ; $19924
 L_1992a:
 		rts                                               ; $1992a
-GagSwimmer:
+GagCaterpillar:
 		move.b  (GagFrame).l,d0                           ; $1992c
 		andi.b  #$3,d0                                    ; $19932
 		bne.w   L_19986                                   ; $19936
@@ -1097,7 +1097,7 @@ EraseFish:
 		clr.l   (D_1892c).l                               ; $19b8a
 L_19b90:
 		rts                                               ; $19b90
-; --- RestoreBackground: called from EraseFish, ErasePeriscope, EraseSwimmer, GagLeaf, GagPacMan
+; --- RestoreBackground: called from EraseCaterpillar, EraseFish, ErasePeriscope, GagLeaf, GagPacMan
 RestoreBackground:
 		movem.l d0-d3/d6/a0-a1,-(a7)                      ; $19b92
 		movea.l d1,a1                                     ; $19b96
@@ -1849,7 +1849,7 @@ DrawSprite:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   L_1bb24                                   ; $1bb10
-; --- DrawSpriteW: called from DrawDazedStars, DrawFootMark, DrawImpactFlash, DrawScorePopup, GagFishJump, GagPeriscope (+5 more)
+; --- DrawSpriteW: called from DrawDazedStars, DrawFootMark, DrawImpactFlash, DrawScorePopup, GagCaterpillar, GagFishJump (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16

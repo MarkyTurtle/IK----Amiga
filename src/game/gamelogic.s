@@ -971,7 +971,7 @@ D_07858:
 		dc.b	$00,$00	; $07858
 D_0785a:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_NewBout, GagFishJump (+13 more)
+; --- Random: called from ComputerOpponent, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode, GagFishJump (+13 more)
 Random:
 		jsr     (L_0786a).l                               ; $0785c
 		andi.l  #$ff,d0                                   ; $07862

@@ -17,7 +17,7 @@ DrawFighterTable:
 ; DrawCurrentFighter - call the draw routine for CurrentFighter
 ; through DrawFighterTable (white, red, blue), then shadows/effects
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, GS8_Attract, HofFrame, L_06492 (+1 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, DrawPauseFighters, GS8_Attract, HofFrame (+1 more)
 DrawCurrentFighter:
 		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (CurrentFighter).w,d0                     ; $0937c
@@ -457,7 +457,7 @@ L_0980a:
 ; flag and step-flag variables. (The entry at $9832 also sets
 ; IdleCounter to the move number.)
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter, GS5_BonusBalls, GS6_NewBout, GS7_BonusBombs, GS8_Attract, HitCheck (+1 more)
+; Called from AnimateFighter, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract, HitCheck (+1 more)
 StartMove:
 		nop                                               ; $09830
 L_09832:
@@ -515,7 +515,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame, FighterControl, GS5_BonusBalls, GS6_NewBout, GS7_BonusBombs, GS8_Attract
+; Called from BombsFrame, FighterControl, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa

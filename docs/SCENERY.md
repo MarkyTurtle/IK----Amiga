@@ -36,12 +36,16 @@ changes; these routines write bytes straight into both screens.
 |---|---|---|
 | 0 | `GagIdle` | nothing running; picks the next gag |
 | 1 | `GagBirdFly` | a bird flapping across the sky: one of four, 16x5 pixels, drawn from `BirdFrames` |
-| 2 | `GagPopUp` | a tiny figure that rises out of the far hills, waits and sinks back (a guess from its two 5-pixel frames) |
-| 3 | `GagSwimmer` | a small figure crossing the sea slowly in 12 frames, like a swimmer's stroke (a guess from the sprite) |
+| 2 | `GagSpider` | a spider letting itself down on a thread from the gate's crossbar, pausing and climbing back |
+| 3 | `GagCaterpillar` | a caterpillar inching along the path (12 frames) |
 | 4 | `GagFishJump` | a fish jumping out of the sea (sprite-sheet frames at the top left) |
-| 5 | `GagLeaf` | something small, probably a leaf, drifting down from the tree on the right, with a trail of its last 16 positions |
+| 5 | `GagLeaf` | leaves drifting down from the tree on the right, leaving a trail of the last 16 positions |
 | 6 | `GagPacMan` | Pac-Man |
-| 7 | `GagPeriscope` | a periscope rising out of the sea (the blue frames at the top right of the sheet) |
+| 7 | `GagPeriscope` | a periscope rising out of the sea in the sun's reflection |
+
+![The gags, captured with tools/capture_gags.py](images/gags.png)
+
+The pictures were captured by running the game in `tools/ikemu.py` (see `ATTRACT.md`).
 
 `GagIdle` picks the next gag as follows:
 
@@ -50,7 +54,7 @@ changes; these routines write bytes straight into both screens.
 * **Typed words.** `PAC`, `PERI`, `FISH` or `BIRD` force that gag (see
   `KEYS.md`).
 * **By chance.** Otherwise a new gag can start twice every 256 frames:
-  * half the time a bird, pop-up, swimmer or fish, with a start position and
+  * half the time a bird, spider, caterpillar or fish, with a start position and
     direction from `GagSetup`;
   * half the time `GagPickRare` uses `RareGagTable`: the leaf 13 times in 16,
     Pac-Man once and the periscope twice.
