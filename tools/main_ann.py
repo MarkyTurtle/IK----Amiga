@@ -1215,3 +1215,36 @@ BLOCK.update({
     0x02e94: _box('SparkleRandom - RandomWord. SparkleRandomOld (unused) is an older',
                   'generator that mixed bytes of the sound samples'),
 })
+
+# Data tables that hold addresses: written as dc.l Label so the source can be
+# moved and edited. {start: number of longwords}
+NAMES.update({
+    0x0d6cc: 'MusicStartup',        # an empty order list: the channels start here, so the first nextpat wraps
+    0x0d6d4: 'MusicStartPattern',   # the pattern every channel starts on (just a nextpat)
+})
+
+PTRTABLES = {
+    0x0200e: 25,    # CodeMessages: the messages shown for typed codes
+    0x02b02: 33,    # TitleStepTable: the title-sequence step routines
+    0x02f0c: 4,     # attract colour-table pointers
+    0x02fda: 2,
+    0x053ba: 4,
+    0x0663c: 14,    # ScreenSetTable: screens and hit masks (most are in RAM above the image)
+    0x06c0e: 5,     # SpeedNameSprites
+    0x06cc8: 6,     # PlayerIconTable (two offsets, then four sprite addresses)
+    0x08926: 42,    # MessageTableEnglish
+    0x091a6: 12,
+    0x09366: 4,     # DrawFighterTable
+    0x0c90e: 8,     # BombStateTable
+    0x0cb60: 39,    # FuseSprites
+    0x19e88: 10,
+    0x19eb0: 10,
+    0x1a00c: 22,
+    0x1a064: 7,
+    0x1a142: 8,
+    0x1b86e: 42,    # MessageTableGerman
+    0x1b9a4: 24,    # CodeMessagesGerman
+}
+# ...and every pointer in the music data (order lists, channels, instruments,
+# pattern commands), found by tools/ikmusic.py walking the song.
+MUSIC_POINTERS = True

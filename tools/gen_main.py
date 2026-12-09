@@ -22,6 +22,15 @@ HEADER = ann.get('HEADER', ''); EQUS = ann.get('EQUS', {})
 SECTIONS = ann.get('SECTIONS', [(0x600, None, '')]); BINARIES = ann.get('BINARIES', [])
 INCBIN = {a: (f'data/bin/{f}', e - a) for a, e, f in BINARIES}
 LONGTABLES = dict(tables); LONGTABLES.update(ann.get('LONGTABLES', {}))
+# PTRTABLES: data tables of longword addresses, {start: count}; each entry
+# is written as dc.l Label (or as a number when it is outside the image)
+_ptab = dict(ann.get('PTRTABLES', {}))
+if ann.get('MUSIC_POINTERS'):           # the song's pointers, found by walking it
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ikmusic
+    _ptab.update(ikmusic.pointer_fields(ikmusic.Img(sys.argv[1])))
+for _t, _n in _ptab.items():
+    LONGTABLES[_t] = [struct.unpack_from('>I', img, _t - BASE + 4*i)[0] for i in range(_n)]
 md = capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_M68K_000)
 
 # ---- instruction boundaries & label targets --------------------------------

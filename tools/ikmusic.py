@@ -30,6 +30,7 @@ PAULA = 3546895          # PAL colour clock / 1 (Paula period units)
 CHANNELS = (0xd5d4, 0xd612, 0xd650, 0xd68e)
 CMDNAME = {0: 'stop', 4: 'instr', 8: 'nextpat', 0xc: 'env', 0x10: 'slide', 0x14: 'vib',
            0x18: 'slideoff', 0x1c: 'viboff', 0x20: 'rest', 0x24: 'filter_on', 0x28: 'filter_off'}
+INSTR_TABLE = (0xf886, 0xf964)   # MusicInstruments: 8- or 14-byte records
 ZERO_ENV = 0xd4c2        # envelope used by 'rest' (all zero)
 
 class Img:
@@ -55,6 +56,27 @@ def walk_pattern(m, p):
         if w == 0x20: args = (m.w(p),); p += 2
         yield a, CMDNAME.get(w, '?%x' % w), args
         if w in (0, 8): return
+
+def pointer_fields(m):
+    """{address: count} of every longword in the music data that holds an
+    address: order lists (with their 0 end), channel set-up pointers,
+    instrument samples and the instr/env arguments in the patterns."""
+    out = {}
+    pats = set()
+    for ch in CHANNELS:
+        out[m.l(ch + 0x1e)] = len(order_list(m, ch)) + 1
+        pats |= set(order_list(m, ch)) | {m.l(ch + 0x16)}
+        for f in (0x12, 0x16, 0x1a, 0x1e, 0x22, 0x26, 0x2c):
+            if m.l(ch + f): out[ch + f] = 1
+    for p in pats:
+        for a, kind, args in walk_pattern(m, p):
+            if kind in ('instr', 'env'): out[a + 2] = 1
+    a = INSTR_TABLE[0]                  # every record, used or not
+    while a < INSTR_TABLE[1]:
+        out[a + 2] = 1
+        if m.w(a): out[a + 8] = 1
+        a += 8 if m.w(a) == 0 else 14
+    return out
 
 def instruments(m):
     found = {}

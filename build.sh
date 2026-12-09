@@ -19,6 +19,9 @@ python3 -I -c "import sys; a=open('data/main_0600.bin','rb').read()[0xd284-0x600
 python3 -I tools/check_dl.py "build/dl.IK+" data/main_0600.bin >/dev/null && echo "dl.IK+    : header and sample table check out"
 cmp "data/assets/audio/dl.IK+" "build/dl.IK+" && echo "dl.IK+    : module rebuilt"
 cmp data/IK.adf        build/IK.adf        && echo "IK.adf    : identical to the original disk"
+sed 's/^\t\torg\t\$600$/\t\torg\t$500/' src/main.s > build/main_at_500.s
+vasmm68k_mot -quiet -Fbin -no-opt -o build/main_at_500.bin build/main_at_500.s
+python3 -I tools/check_reloc.py data/main_0600.bin build/main_at_500.bin
 if [ -f disk/IK.ipf ]; then
   python3 -I tools/ipf2adf.py disk/IK.ipf build/IK_from_ipf.adf >/dev/null
   cmp build/IK_from_ipf.adf build/IK.adf && echo "IK.adf    : identical to a fresh decode of disk/IK.ipf"

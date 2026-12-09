@@ -85,6 +85,8 @@ as the game plays it.
 2. Builds `build/IK.adf` with `tools/build_adf.py`.
 3. Checks the result is byte-identical to `data/IK.adf` and to a fresh decode of `disk/IK.ipf`.
    (SHA-1 `2e822636dd3e77e3b8a9775c64a622ad77520ab8`.)
+4. Assembles the game again at `$500` and checks that every pointer in its data tables
+   moved with it (`tools/check_reloc.py`), so the data can be edited safely.
 
 The GitHub Action in `.github/workflows/build.yml` builds vasm, runs the same check on every
 push, and uploads the ADF.

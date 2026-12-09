@@ -21,9 +21,10 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 1,903 labels |
-| Named so far | 712 labels, 179 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 2,409 labels |
+| Named so far | 714 labels, 180 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
+| Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Not yet | local branch targets keep `L_xxxxx` labels and many data tables keep `D_xxxxx`; a few guesses are marked in the docs |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
@@ -55,7 +56,9 @@ build.sh                    assemble everything and check it against the origina
 2. compares each with the original bytes;
 3. builds the disk image from them (see the README for how), and checks it matches the
    ADF and a fresh decode of the IPF;
-4. builds `dl.IK+`.
+4. builds `dl.IK+`;
+5. assembles `main.s` a second time at `$500` and checks, with `tools/check_reloc.py`,
+   that every pointer in the data tables moved with it (see below).
 
 The GitHub Action does the same on every push and uploads the ADF and the module.
 **Every change to the source must leave these checks passing.**
@@ -89,14 +92,22 @@ tools/main_ann.py ──────────────┼──> tools/gen
      `(label).l` so the original instruction sizes are kept;
    - a few encodings are forced to match the original: explicit branch sizes, bit
      operations sized by their operand, and `moveq` with signed values;
-   - known jump and pointer tables are written as `dc.l label`.
+   - known jump and pointer tables are written as `dc.l label`. That covers the jump
+     tables the tracer finds, the data tables listed in `PTRTABLES` (message tables,
+     title steps, sprite-address tables for the gags, bomb states and others), and every
+     pointer in the music data (order lists, channel set-up, instruments and pattern
+     commands), which `tools/ikmusic.py` finds by walking the song. 1,534 pointers in
+     all, so the data can be edited and moved without breaking them. The game itself
+     can only move down, not up: it reaches its first 32 KB with absolute short (`.w`)
+     addresses, which can't go past `$7FFF`.
 3. **`main_ann.py`** holds the human knowledge:
    - `NAMES`: address → label;
    - `BLOCK`: a comment box placed before an address;
    - `LINE`: a comment at the end of the instruction at an address;
    - `HEADER`: the memory map at the top of `main.s`;
    - `SECTIONS`: where the source is split into files;
-   - `BINARIES`: which large blobs become `incbin` files.
+   - `BINARIES`: which large blobs become `incbin` files;
+   - `PTRTABLES`, `MUSIC_POINTERS`: data that holds addresses (see above).
 
    Addresses in `BLOCK` and `LINE` must be the start of an instruction or data item;
    anything else is dropped.

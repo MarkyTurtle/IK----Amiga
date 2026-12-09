@@ -106,8 +106,11 @@ L_06be8:
 		jsr     (DrawPanelChar).l                         ; $06c06
 		rts                                               ; $06c0c
 SpeedNameSprites:
-		dc.b	$00,$02,$34,$a4,$00,$02,$34,$a0,$00,$02,$31,$88,$00,$02,$31,$80	; $06c0e
-		dc.b	$00,$02,$31,$84	; $06c1e
+		dc.l	D_234a4		; $06c0e
+		dc.l	D_234a0		; $06c12
+		dc.l	D_23188		; $06c16
+		dc.l	D_23180		; $06c1a
+		dc.l	D_23184		; $06c1e
 
 ;-----------------------------------------------------------------------------
 ; DrawSpeedName - "BORING" ... "TURBO" for GameSpeed (SpeedNameSprites);
@@ -171,8 +174,12 @@ L_06cc2:
 		dbra    d2,L_06c8e                                ; $06cc2
 		rts                                               ; $06cc6
 PlayerIconTable:
-		dc.b	$00,$00,$00,$28,$00,$00,$00,$50,$00,$02,$29,$6e,$00,$02,$29,$70	; $06cc8
-		dc.b	$00,$02,$29,$72,$00,$02,$29,$72	; $06cd8
+		dc.l	$00000028		; $06cc8
+		dc.l	$00000050		; $06ccc
+		dc.l	D_2296e		; $06cd0
+		dc.l	D_22970		; $06cd4
+		dc.l	D_22972		; $06cd8
+		dc.l	D_22972		; $06cdc
 ; --- DrawIconLit: called from FlashPlayerIcons
 DrawIconLit:
 		move.l  d2,-(a7)                                  ; $06ce0

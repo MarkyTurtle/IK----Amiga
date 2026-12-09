@@ -677,11 +677,17 @@ SparkleRandomOld:
 		or.w    (D_02e92).w,d0                            ; $02ed2
 		movem.l (a7)+,d3/a0                               ; $02ed6
 		rts                                               ; $02eda
+D_02edc:
 		dc.b	$1c,$00,$28,$00,$35,$c0,$28,$00,$19,$00,$19,$00,$19,$00,$19,$00	; $02edc
+D_02eec:
 		dc.b	$28,$00,$28,$00,$28,$00,$28,$00,$19,$00,$19,$00,$19,$00,$19,$00	; $02eec
+D_02efc:
 		dc.b	$19,$00,$34,$80,$34,$80,$19,$00,$14,$00,$14,$00,$24,$40,$24,$40	; $02efc
 D_02f0c:
-		dc.b	$00,$00,$2e,$ec,$00,$00,$2e,$fc,$00,$00,$2e,$dc,$00,$00,$2e,$ec	; $02f0c
+		dc.l	D_02eec		; $02f0c
+		dc.l	D_02efc		; $02f10
+		dc.l	D_02edc		; $02f14
+		dc.l	D_02eec		; $02f18
 D_02f1c:
 		dc.b	$00,$00	; $02f1c
 
@@ -751,10 +757,13 @@ L_02f9a:
 		clr.w   (a0)+                                     ; $02fb2
 		dbra    d7,L_02f3e                                ; $02fb4
 		rts                                               ; $02fb8
+D_02fba:
 		dc.b	$00,$40,$00,$40,$ff,$c0,$ff,$c0,$ff,$c0,$00,$40,$00,$40,$ff,$c0	; $02fba
+D_02fca:
 		dc.b	$00,$40,$00,$00,$ff,$c0,$00,$00,$00,$00,$00,$40,$00,$40,$00,$00	; $02fca
 D_02fda:
-		dc.b	$00,$00,$2f,$ba,$00,$00,$2f,$ca	; $02fda
+		dc.l	D_02fba		; $02fda
+		dc.l	D_02fca		; $02fde
 ; --- ShuffleSparkles: called from TStep02_RevealLogo
 ShuffleSparkles:
 		jsr     (Random).l                                ; $02fe2
