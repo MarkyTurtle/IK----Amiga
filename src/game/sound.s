@@ -9,7 +9,7 @@
 ; Restarts a queued sound effect on channel 3 at a fixed raster position.
 ;-----------------------------------------------------------------------------
 CopperInterrupt:
-		move.w  #$10,$dff09c.l                            ; $01228
+		move.w  #$10,(CUSTOM+INTREQ).l                    ; $01228
 		move.w  #$2000,sr                                 ; $01230
 CopperInterrupt_Go:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $01234
@@ -18,10 +18,10 @@ CopperInterrupt_Go:
 		beq.w   CopperInterrupt_First                     ; $01244
 		tst.w   (SfxPending).l                            ; $01248
 		beq.w   CopperInterrupt_Done                      ; $0124e
-		move.w  #$0,$dff0d8.l                             ; $01252
-		move.w  #$1,$dff0d6.l                             ; $0125a
-		move.w  #$400,$dff09a.l                           ; $01262
-		move.w  #$8,$dff096.l                             ; $0126a
+		move.w  #$0,(CUSTOM+AUD3VOL).l                    ; $01252
+		move.w  #$1,(CUSTOM+AUD3PER).l                    ; $0125a
+		move.w  #$400,(CUSTOM+INTENA).l                   ; $01262
+		move.w  #$8,(CUSTOM+DMACON).l                     ; $0126a
 		bra.w   CopperInterrupt_Done                      ; $01272
 CopperInterrupt_First:
 		tst.w   (SfxPending).l                            ; $01276
@@ -53,9 +53,9 @@ SfxStartCount:
 ;-----------------------------------------------------------------------------
 AudioInterrupt:
 		movem.l d0-d2,-(a7)                               ; $012cc
-		andi.w  #$400,$dff01e.l                           ; $012d0
+		andi.w  #$400,(CUSTOM+INTREQR).l                  ; $012d0
 		beq.w   AudioInterrupt_Done                       ; $012d8
-		move.w  #$400,$dff09c.l                           ; $012dc
+		move.w  #$400,(CUSTOM+INTREQ).l                   ; $012dc
 		move.w  #$c,d0                                    ; $012e4
 AudioInterrupt_Loop:
 		move.l  $78000.l,d1                               ; $012e8
@@ -63,14 +63,14 @@ AudioInterrupt_Loop:
 		subq.w  #$1,(SfxStartCount).w                     ; $012f2
 		cmpi.w  #$1,(SfxStartCount).w                     ; $012f6
 		beq.w   AudioInterrupt_Done                       ; $012fc
-		move.w  #$8,$dff096.l                             ; $01300
-		move.w  #$400,$dff09a.l                           ; $01308
-		move.w  #$1,$dff0d6.l                             ; $01310
-		move.l  #NullSample,$dff0d0.l                     ; $01318
-		move.w  #$1,$dff0d4.l                             ; $01322
+		move.w  #$8,(CUSTOM+DMACON).l                     ; $01300
+		move.w  #$400,(CUSTOM+INTENA).l                   ; $01308
+		move.w  #$1,(CUSTOM+AUD3PER).l                    ; $01310
+		move.l  #NullSample,(CUSTOM+AUD3LCH).l            ; $01318
+		move.w  #$1,(CUSTOM+AUD3LEN).l                    ; $01322
 		clr.w   (SfxBusy).w                               ; $0132a
 AudioInterrupt_Done:
-		move.w  #$400,$dff09c.l                           ; $0132e
+		move.w  #$400,(CUSTOM+INTREQ).l                   ; $0132e
 		movem.l (a7)+,d0-d2                               ; $01336
 		rte                                               ; $0133a
 
@@ -99,16 +99,16 @@ MusicTick_Exit:
 ;-----------------------------------------------------------------------------
 ; Called from KeyCommands
 StopAllAudio:
-		move.w  #$0,$dff0a8.l                             ; $01368
-		move.w  #$0,$dff0b8.l                             ; $01370
-		move.w  #$0,$dff0c8.l                             ; $01378
-		move.w  #$0,$dff0d8.l                             ; $01380
-		move.w  #$1,$dff0a6.l                             ; $01388
-		move.w  #$1,$dff0b6.l                             ; $01390
-		move.w  #$1,$dff0c6.l                             ; $01398
-		move.w  #$1,$dff0d6.l                             ; $013a0
-		move.w  #$780,$dff09a.l                           ; $013a8
-		move.w  #$f,$dff096.l                             ; $013b0
+		move.w  #$0,(CUSTOM+AUD0VOL).l                    ; $01368
+		move.w  #$0,(CUSTOM+AUD1VOL).l                    ; $01370
+		move.w  #$0,(CUSTOM+AUD2VOL).l                    ; $01378
+		move.w  #$0,(CUSTOM+AUD3VOL).l                    ; $01380
+		move.w  #$1,(CUSTOM+AUD0PER).l                    ; $01388
+		move.w  #$1,(CUSTOM+AUD1PER).l                    ; $01390
+		move.w  #$1,(CUSTOM+AUD2PER).l                    ; $01398
+		move.w  #$1,(CUSTOM+AUD3PER).l                    ; $013a0
+		move.w  #$780,(CUSTOM+INTENA).l                   ; $013a8
+		move.w  #$f,(CUSTOM+DMACON).l                     ; $013b0
 		clr.b   (MusicEnabled).w                          ; $013b8
 		rts                                               ; $013bc
 
@@ -127,10 +127,10 @@ MusicOn:
 ;-----------------------------------------------------------------------------
 ; Called from StartDisplay, StartGame
 SfxReset:
-		move.w  #$0,$dff0d8.l                             ; $013cc
-		move.w  #$1,$dff0d6.l                             ; $013d4
-		move.w  #$8,$dff096.l                             ; $013dc
-		move.w  #$400,$dff09a.l                           ; $013e4
+		move.w  #$0,(CUSTOM+AUD3VOL).l                    ; $013cc
+		move.w  #$1,(CUSTOM+AUD3PER).l                    ; $013d4
+		move.w  #$8,(CUSTOM+DMACON).l                     ; $013dc
+		move.w  #$400,(CUSTOM+INTENA).l                   ; $013e4
 		move.l  #AudioInterrupt,$70.w                     ; $013ec
 		rts                                               ; $013f4
 
@@ -287,8 +287,8 @@ SfxStartQueued:
 		move.w  (SfxQueuedNum).w,(SfxPendingNum).w        ; $015f4
 SfxStartQueued_Start:
 		move.w  #$ffff,(SfxBusy).w                        ; $015fa
-		move.w  #$400,$dff09a.l                           ; $01600
-		move.w  #$8,$dff096.l                             ; $01608
+		move.w  #$400,(CUSTOM+INTENA).l                   ; $01600
+		move.w  #$8,(CUSTOM+DMACON).l                     ; $01608
 		bra.w   SfxStartQueued_Exit                       ; $01610
 SfxStartQueued_Second:
 		move.w  (SfxQueued2).w,(SfxPending).w             ; $01614
@@ -320,13 +320,13 @@ SfxStartSample_Go:
 		move.l  d3,d4                                     ; $01654
 		addi.l  #$343ca,d3                                ; $01656
 		andi.w  #$fffe,d3                                 ; $0165c  Paula needs an even address
-		move.l  d3,$dff0d0.l                              ; $01660
+		move.l  d3,(CUSTOM+AUD3LCH).l                     ; $01660
 		lea.l   (SfxEndTable).l,a6                        ; $01666
 		move.l  (a6,d1.w),d3                              ; $0166c
 		sub.l   d4,d3                                     ; $01670
 		lsr.w   #$1,d3                                    ; $01672
 		andi.l  #$7ffe,d3                                 ; $01674
-		move.w  d3,$dff0d4.l                              ; $0167a
+		move.w  d3,(CUSTOM+AUD3LEN).l                     ; $0167a
 		move.w  #$166,d2                                  ; $01680  normal period $166 (~9.9 kHz)
 		cmpi.b  #$7,(GameState).w                         ; $01684
 		beq.w   SfxStartSample_Play                       ; $0168a
@@ -351,9 +351,9 @@ SfxStartSample_Random:
 		addi.w  #$13a,d0                                  ; $016cc  grunts: random period $13a-$188
 		move.w  d0,d2                                     ; $016d0
 SfxStartSample_Play:
-		move.w  d2,$dff0d6.l                              ; $016d2
-		move.w  #$40,$dff0d8.l                            ; $016d8
-		move.w  #$8400,$dff09a.l                          ; $016e0
-		move.w  #$8208,$dff096.l                          ; $016e8
+		move.w  d2,(CUSTOM+AUD3PER).l                     ; $016d2
+		move.w  #$40,(CUSTOM+AUD3VOL).l                   ; $016d8
+		move.w  #$8400,(CUSTOM+INTENA).l                  ; $016e0
+		move.w  #$8208,(CUSTOM+DMACON).l                  ; $016e8
 SfxStartSample_Exit:
 		rts                                               ; $016f0

@@ -16,22 +16,22 @@
 ; Called from MusicTick
 MusicPlayer:
 		lea.l   (MusicChannel0).l,a0                      ; $0d284  voice 0: block, AUD0, start/stop bits
-		lea.l   $dff0a0.l,a2                              ; $0d28a
+		lea.l   (CUSTOM+AUD0LCH).l,a2                     ; $0d28a
 		move.w  #$8201,d1                                 ; $0d290
 		move.w  #$1,d5                                    ; $0d294
 		jsr     (MusicChannel).l                          ; $0d298
 		lea.l   (MusicChannel1).l,a0                      ; $0d29e  voice 1
-		lea.l   $dff0b0.l,a2                              ; $0d2a4
+		lea.l   (CUSTOM+AUD1LCH).l,a2                     ; $0d2a4
 		move.w  #$8202,d1                                 ; $0d2aa
 		move.w  #$2,d5                                    ; $0d2ae
 		jsr     (MusicChannel).l                          ; $0d2b2
 		lea.l   (MusicChannel2).l,a0                      ; $0d2b8  voice 2
-		lea.l   $dff0c0.l,a2                              ; $0d2be
+		lea.l   (CUSTOM+AUD2LCH).l,a2                     ; $0d2be
 		move.w  #$8204,d1                                 ; $0d2c4
 		move.w  #$4,d5                                    ; $0d2c8
 		jsr     (MusicChannel).l                          ; $0d2cc
 		lea.l   (MusicChannel3).l,a0                      ; $0d2d2  voice 3
-		lea.l   $dff0d0.l,a2                              ; $0d2d8
+		lea.l   (CUSTOM+AUD3LCH).l,a2                     ; $0d2d8
 		tst.w   (SfxBusy).w                               ; $0d2de  sound effect playing on channel 3?
 		beq.w   MP_Ch3Music                               ; $0d2e2
 		lea.l   (MusicDummyRegs).l,a2                     ; $0d2e6  yes: write to the dummy registers,
@@ -135,7 +135,7 @@ MC_SetPeriod:
 		tst.w   (PeriodChanged).l                         ; $0d3de  period changed?
 		beq.w   MC_Envelope                               ; $0d3e4
 		move.w  d2,$6(a0)                                 ; $0d3e8  keep it
-		move.w  d2,$6(a2)                                 ; $0d3ec  AUDxPER
+		move.w  d2,AC_PER(a2)                             ; $0d3ec
 
 ;-----------------------------------------------------------------------------
 ; MC_Envelope - one step of the volume envelope (+$12 = pointer)
@@ -153,7 +153,7 @@ MC_SetVolume:
 		mulu.w  d7,d0                                     ; $0d406  scale by master volume / 16
 		lsr.w   #$4,d0                                    ; $0d408
 		andi.w  #$7f,d0                                   ; $0d40a
-		move.w  d0,$8(a2)                                 ; $0d40e  AUDxVOL
+		move.w  d0,AC_VOL(a2)                             ; $0d40e
 		move.l  a1,$12(a0)                                ; $0d412  save the envelope position
 		rts                                               ; $0d416
 
@@ -165,9 +165,9 @@ MC_SetVolume:
 ;-----------------------------------------------------------------------------
 Music_NoteAttack:
 		move.w  #$3,$4(a0)                                ; $0d418  state 3: attack playing
-		move.l  $26(a0),(a2)                              ; $0d41e  AUDxLC = attack
-		move.w  $2a(a0),$4(a2)                            ; $0d422  AUDxLEN
-		move.w  d1,$dff096.l                              ; $0d428  start the voice
+		move.l  $26(a0),(a2)                              ; $0d41e  attack part of the sample
+		move.w  $2a(a0),AC_LEN(a2)                        ; $0d422
+		move.w  d1,(CUSTOM+DMACON).l                      ; $0d428  start the voice
 		bra.b   MC_Envelope                               ; $0d42e
 
 ;-----------------------------------------------------------------------------
@@ -175,8 +175,8 @@ Music_NoteAttack:
 ; (+$2c pointer, +$30 length), type back to 1.
 ;-----------------------------------------------------------------------------
 Music_NoteLoop:
-		move.l  $2c(a0),(a2)                              ; $0d430  AUDxLC = loop part (latched at the end
-		move.w  $30(a0),$4(a2)                            ; $0d434  AUDxLEN   of the attack)
+		move.l  $2c(a0),(a2)                              ; $0d430  loop part (latched when the attack ends)
+		move.w  $30(a0),AC_LEN(a2)                        ; $0d434
 		subq.w  #$1,$2(a0)                                ; $0d43a
 		move.w  #$1,$4(a0)                                ; $0d43e  state 1: playing
 		bra.w   MC_Effects                                ; $0d444
@@ -194,7 +194,7 @@ MC_NextWord:
 		cmpi.w  #$64,d0                                   ; $0d44e  <= $64: command
 		bls.w   MC_Command                                ; $0d452
 		move.w  d0,$6(a0)                                 ; $0d456  note: period
-		move.w  d0,$6(a2)                                 ; $0d45a  AUDxPER
+		move.w  d0,AC_PER(a2)                             ; $0d45a
 		move.w  (a1)+,$2(a0)                              ; $0d45e  duration in frames
 		subq.w  #$1,$2(a0)                                ; $0d462  (this frame counts)
 		move.l  a1,$16(a0)                                ; $0d466  save the stream position
@@ -208,7 +208,7 @@ MC_NoteStart:
 		beq.w   MC_NoteDMAOn                              ; $0d48a
 		bra.b   Music_NoteAttack                          ; $0d48e
 MC_NoteDMAOn:
-		move.w  d1,$dff096.l                              ; $0d490  type 0: just make sure DMA is on
+		move.w  d1,(CUSTOM+DMACON).l                      ; $0d490  type 0: just make sure DMA is on
 		bra.w   MC_Envelope                               ; $0d496
 
 ;-----------------------------------------------------------------------------
@@ -221,7 +221,7 @@ MCmd_Rest:
 		move.l  a1,$16(a0)                                ; $0d4a2  save the stream position
 		move.l  $22(a0),$12(a0)                           ; $0d4a6
 		move.w  $3e(a0),$3c(a0)                           ; $0d4ac
-		move.w  #$0,$8(a2)                                ; $0d4b2  AUDxVOL = 0
+		move.w  #$0,AC_VOL(a2)                            ; $0d4b2  silent
 		move.l  #SilentEnvelope,$12(a0)                   ; $0d4b8  envelope = silence
 		rts                                               ; $0d4c0
 
@@ -241,7 +241,7 @@ SilentEnvelope:
 MC_NoteLastFrame:
 		cmpi.w  #$0,$4(a0)                                ; $0d4ca  sampled instrument?
 		beq.w   MC_CountDown                              ; $0d4d0
-		move.w  d5,$dff096.l                              ; $0d4d4  stop its DMA
+		move.w  d5,(CUSTOM+DMACON).l                      ; $0d4d4  stop its DMA
 MC_CountDown:
 		subq.w  #$1,$2(a0)                                ; $0d4da
 		bra.w   MC_Effects                                ; $0d4de
@@ -280,7 +280,7 @@ MCmd_Stop:
 ; CIA-A PRA cleared). Not used by the song.
 ;-----------------------------------------------------------------------------
 MCmd_FilterOn:
-		bclr.b  #$1,$bfe001.l                             ; $0d51e  power LED on = audio filter on
+		bclr.b  #$1,(CIAA+CIAPRA).l                       ; $0d51e  power LED on = audio filter on
 		bra.w   MC_NextWord                               ; $0d526
 
 ;-----------------------------------------------------------------------------
@@ -288,7 +288,7 @@ MCmd_FilterOn:
 ; the song.
 ;-----------------------------------------------------------------------------
 MCmd_FilterOff:
-		bset.b  #$1,$bfe001.l                             ; $0d52a  power LED off = audio filter off
+		bset.b  #$1,(CIAA+CIAPRA).l                       ; $0d52a  power LED off = audio filter off
 		bra.w   MC_NextWord                               ; $0d532
 
 ;-----------------------------------------------------------------------------
@@ -303,8 +303,8 @@ MCmd_Instrument:
 		cmpi.w  #$0,(a3)                                  ; $0d538  type 0?
 		bne.w   MCmd_LongInstrument                       ; $0d53c
 		move.w  (a3)+,$4(a0)                              ; $0d540  type
-		move.l  (a3)+,(a2)                                ; $0d544  AUDxLC = sample
-		move.w  (a3),$4(a2)                               ; $0d546  AUDxLEN
+		move.l  (a3)+,(a2)                                ; $0d544  the whole sample, looped
+		move.w  (a3),AC_LEN(a2)                           ; $0d546
 		jmp     (MC_NextWord).l                           ; $0d54a
 MCmd_LongInstrument:
 		move.w  (a3)+,$4(a0)                              ; $0d550  type

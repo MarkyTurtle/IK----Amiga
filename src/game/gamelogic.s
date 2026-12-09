@@ -950,7 +950,7 @@ WaitFrames_Exit:
 ;-----------------------------------------------------------------------------
 ; Called from StartDisplay, SwapScreens
 WaitRaster:
-		move.l  $dff004.l,d3                              ; $0775c
+		move.l  (CUSTOM+VPOSR).l,d3                       ; $0775c
 		lsr.l   #$8,d3                                    ; $07762
 		andi.w  #$1ff,d3                                  ; $07764
 		cmp.w   d0,d3                                     ; $07768

@@ -18,7 +18,8 @@ not analysed.
 | `src/bootblock.s` | commented boot block, rebuilds **byte-identical** |
 | `src/loader.s` | hand-commented stage-2 loader and Rob Northen trackloader, rebuilds **byte-identical** |
 | `docs/LOADER.md` | how the loader works: relocation, `RN_DiskIO` interface, stack frame, MFM buffer, two-pass track read, drive control |
-| `src/main.s`, `src/game/*.s` | the whole game, split into 24 section files (generated, labelled, partly commented), rebuilds **byte-identical** |
+| `src/main.s`, `src/game/*.s` | the whole game, split into 24 section files (generated, labelled, commented, hardware registers and copper lists by name), rebuilds **byte-identical** |
+| `src/hardware.i` | custom chip and CIA register names used by the source (generated from `tools/hwregs.py`) |
 | `data/bin/` | pictures, sound samples and fighter frames as binary files, pulled into the source with `incbin` |
 | `src/music/ik_music.s` | the music player and song as commented, structured source (generated): named notes, decoded commands, labelled patterns, instruments, envelopes and samples; builds the game bytes exactly, or a playable `dl.IK+` module |
 | `docs/DISASSEMBLY.md` | **start here**: guide to the disassembly - how the source is made and checked, conventions, memory map, interrupts, what is named, what is next |

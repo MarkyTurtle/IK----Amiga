@@ -484,7 +484,7 @@ TitleSequenceTick:
 		beq.w   TitleTick_SetColours                      ; $02aa6
 		movem.l (PaletteWork).w,d0-d7                     ; $02aaa
 TitleTick_SetColours:
-		movem.l d0-d7,$dff180.l                           ; $02ab0
+		movem.l d0-d7,(CUSTOM+COLOR00).l                  ; $02ab0
 		tst.w   (TitleStepDone).w                         ; $02ab8
 		beq.w   TitleTick_RunStep                         ; $02abc
 		tst.w   (TitleFinished).w                         ; $02ac0
@@ -586,7 +586,7 @@ TStep02_RevealLogo:
 		move.w  (a0,d7.w),d6                              ; $02bda
 		beq.w   RevealLogo_MoveBands                      ; $02bde
 		addq.w  #$1,(SparkleColourIndex).w                ; $02be2
-		move.w  d6,$dff19a.l                              ; $02be6
+		move.w  d6,(CUSTOM+COLOR13).l                     ; $02be6
 		move.w  d6,(PaletteWorkHi+10).w                   ; $02bec
 RevealLogo_MoveBands:
 		btst.b  #$0,(FrameCounter).w                      ; $02bf0
@@ -607,7 +607,7 @@ RevealLogo_Shimmer1:
 		movem.l (LogoShimmer2).l,d0-d3                    ; $02c32
 RevealLogo_SetShimmer:
 		movem.l d0-d3,(PaletteWorkHi).w                   ; $02c3a
-		movem.l d0-d3,$dff190.l                           ; $02c40
+		movem.l d0-d3,(CUSTOM+COLOR08).l                  ; $02c40
 		bra.w   TStep02_RevealLogo_Exit                   ; $02c48
 RevealLogo_Done:
 		move.w  #$1,(TitleStepDone).w                     ; $02c4c
@@ -632,8 +632,8 @@ SparkleColours:
 ; Called from TStep02_RevealLogo
 CopperTitleOn:
 		jsr     (SetCopperBands).l                        ; $02cb8
-		move.l  #CopperLogoBands,$dff080.l                ; $02cbe
-		tst.w   $dff088.l                                 ; $02cc8
+		move.l  #CopperLogoBands,(CUSTOM+COP1LCH).l       ; $02cbe
+		tst.w   (CUSTOM+COPJMP1).l                        ; $02cc8
 		rts                                               ; $02cce
 
 ;-----------------------------------------------------------------------------
@@ -668,28 +668,91 @@ SetCopperBands:
 		move.w  d0,(CopperLogoBands+$14c).l               ; $02d34
 		rts                                               ; $02d3a
 CopperLogoBands:
-		dc.b	$00,$e0,$00,$07,$00,$e2,$00,$00,$00,$e4,$00,$07,$00,$e6,$00,$28	; $02d3c
-		dc.b	$00,$e8,$00,$07,$00,$ea,$00,$50,$00,$ec,$00,$07,$00,$ee,$00,$78	; $02d4c
-		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1,$35,$01,$ff,$00	; $02d5c
-		dc.b	$01,$80,$00,$00,$01,$82,$06,$00,$01,$84,$08,$00,$01,$86,$0a,$00	; $02d6c
-		dc.b	$01,$88,$0c,$00,$01,$8a,$0e,$00,$01,$8c,$00,$00,$01,$8e,$0c,$cc	; $02d7c
-		dc.b	$36,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$05,$00,$01,$84,$07,$00	; $02d8c
-		dc.b	$01,$86,$08,$00,$01,$88,$0a,$00,$01,$8a,$0c,$00,$01,$8c,$00,$00	; $02d9c
-		dc.b	$01,$8e,$0c,$cc,$37,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$04,$00	; $02dac
-		dc.b	$01,$84,$06,$00,$01,$86,$07,$00,$01,$88,$08,$00,$01,$8a,$0a,$00	; $02dbc
-		dc.b	$01,$8c,$00,$00,$01,$8e,$0a,$aa,$38,$01,$ff,$00,$01,$80,$00,$00	; $02dcc
-		dc.b	$01,$82,$03,$00,$01,$84,$05,$00,$01,$86,$06,$00,$01,$88,$06,$00	; $02ddc
-		dc.b	$01,$8a,$08,$00,$01,$8c,$00,$00,$01,$8e,$08,$88,$39,$01,$ff,$00	; $02dec
-		dc.b	$01,$80,$00,$00,$01,$82,$02,$00,$01,$84,$04,$00,$01,$86,$04,$00	; $02dfc
-		dc.b	$01,$88,$04,$00,$01,$8a,$06,$00,$01,$8c,$00,$00,$01,$8e,$06,$66	; $02e0c
-		dc.b	$3a,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$01,$00,$01,$84,$03,$00	; $02e1c
-		dc.b	$01,$86,$02,$00,$01,$88,$02,$00,$01,$8a,$04,$00,$01,$8c,$00,$00	; $02e2c
-		dc.b	$01,$8e,$04,$44,$3b,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$00,$00	; $02e3c
-		dc.b	$01,$84,$02,$00,$01,$86,$01,$00,$01,$88,$00,$00,$01,$8a,$02,$00	; $02e4c
-		dc.b	$01,$8c,$00,$00,$01,$8e,$02,$22,$3c,$01,$ff,$00,$01,$80,$00,$00	; $02e5c
-		dc.b	$01,$82,$00,$00,$01,$84,$00,$00,$01,$86,$00,$00,$01,$88,$00,$00	; $02e6c
-		dc.b	$01,$8a,$00,$00,$01,$8c,$00,$00,$01,$8e,$00,$00,$3d,$01,$ff,$00	; $02e7c
-		dc.b	$ff,$ff,$ff,$fe	; $02e8c
+		dc.w	BPL1PTH,$0007                                ; $02d3c
+		dc.w	BPL1PTL,$0000                                ; $02d40
+		dc.w	BPL2PTH,$0007                                ; $02d44
+		dc.w	BPL2PTL,$0028                                ; $02d48
+		dc.w	BPL3PTH,$0007                                ; $02d4c
+		dc.w	BPL3PTL,$0050                                ; $02d50
+		dc.w	BPL4PTH,$0007                                ; $02d54
+		dc.w	BPL4PTL,$0078                                ; $02d58
+		dc.w	BPLCON0,$4200                                ; $02d5c
+		dc.w	DIWSTRT,$3481                                ; $02d60
+		dc.w	DIWSTOP,$fcc1                                ; $02d64
+		dc.w	$3501,$ff00                                  ; $02d68  wait for line $35 (53)
+		dc.w	COLOR00,$0000                                ; $02d6c
+		dc.w	COLOR01,$0600                                ; $02d70
+		dc.w	COLOR02,$0800                                ; $02d74
+		dc.w	COLOR03,$0a00                                ; $02d78
+		dc.w	COLOR04,$0c00                                ; $02d7c
+		dc.w	COLOR05,$0e00                                ; $02d80
+		dc.w	COLOR06,$0000                                ; $02d84
+		dc.w	COLOR07,$0ccc                                ; $02d88
+		dc.w	$3601,$ff00                                  ; $02d8c  wait for line $36 (54)
+		dc.w	COLOR00,$0000                                ; $02d90
+		dc.w	COLOR01,$0500                                ; $02d94
+		dc.w	COLOR02,$0700                                ; $02d98
+		dc.w	COLOR03,$0800                                ; $02d9c
+		dc.w	COLOR04,$0a00                                ; $02da0
+		dc.w	COLOR05,$0c00                                ; $02da4
+		dc.w	COLOR06,$0000                                ; $02da8
+		dc.w	COLOR07,$0ccc                                ; $02dac
+		dc.w	$3701,$ff00                                  ; $02db0  wait for line $37 (55)
+		dc.w	COLOR00,$0000                                ; $02db4
+		dc.w	COLOR01,$0400                                ; $02db8
+		dc.w	COLOR02,$0600                                ; $02dbc
+		dc.w	COLOR03,$0700                                ; $02dc0
+		dc.w	COLOR04,$0800                                ; $02dc4
+		dc.w	COLOR05,$0a00                                ; $02dc8
+		dc.w	COLOR06,$0000                                ; $02dcc
+		dc.w	COLOR07,$0aaa                                ; $02dd0
+		dc.w	$3801,$ff00                                  ; $02dd4  wait for line $38 (56)
+		dc.w	COLOR00,$0000                                ; $02dd8
+		dc.w	COLOR01,$0300                                ; $02ddc
+		dc.w	COLOR02,$0500                                ; $02de0
+		dc.w	COLOR03,$0600                                ; $02de4
+		dc.w	COLOR04,$0600                                ; $02de8
+		dc.w	COLOR05,$0800                                ; $02dec
+		dc.w	COLOR06,$0000                                ; $02df0
+		dc.w	COLOR07,$0888                                ; $02df4
+		dc.w	$3901,$ff00                                  ; $02df8  wait for line $39 (57)
+		dc.w	COLOR00,$0000                                ; $02dfc
+		dc.w	COLOR01,$0200                                ; $02e00
+		dc.w	COLOR02,$0400                                ; $02e04
+		dc.w	COLOR03,$0400                                ; $02e08
+		dc.w	COLOR04,$0400                                ; $02e0c
+		dc.w	COLOR05,$0600                                ; $02e10
+		dc.w	COLOR06,$0000                                ; $02e14
+		dc.w	COLOR07,$0666                                ; $02e18
+		dc.w	$3a01,$ff00                                  ; $02e1c  wait for line $3a (58)
+		dc.w	COLOR00,$0000                                ; $02e20
+		dc.w	COLOR01,$0100                                ; $02e24
+		dc.w	COLOR02,$0300                                ; $02e28
+		dc.w	COLOR03,$0200                                ; $02e2c
+		dc.w	COLOR04,$0200                                ; $02e30
+		dc.w	COLOR05,$0400                                ; $02e34
+		dc.w	COLOR06,$0000                                ; $02e38
+		dc.w	COLOR07,$0444                                ; $02e3c
+		dc.w	$3b01,$ff00                                  ; $02e40  wait for line $3b (59)
+		dc.w	COLOR00,$0000                                ; $02e44
+		dc.w	COLOR01,$0000                                ; $02e48
+		dc.w	COLOR02,$0200                                ; $02e4c
+		dc.w	COLOR03,$0100                                ; $02e50
+		dc.w	COLOR04,$0000                                ; $02e54
+		dc.w	COLOR05,$0200                                ; $02e58
+		dc.w	COLOR06,$0000                                ; $02e5c
+		dc.w	COLOR07,$0222                                ; $02e60
+		dc.w	$3c01,$ff00                                  ; $02e64  wait for line $3c (60)
+		dc.w	COLOR00,$0000                                ; $02e68
+		dc.w	COLOR01,$0000                                ; $02e6c
+		dc.w	COLOR02,$0000                                ; $02e70
+		dc.w	COLOR03,$0000                                ; $02e74
+		dc.w	COLOR04,$0000                                ; $02e78
+		dc.w	COLOR05,$0000                                ; $02e7c
+		dc.w	COLOR06,$0000                                ; $02e80
+		dc.w	COLOR07,$0000                                ; $02e84
+		dc.w	$3d01,$ff00                                  ; $02e88  wait for line $3d (61)
+		dc.w	$ffff,$fffe                                  ; $02e8c  end of the list (wait for a line that never comes)
 OldSeed1:
 		dc.b	$00,$00	; $02e90
 OldSeed2:

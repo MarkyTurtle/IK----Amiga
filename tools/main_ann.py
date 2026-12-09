@@ -2366,3 +2366,31 @@ BLOCK.update({
 })
 LINE.pop(0x025f0, None); LINE.pop(0x02640, None)
 LINE[0x025f0] = 'only empties the list: the hidden screen is never erased'
+
+# ---- hardware registers and copper lists (tools/hwregs.py, gen_main.py)
+COPPER = {0x00bf0: 'CopperGame', 0x00e74: 'CopperTitle', 0x02d3c: 'CopperLogoBands'}
+HWBASE = [
+    (0x24790, 0x247ec, 'a5', 'custom'),   # DiskCheck: a5 = CUSTOM
+    (0x2485a, 0x2486c, 'a6', 'custom'),   # DiskCheckInterrupt: a6 = CUSTOM
+    (0x0d284, 0x0d5d4, 'a2', 'audio'),    # MusicPlayer: a2 = the channel's AUDxLCH
+]
+REFEXPR[0x009c6] = 'HofScoreLow+5'        # only a disguised base for DiskCheckResult
+# the register names are in the operands now: keep only what the comment adds
+for _k in (0x0d3ec, 0x0d40e, 0x0d422, 0x0d434, 0x0d45a, 0x0d546, 0x247a2,
+           0x00f58, 0x00f60, 0x00f68, 0x00f70, 0x00f80):
+    LINE.pop(_k, None)
+LINE.update({
+    0x0d41e: 'attack part of the sample',
+    0x0d430: 'loop part (latched when the attack ends)',
+    0x0d4b2: 'silent',
+    0x0d544: 'the whole sample, looped',
+    0x24790: 'enable the disk-block interrupt',
+    0x24796: 'clear everything (no WORDSYNC: read raw)',
+    0x2479c: 'MFM precompensation, fast (MFM) mode',
+    0x247aa: 'disk DMA on',
+    0x247b6: 'written twice to start: read $1D00 words',
+    0x247d4: 'stop',
+    0x00f40: '4 planes, colour',
+    0x00f78: '3 x 40: interleaved planes',
+    0x00f68: 'standard 320-pixel lores fetch',
+})

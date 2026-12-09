@@ -9,11 +9,11 @@
 ;-----------------------------------------------------------------------------
 ; Called from VBlank
 ReadKeyboard:
-		move.w  $dff01e.l,d0                              ; $01a48
+		move.w  (CUSTOM+INTREQR).l,d0                     ; $01a48
 		andi.w  #$8,d0                                    ; $01a4e
 		beq.w   ReadKeyboard_Ack                          ; $01a52
 		moveq   #0,d0                                     ; $01a56
-		move.b  $bfec01.l,d0                              ; $01a58
+		move.b  (CIAA+CIASDR).l,d0                        ; $01a58
 		ror.b   #$1,d0                                    ; $01a5e
 		not.b   d0                                        ; $01a60
 		cmp.w   (LastRawKey).w,d0                         ; $01a62
@@ -36,7 +36,7 @@ ReadKeyboard_Loop:
 ReadKeyboard_Store:
 		move.b  d0,(a0)                                   ; $01aa0
 ReadKeyboard_Ack:
-		move.b  #$40,$bfee01.l                            ; $01aa2
+		move.b  #$40,(CIAA+CIACRA).l                      ; $01aa2
 		jsr     (ReadJoysticks).l                         ; $01aaa
 		move.w  #$7ffe,d0                                 ; $01ab0
 		move.w  d0,d1                                     ; $01ab4
@@ -52,8 +52,8 @@ ReadKeyboard_Ack:
 		mulu.w  d1,d0                                     ; $01ac8
 		mulu.w  d1,d0                                     ; $01aca
 		mulu.w  d1,d0                                     ; $01acc
-		clr.b   $bfee01.l                                 ; $01ace
-		move.w  #$809,$dff09c.l                           ; $01ad4
+		clr.b   (CIAA+CIACRA).l                           ; $01ace
+		move.w  #$809,(CUSTOM+INTREQ).l                   ; $01ad4
 		rts                                               ; $01adc
 KeyMap:
 		dc.b	$ff,$02,$03,$04,$05,$06,$07,$08,$09,$0a,$0b,$0c,$0d,$29,$ff,$70	; $01ade
@@ -70,13 +70,13 @@ KeyMap:
 ;-----------------------------------------------------------------------------
 ; Called from ReadKeyboard
 ReadJoysticks:
-		move.w  $dff00a.l,d0                              ; $01b5e
-		move.b  $bfe001.l,d7                              ; $01b64
+		move.w  (CUSTOM+JOY0DAT).l,d0                     ; $01b5e
+		move.b  (CIAA+CIAPRA).l,d7                        ; $01b64
 		lsl.w   #$1,d7                                    ; $01b6a
 		jsr     (DecodeJoystick).l                        ; $01b6c
 		move.b  d0,(Joy0State).w                          ; $01b72
-		move.w  $dff00c.l,d0                              ; $01b76
-		move.b  $bfe001.l,d7                              ; $01b7c
+		move.w  (CUSTOM+JOY1DAT).l,d0                     ; $01b76
+		move.b  (CIAA+CIAPRA).l,d7                        ; $01b7c
 		jsr     (DecodeJoystick).l                        ; $01b82
 		move.b  d0,(Joy1State).w                          ; $01b88
 		rts                                               ; $01b8c

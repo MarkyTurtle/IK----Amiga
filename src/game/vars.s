@@ -535,9 +535,7 @@ LastKey:
 HofScoreHigh:
 		dcb.b	51,0			; $0098e-$009c0
 HofScoreLow:
-		dc.b	$00,$00,$00,$00,$00	; $009c1
-D_009c6:
-		dcb.b	46,0			; $009c6-$009f3
+		dcb.b	51,0			; $009c1-$009f3
 HofNewFlag:
 		dcb.b	51,0			; $009f4-$00a26
 HofInitial1:

@@ -45,6 +45,7 @@ src/bootblock.s             boot block              (hand-maintained)
 src/loader.s                stage 2 + RN_DiskIO     (hand-maintained)
 src/main.s                  the game: header + one include per section  (GENERATED)
 src/game/*.s                the 24 sections of the game                 (GENERATED)
+src/hardware.i              custom chip and CIA register names          (GENERATED)
 data/bin/*.bin              pictures, samples and fighter frames, pulled in with incbin
 src/music/ik_music.s        music player + song     (GENERATED - do not edit)
 tools/                      everything that decodes, generates, extracts and builds
@@ -120,7 +121,11 @@ tools/main_ann.py ──────────────┼──> tools/gen
    - `REFEXPR`: address → expression, for array elements the code uses directly and for
      bases that lie inside code (`SceneryMask-4`);
    - `IMM_NUMBERS`: instructions whose operand only looks like an address, such as screen
-     offsets (`lea ($3d52).w,a2` then `adda.l (ScreenFront).w,a2`), so it stays a number.
+     offsets (`lea ($3d52).w,a2` then `adda.l (ScreenFront).w,a2`), so it stays a number;
+   - `COPPER`: the copper lists, written as `dc.w` instructions (see below);
+   - `HWBASE`: code ranges where an address register holds a hardware base, so its
+     displacements get register names (`INTENA(a5)` in `DiskCheck`, `AC_PER(a2)` in the
+     music player).
 
    Addresses in `BLOCK` and `LINE` must be the start of an instruction or data item;
    anything else is dropped.
@@ -130,6 +135,17 @@ The generator also does some work of its own to keep the source readable:
   comment box. A routine without a box would get a one-line header instead, such as
   `; --- CodeMessageFrame: called from GS1_Fight, WaitMessage`; none are left.
 - **Zero runs.** Runs of 32 or more zero bytes become `dcb.b n,0`.
+- **Hardware registers.** Every custom chip and CIA address is written with the names in
+  `src/hardware.i` (generated from `tools/hwregs.py`, the usual upper-case names of the
+  NDK's `hardware/custom.i`): `move.w #$7fff,(CUSTOM+INTENA).l`,
+  `move.b (CIAA+CIASDR).l,d0`. Registers are offsets from `CUSTOM` (`$DFF000`), `CIAA`
+  (`$BFE001`) or `CIAB` (`$BFD000`); `AC_PTR`..`AC_DAT` are the offsets inside one audio
+  channel. `src/music/ik_music.s` carries its own copy of the few it uses.
+- **Copper lists.** `CopperGame`, `CopperTitle` and `CopperLogoBands` are decoded into
+  copper instructions, one per line: a MOVE is `dc.w COLOR01,$0ccc`, a WAIT keeps its two
+  words with a comment (`dc.w $4301,$ff00 ; wait for line $43 (67)`), and the list ends
+  with `dc.w $ffff,$fffe`. Labels that point at a value inside the list (`CopRipple`, the
+  belt colours, the band WAITs) split that instruction over two lines.
 - **Labels inside blobs.** A label that falls inside an `incbin` blob is defined with `equ`
   relative to the blob's own label.
 

@@ -31,6 +31,12 @@ if ann.get('MUSIC_POINTERS'):           # the song's pointers, found by walking 
     _ptab.update(ikmusic.pointer_fields(ikmusic.Img(sys.argv[1])))
 for _t, _n in _ptab.items():
     LONGTABLES[_t] = [struct.unpack_from('>I', img, _t - BASE + 4*i)[0] for i in range(_n)]
+# hardware register names (tools/hwregs.py): absolute accesses become
+# (CUSTOM+REG).l, base-register accesses REG(an) inside HWBASE ranges, and
+# copper lists (COPPER) are written as dc.w MOVE / WAIT pairs
+HW = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hwregs.py'))
+HWBASE = ann.get('HWBASE', [])        # (start, end, 'aN', 'custom' | 'audio')
+COPPER = ann.get('COPPER', {})        # {start: comment for the end}
 md = capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_M68K_000)
 
 # ---- instruction boundaries & label targets --------------------------------
@@ -96,10 +102,18 @@ def fix_ops(m, ops, a, size):
     # absolute addresses inside the image
     def absr(q):
         v = int(q.group(1), 16)
+        h = HW['absolute'](v)
+        if h: return f'({h}).{q.group(2)}'
         if q.group(2) == 'w' and v >= 0x8000: return f'${0xffff0000 | v:08x}.w'  # sign-extended short address
         if a in IMM_NUMBERS: return f'(${v:x}).{q.group(2)}'
         return f'({ref(v)}).{q.group(2)}' if in_img(v) and (v in targets or v in owner or v in REFEXPR) else q.group(0)
     ops = re.sub(r'(?<![#\w])\$([0-9a-f]+)\.([wl])', absr, ops)
+    # displacements from a register that holds a hardware base address
+    for st, en, reg, kind in HWBASE:
+        if st <= a < en:
+            names = HW['CUSTOM_NAME'] if kind == 'custom' else {o: n for o, (n, _) in HW['AUDIO'].items()}
+            ops = re.sub(r'(?<![\w$])\$([0-9a-f]+)\(' + reg + r'\)',
+                         lambda q: f'{names[int(q.group(1),16)]}({reg})' if int(q.group(1),16) in names else q.group(0), ops)
     # immediate pointers
     if m.startswith(('move.l', 'movea.l', 'cmpa.l', 'adda.l', 'suba.l')) and a not in IMM_NUMBERS:
         def immr(q):
@@ -206,20 +220,65 @@ def labels_here(a):
     if h: out_line(h)
     if a in targets: out_line(f'{lab(a)}:'); labels_done.add(a)
 
+def copper_comment(w1, w2):
+    if w1 & 1 == 0:
+        r = w1 & 0x1fe
+        if r == 0x09c and w2 & 0x8010 == 0x8010: return 'raise a copper interrupt (COPER)'
+        if r == 0x096: return ('set ' if w2 & 0x8000 else 'clear ') + f'${w2 & 0x7fff:x}'
+        return ''
+    if (w1, w2) == (0xffff, 0xfffe): return 'end of the list (wait for a line that never comes)'
+    v, h = w1 >> 8, w1 & 0xfe
+    vm, hm = (w2 >> 8) & 0x7f, w2 & 0xfe
+    what = 'skip the next move if past' if w2 & 1 else 'wait for'
+    if (vm, hm) == (0x7f, 0): t = f'{what} line ${v:02x} ({v})'
+    elif (vm, hm) == (0x7f, 0xfe): t = f'{what} line ${v:02x} ({v}), x ${h:02x}'
+    else: t = f'{what} line ${v:02x}, x ${h:02x}, mask ${w2:04x}'
+    return t + ('' if w2 & 0x8000 else ', ignoring the blitter')
+
+def emit_copper(p):
+    """one copper list from p to its $FFFF,$FFFE; returns the address after it"""
+    names = HW['CUSTOM_NAME']
+    while True:
+        if p in BLOCK and p != COPPER_START[0]: out_line(BLOCK[p].rstrip('\n'))
+        if p in targets and p not in labels_done: out_line(f'{lab(p)}:'); labels_done.add(p)
+        w1, w2 = struct.unpack_from('>HH', img, p - BASE)
+        f1 = names.get(w1 & 0x1fe, f'${w1:03x}') if w1 & 1 == 0 and w1 < 0x200 else f'${w1:04x}'
+        if w1 & 1 == 0 and w1 >= 0x200: f1 = f'${w1:04x}'
+        f2 = f'${w2:04x}'
+        c = LINE.get(p, '') or copper_comment(w1, w2)
+        if p + 2 in targets or p + 2 in BLOCK or p + 2 in LINE:
+            ln = f'\t\tdc.w\t{f1}'
+            out_line(f'{ln:<52}; ${p:05x}')
+            if p + 2 in targets: out_line(f'{lab(p+2)}:'); labels_done.add(p + 2)
+            c2 = LINE.get(p + 2, '') or c
+            ln = f'\t\tdc.w\t{f2}'
+            out_line(f'{ln:<52}; ${p+2:05x}' + (f'  {c2}' if c2 else ''))
+        else:
+            ln = f'\t\tdc.w\t{f1},{f2}'
+            out_line(f'{ln:<52}; ${p:05x}' + (f'  {c}' if c else ''))
+        p += 4
+        if (w1, w2) == (0xffff, 0xfffe): return p
+COPPER_START = [None]
+
 def emit_data(a, b):
     p = a
     while p < b:
         if p != a:
             if p in sec_at: start_section(p)
             if p in BLOCK: out_line(BLOCK[p].rstrip('\n'))
-            if p in targets: out_line(f'{lab(p)}:'); labels_done.add(p)
+            if p in targets and p not in labels_done: out_line(f'{lab(p)}:'); labels_done.add(p)
+        if p in COPPER:
+            COPPER_START[0] = p
+            p = emit_copper(p)
+            if p > b: raise SystemExit(f'copper list at ${COPPER_START[0]:05x} runs past ${b:05x}')
+            continue
         if p in LONGTABLES and p not in code:
             n = len(LONGTABLES[p])
             for i in range(n):
                 v = struct.unpack_from('>I', img, p - BASE + 4*i)[0]
                 out_line(f'\t\tdc.l\t{ref(v) if in_img(v) else "$%08x" % v}\t\t; ${p+4*i:05x}')
             p += 4*n; continue
-        nxt = min([t for t in targets if p < t < b] + [b] + [t for t in LONGTABLES if p < t < b]
+        nxt = min([t for t in targets if p < t < b] + [b] + [t for t in LONGTABLES if p < t < b] + [t for t in COPPER if p < t < b]
                   + [t for t in BLOCK if p < t < b] + [t for t in sec_at if p < t < b])
         chunk = img[p - BASE:nxt - BASE]
         i = 0
@@ -265,7 +324,9 @@ if len(SECTIONS) == 1 and SECTIONS[0][1] is None:
     files_order = [None]
 else:
     files_order = [f for _, f, _ in SECTIONS]
-main = [HEADER.rstrip('\n'), '', '\t\tsection\tgame,code_c', '\t\torg\t$600', '']
+main = [HEADER.rstrip('\n'), '', '\t\tinclude\t"src/hardware.i"\t\t; custom chip and CIA register names', '',
+        '\t\tsection\tgame,code_c', '\t\torg\t$600', '']
+open(os.path.join(os.path.dirname(out_path), 'hardware.i'), 'w').write(HW['include_text']())
 main += [f'{k}\t\tequ\t{v}' for k, v in EQUS.items()]
 if files_order == [None]:
     main += files[None]

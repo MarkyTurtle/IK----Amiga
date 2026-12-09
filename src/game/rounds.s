@@ -926,11 +926,11 @@ KeyCommands_TryFilter:
 		tst.w   (FilterOff).w                             ; $0677a
 		beq.w   KeyCommands_FilterOff                     ; $0677e
 		clr.w   (FilterOff).w                             ; $06782
-		bset.b  #$1,$bfe001.l                             ; $06786
+		bset.b  #$1,(CIAA+CIAPRA).l                       ; $06786
 		bra.w   KeyCommands_Done                          ; $0678e
 KeyCommands_FilterOff:
 		move.w  #$1,(FilterOff).w                         ; $06792
-		bclr.b  #$1,$bfe001.l                             ; $06798
+		bclr.b  #$1,(CIAA+CIAPRA).l                       ; $06798
 		bra.w   KeyCommands_Done                          ; $067a0
 KeyCommands_TryPac:
 		move.l  (LastKeys4).w,d0                          ; $067a4

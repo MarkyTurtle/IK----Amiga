@@ -28,6 +28,8 @@
 ;                  machine (not used by the game)
 ;=============================================================================
 
+		include	"src/hardware.i"		; custom chip and CIA register names
+
 		section	game,code_c
 		org	$600
 

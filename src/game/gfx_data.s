@@ -60,27 +60,27 @@ DiskCheck:
 DiskCheck_Loop:
 		move.l  d0,(a0)+                                  ; $24770
 		dbra    d1,DiskCheck_Loop                         ; $24772
-		move.w  #$0,$dff180.l                             ; $24776
-		lea.l   $dff000.l,a5                              ; $2477e
+		move.w  #$0,(CUSTOM+COLOR00).l                    ; $24776
+		lea.l   (CUSTOM).l,a5                             ; $2477e
 		clr.w   (DiskBlockDone).l                         ; $24784
-		lea.l   $dff000.l,a5                              ; $2478a
-		move.w  #$c002,$9a(a5)                            ; $24790  INTENA: enable the disk-block interrupt
-		move.w  #$7fff,$9e(a5)                            ; $24796  ADKCON: clear everything (no WORDSYNC: read raw)
-		move.w  #$9100,$9e(a5)                            ; $2479c  ADKCON: MFM precompensation, fast (MFM) mode
-		move.l  #$78000,$20(a5)                           ; $247a2  DSKPT
-		move.w  #$8210,$96(a5)                            ; $247aa  DMACON: disk DMA on
-		move.w  #$0,$24(a5)                               ; $247b0
-		move.w  #$9d00,$24(a5)                            ; $247b6  DSKLEN written twice to start: read $1D00 words
-		move.w  #$9d00,$24(a5)                            ; $247bc
+		lea.l   (CUSTOM).l,a5                             ; $2478a
+		move.w  #$c002,INTENA(a5)                         ; $24790  enable the disk-block interrupt
+		move.w  #$7fff,ADKCON(a5)                         ; $24796  clear everything (no WORDSYNC: read raw)
+		move.w  #$9100,ADKCON(a5)                         ; $2479c  MFM precompensation, fast (MFM) mode
+		move.l  #$78000,DSKPTH(a5)                        ; $247a2
+		move.w  #$8210,DMACON(a5)                         ; $247aa  disk DMA on
+		move.w  #$0,DSKLEN(a5)                            ; $247b0
+		move.w  #$9d00,DSKLEN(a5)                         ; $247b6  written twice to start: read $1D00 words
+		move.w  #$9d00,DSKLEN(a5)                         ; $247bc
 		move.w  #$14,d2                                   ; $247c2  wait for DiskBlockDone, with a timeout
 DiskCheck_Wait:
 		tst.w   (DiskBlockDone).l                         ; $247c6
 		dbne    d1,DiskCheck_Wait                         ; $247cc
 		dbne    d2,DiskCheck_Wait                         ; $247d0
-		move.w  #$4000,$24(a5)                            ; $247d4  DSKLEN: stop
-		move.w  #$2,$9c(a5)                               ; $247da
-		move.w  #$10,$96(a5)                              ; $247e0
-		move.w  #$2,$9a(a5)                               ; $247e6
+		move.w  #$4000,DSKLEN(a5)                         ; $247d4  stop
+		move.w  #$2,INTREQ(a5)                            ; $247da
+		move.w  #$10,DMACON(a5)                           ; $247e0
+		move.w  #$2,INTENA(a5)                            ; $247e6
 		move.l  #$89440000,d0                             ; $247ec  look for $8944 in the top 16 bits...
 		move.l  #$ffff0000,d1                             ; $247f2
 		moveq   #0,d3                                     ; $247f8
@@ -112,7 +112,7 @@ DiskCheck_Found:
 		lsr.l   d3,d0                                     ; $2483a
 		cmp.l   d0,d4                                     ; $2483c
 		bne.b   DiskCheck_Fail                            ; $2483e
-		lea.l   (D_009c6).w,a0                            ; $24840
+		lea.l   (HofScoreLow+5).w,a0                      ; $24840
 		move.w  #$0,-$3ac(a0)                             ; $24844  DiskCheckResult = 0: passed
 		bsr.w   DriveMotorOff                             ; $2484a
 		rts                                               ; $2484e
@@ -122,11 +122,11 @@ DiskCheck_Found:
 ;-----------------------------------------------------------------------------
 DiskCheckInterrupt:
 		movem.l d0/a6,-(a7)                               ; $24850
-		lea.l   $dff000.l,a6                              ; $24854
-		move.w  $1e(a6),d0                                ; $2485a
+		lea.l   (CUSTOM).l,a6                             ; $24854
+		move.w  INTREQR(a6),d0                            ; $2485a
 		andi.w  #$7fff,d0                                 ; $2485e
 		move.w  #$2,d0                                    ; $24862
-		move.w  d0,$9c(a6)                                ; $24866
+		move.w  d0,INTREQ(a6)                             ; $24866
 		move.w  #$ffff,(DiskBlockDone).l                  ; $2486a
 		movem.l (a7)+,d0/a6                               ; $24872
 		rte                                               ; $24876
@@ -137,7 +137,7 @@ DiskCheckInterrupt:
 ;-----------------------------------------------------------------------------
 ; Called from DiskCheck
 DriveMotorOff:
-		lea.l   $bfd100.l,a5                              ; $24878
+		lea.l   (CIAB+CIAPRB).l,a5                        ; $24878
 		bset.b  #$3,(a5)                                  ; $2487e
 		bset.b  #$7,(a5)                                  ; $24882
 		bclr.b  #$3,(a5)                                  ; $24886
@@ -149,7 +149,7 @@ DriveMotorOff:
 ; step the head one track inwards (with DriveDelay pauses).
 ;-----------------------------------------------------------------------------
 DriveStepIn:
-		lea.l   $bfd100.l,a5                              ; $24890
+		lea.l   (CIAB+CIAPRB).l,a5                        ; $24890
 		bset.b  #$3,(a5)                                  ; $24896
 		bclr.b  #$7,(a5)                                  ; $2489a
 		bclr.b  #$3,(a5)                                  ; $2489e

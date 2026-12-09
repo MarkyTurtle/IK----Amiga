@@ -13,65 +13,202 @@
 ; interrupts (CopperInterrupt) at chosen lines for sample timing.
 ;-----------------------------------------------------------------------------
 CopperGame:
-		dc.b	$00,$e0,$00,$07,$00,$e2,$80,$00,$00,$e4,$00,$07,$00,$e6,$80,$28	; $00bf0
-		dc.b	$00,$e8,$00,$07,$00,$ea,$80,$50,$00,$ec,$00,$07,$00,$ee,$80,$78	; $00c00
-		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1,$21,$01,$ff,$00	; $00c10
-		dc.b	$01,$82,$0c,$cc,$01,$84,$0c,$88,$01,$86,$06,$66,$01,$88,$0e,$46	; $00c20
-		dc.b	$01,$8a,$04,$4e,$01,$8c,$04,$8e,$01,$8e,$00,$08,$01,$90,$00,$60	; $00c30
-		dc.b	$01,$92,$0e,$00,$01,$94,$0a,$64,$01,$96,$08,$40,$01,$98,$0a,$0e	; $00c40
-		dc.b	$01,$9a,$08,$68,$01,$9c,$0e,$e0,$01,$9e,$00,$00,$43,$01,$ff,$00	; $00c50
-		dc.b	$01,$82,$0e,$ee,$01,$84,$03,$00,$01,$86,$04,$20,$01,$88,$0c,$68	; $00c60
-		dc.b	$01,$8a,$00,$c0,$01,$8c,$02,$6e,$01,$8e,$0c,$c0,$01,$90,$0a,$60	; $00c70
-		dc.b	$01,$92,$08,$40,$01,$94,$0c,$23,$01,$96,$0a,$aa,$01,$98,$08,$88	; $00c80
-		dc.b	$01,$9a,$04,$e8,$01,$9c,$06,$66,$01,$9e,$0c,$cc,$00,$9c,$80,$10	; $00c90
-		dc.b	$45,$01,$ff,$00,$01,$84,$04,$00,$46,$01,$ff,$00,$01,$84,$05,$00	; $00ca0
-		dc.b	$47,$01,$ff,$00,$01,$84,$06,$00,$48,$01,$ff,$00,$01,$84,$07,$00	; $00cb0
-		dc.b	$49,$01,$ff,$00,$01,$84,$08,$12,$4a,$01,$ff,$00,$01,$84,$08,$24	; $00cc0
-		dc.b	$4c,$01,$ff,$00,$01,$84,$09,$00,$4d,$01,$ff,$00,$01,$84,$0a,$00	; $00cd0
-		dc.b	$4f,$01,$ff,$00,$01,$84,$0b,$00,$52,$01,$ff,$00,$01,$84,$0c,$00	; $00ce0
-		dc.b	$01,$94,$0d,$23,$57,$01,$ff,$00,$01,$84,$0d,$00,$01,$8e,$0e,$e0	; $00cf0
-		dc.b	$00,$9c,$80,$10,$5c,$01,$ff,$00,$01,$84,$0e,$22,$01,$94,$0d,$35	; $00d00
-		dc.b	$61,$01,$ff,$00,$01,$84,$0e,$23,$64,$01,$ff,$00,$01,$84,$0e,$44	; $00d10
-		dc.b	$01,$94,$0e,$24,$67,$01,$ff,$00,$01,$94,$0e,$35,$6b,$01,$ff,$00	; $00d20
-		dc.b	$01,$8e,$0f,$f0,$01,$94,$0e,$47,$00,$9c,$80,$10,$72,$01,$ff,$00	; $00d30
-		dc.b	$01,$94,$0e,$57,$77,$01,$ff,$00,$01,$94,$0e,$57,$78,$01,$ff,$00	; $00d40
-		dc.b	$01,$94,$0e,$67,$79,$01,$ff,$00,$01,$94,$0e,$66,$7a,$01,$ff,$00	; $00d50
-		dc.b	$01,$94,$0e,$76,$7b,$01,$ff,$00,$01,$94,$0e,$86,$7c,$01,$ff,$00	; $00d60
-		dc.b	$01,$94,$0e,$97,$7d,$01,$ff,$00,$01,$94,$0e,$a8,$7e,$01,$ff,$00	; $00d70
-		dc.b	$01,$94,$0e,$b9,$7f,$01,$ff,$00,$01,$94,$0e,$ca,$80,$01,$ff,$00	; $00d80
-		dc.b	$01,$94,$0f,$db,$81,$01,$ff,$00,$01,$82,$0c,$cc,$01,$8e,$07,$8c	; $00d90
-		dc.b	$01,$84,$0d,$d0,$01,$88,$0a,$aa,$01,$94	; $00da0
+		dc.w	BPL1PTH,$0007                                ; $00bf0
+		dc.w	BPL1PTL,$8000                                ; $00bf4
+		dc.w	BPL2PTH,$0007                                ; $00bf8
+		dc.w	BPL2PTL,$8028                                ; $00bfc
+		dc.w	BPL3PTH,$0007                                ; $00c00
+		dc.w	BPL3PTL,$8050                                ; $00c04
+		dc.w	BPL4PTH,$0007                                ; $00c08
+		dc.w	BPL4PTL,$8078                                ; $00c0c
+		dc.w	BPLCON0,$4200                                ; $00c10
+		dc.w	DIWSTRT,$3481                                ; $00c14
+		dc.w	DIWSTOP,$fcc1                                ; $00c18
+		dc.w	$2101,$ff00                                  ; $00c1c  wait for line $21 (33)
+		dc.w	COLOR01,$0ccc                                ; $00c20
+		dc.w	COLOR02,$0c88                                ; $00c24
+		dc.w	COLOR03,$0666                                ; $00c28
+		dc.w	COLOR04,$0e46                                ; $00c2c
+		dc.w	COLOR05,$044e                                ; $00c30
+		dc.w	COLOR06,$048e                                ; $00c34
+		dc.w	COLOR07,$0008                                ; $00c38
+		dc.w	COLOR08,$0060                                ; $00c3c
+		dc.w	COLOR09,$0e00                                ; $00c40
+		dc.w	COLOR10,$0a64                                ; $00c44
+		dc.w	COLOR11,$0840                                ; $00c48
+		dc.w	COLOR12,$0a0e                                ; $00c4c
+		dc.w	COLOR13,$0868                                ; $00c50
+		dc.w	COLOR14,$0ee0                                ; $00c54
+		dc.w	COLOR15,$0000                                ; $00c58
+		dc.w	$4301,$ff00                                  ; $00c5c  wait for line $43 (67)
+		dc.w	COLOR01,$0eee                                ; $00c60
+		dc.w	COLOR02,$0300                                ; $00c64
+		dc.w	COLOR03,$0420                                ; $00c68
+		dc.w	COLOR04,$0c68                                ; $00c6c
+		dc.w	COLOR05,$00c0                                ; $00c70
+		dc.w	COLOR06,$026e                                ; $00c74
+		dc.w	COLOR07,$0cc0                                ; $00c78
+		dc.w	COLOR08,$0a60                                ; $00c7c
+		dc.w	COLOR09,$0840                                ; $00c80
+		dc.w	COLOR10,$0c23                                ; $00c84
+		dc.w	COLOR11,$0aaa                                ; $00c88
+		dc.w	COLOR12,$0888                                ; $00c8c
+		dc.w	COLOR13,$04e8                                ; $00c90
+		dc.w	COLOR14,$0666                                ; $00c94
+		dc.w	COLOR15,$0ccc                                ; $00c98
+		dc.w	INTREQ,$8010                                 ; $00c9c  raise a copper interrupt (COPER)
+		dc.w	$4501,$ff00                                  ; $00ca0  wait for line $45 (69)
+		dc.w	COLOR02,$0400                                ; $00ca4
+		dc.w	$4601,$ff00                                  ; $00ca8  wait for line $46 (70)
+		dc.w	COLOR02,$0500                                ; $00cac
+		dc.w	$4701,$ff00                                  ; $00cb0  wait for line $47 (71)
+		dc.w	COLOR02,$0600                                ; $00cb4
+		dc.w	$4801,$ff00                                  ; $00cb8  wait for line $48 (72)
+		dc.w	COLOR02,$0700                                ; $00cbc
+		dc.w	$4901,$ff00                                  ; $00cc0  wait for line $49 (73)
+		dc.w	COLOR02,$0812                                ; $00cc4
+		dc.w	$4a01,$ff00                                  ; $00cc8  wait for line $4a (74)
+		dc.w	COLOR02,$0824                                ; $00ccc
+		dc.w	$4c01,$ff00                                  ; $00cd0  wait for line $4c (76)
+		dc.w	COLOR02,$0900                                ; $00cd4
+		dc.w	$4d01,$ff00                                  ; $00cd8  wait for line $4d (77)
+		dc.w	COLOR02,$0a00                                ; $00cdc
+		dc.w	$4f01,$ff00                                  ; $00ce0  wait for line $4f (79)
+		dc.w	COLOR02,$0b00                                ; $00ce4
+		dc.w	$5201,$ff00                                  ; $00ce8  wait for line $52 (82)
+		dc.w	COLOR02,$0c00                                ; $00cec
+		dc.w	COLOR10,$0d23                                ; $00cf0
+		dc.w	$5701,$ff00                                  ; $00cf4  wait for line $57 (87)
+		dc.w	COLOR02,$0d00                                ; $00cf8
+		dc.w	COLOR07,$0ee0                                ; $00cfc
+		dc.w	INTREQ,$8010                                 ; $00d00  raise a copper interrupt (COPER)
+		dc.w	$5c01,$ff00                                  ; $00d04  wait for line $5c (92)
+		dc.w	COLOR02,$0e22                                ; $00d08
+		dc.w	COLOR10,$0d35                                ; $00d0c
+		dc.w	$6101,$ff00                                  ; $00d10  wait for line $61 (97)
+		dc.w	COLOR02,$0e23                                ; $00d14
+		dc.w	$6401,$ff00                                  ; $00d18  wait for line $64 (100)
+		dc.w	COLOR02,$0e44                                ; $00d1c
+		dc.w	COLOR10,$0e24                                ; $00d20
+		dc.w	$6701,$ff00                                  ; $00d24  wait for line $67 (103)
+		dc.w	COLOR10,$0e35                                ; $00d28
+		dc.w	$6b01,$ff00                                  ; $00d2c  wait for line $6b (107)
+		dc.w	COLOR07,$0ff0                                ; $00d30
+		dc.w	COLOR10,$0e47                                ; $00d34
+		dc.w	INTREQ,$8010                                 ; $00d38  raise a copper interrupt (COPER)
+		dc.w	$7201,$ff00                                  ; $00d3c  wait for line $72 (114)
+		dc.w	COLOR10,$0e57                                ; $00d40
+		dc.w	$7701,$ff00                                  ; $00d44  wait for line $77 (119)
+		dc.w	COLOR10,$0e57                                ; $00d48
+		dc.w	$7801,$ff00                                  ; $00d4c  wait for line $78 (120)
+		dc.w	COLOR10,$0e67                                ; $00d50
+		dc.w	$7901,$ff00                                  ; $00d54  wait for line $79 (121)
+		dc.w	COLOR10,$0e66                                ; $00d58
+		dc.w	$7a01,$ff00                                  ; $00d5c  wait for line $7a (122)
+		dc.w	COLOR10,$0e76                                ; $00d60
+		dc.w	$7b01,$ff00                                  ; $00d64  wait for line $7b (123)
+		dc.w	COLOR10,$0e86                                ; $00d68
+		dc.w	$7c01,$ff00                                  ; $00d6c  wait for line $7c (124)
+		dc.w	COLOR10,$0e97                                ; $00d70
+		dc.w	$7d01,$ff00                                  ; $00d74  wait for line $7d (125)
+		dc.w	COLOR10,$0ea8                                ; $00d78
+		dc.w	$7e01,$ff00                                  ; $00d7c  wait for line $7e (126)
+		dc.w	COLOR10,$0eb9                                ; $00d80
+		dc.w	$7f01,$ff00                                  ; $00d84  wait for line $7f (127)
+		dc.w	COLOR10,$0eca                                ; $00d88
+		dc.w	$8001,$ff00                                  ; $00d8c  wait for line $80 (128)
+		dc.w	COLOR10,$0fdb                                ; $00d90
+		dc.w	$8101,$ff00                                  ; $00d94  wait for line $81 (129)
+		dc.w	COLOR01,$0ccc                                ; $00d98
+		dc.w	COLOR07,$078c                                ; $00d9c
+		dc.w	COLOR02,$0dd0                                ; $00da0
+		dc.w	COLOR04,$0aaa                                ; $00da4
+		dc.w	COLOR10                                      ; $00da8
 CopRipple:
-		dc.b	$0c,$68,$82,$01,$ff,$00,$01,$8c,$01,$4c,$83,$01,$ff,$00,$01,$8c	; $00daa
-		dc.b	$02,$5e,$84,$01,$ff,$00,$01,$8c,$02,$6e,$85,$01,$ff,$00,$01,$8c	; $00dba
-		dc.b	$02,$6f,$86,$01,$ff,$00,$01,$8c,$02,$6f,$89,$01,$ff,$00,$01,$8e	; $00dca
-		dc.b	$07,$7d,$8b,$01,$ff,$00,$01,$8e,$07,$8e,$8d,$01,$ff,$00,$01,$8e	; $00dda
-		dc.b	$07,$9f,$8f,$01,$ff,$00,$01,$8e,$08,$9f,$91,$01,$ff,$00,$01,$8e	; $00dea
-		dc.b	$09,$9f,$94,$01,$ff,$00,$01,$8e,$0a,$af,$99,$01,$ff,$00,$01,$9e	; $00dfa
-		dc.b	$04,$44,$01,$9c,$06,$66,$01,$96,$00,$80,$9c,$01,$ff,$00,$01,$8c	; $00e0a
-		dc.b	$08,$88,$a7,$01,$ff,$00,$01,$82	; $00e1a
+		dc.w	$0c68                                        ; $00daa
+		dc.w	$8201,$ff00                                  ; $00dac  wait for line $82 (130)
+		dc.w	COLOR06,$014c                                ; $00db0
+		dc.w	$8301,$ff00                                  ; $00db4  wait for line $83 (131)
+		dc.w	COLOR06,$025e                                ; $00db8
+		dc.w	$8401,$ff00                                  ; $00dbc  wait for line $84 (132)
+		dc.w	COLOR06,$026e                                ; $00dc0
+		dc.w	$8501,$ff00                                  ; $00dc4  wait for line $85 (133)
+		dc.w	COLOR06,$026f                                ; $00dc8
+		dc.w	$8601,$ff00                                  ; $00dcc  wait for line $86 (134)
+		dc.w	COLOR06,$026f                                ; $00dd0
+		dc.w	$8901,$ff00                                  ; $00dd4  wait for line $89 (137)
+		dc.w	COLOR07,$077d                                ; $00dd8
+		dc.w	$8b01,$ff00                                  ; $00ddc  wait for line $8b (139)
+		dc.w	COLOR07,$078e                                ; $00de0
+		dc.w	$8d01,$ff00                                  ; $00de4  wait for line $8d (141)
+		dc.w	COLOR07,$079f                                ; $00de8
+		dc.w	$8f01,$ff00                                  ; $00dec  wait for line $8f (143)
+		dc.w	COLOR07,$089f                                ; $00df0
+		dc.w	$9101,$ff00                                  ; $00df4  wait for line $91 (145)
+		dc.w	COLOR07,$099f                                ; $00df8
+		dc.w	$9401,$ff00                                  ; $00dfc  wait for line $94 (148)
+		dc.w	COLOR07,$0aaf                                ; $00e00
+		dc.w	$9901,$ff00                                  ; $00e04  wait for line $99 (153)
+		dc.w	COLOR15,$0444                                ; $00e08
+		dc.w	COLOR14,$0666                                ; $00e0c
+		dc.w	COLOR11,$0080                                ; $00e10
+		dc.w	$9c01,$ff00                                  ; $00e14  wait for line $9c (156)
+		dc.w	COLOR06,$0888                                ; $00e18
+		dc.w	$a701,$ff00                                  ; $00e1c  wait for line $a7 (167)
+		dc.w	COLOR01                                      ; $00e20
 CopFightColour1:
-		dc.b	$00,$0f,$01,$84,$0c,$88,$01,$86,$00,$06,$01,$88,$0c,$cc,$01,$8a	; $00e22
-		dc.b	$0c,$00,$01,$8c,$08,$88,$01,$8e,$06,$00,$01,$90,$00,$00,$01,$92	; $00e32
+		dc.w	$000f                                        ; $00e22
+		dc.w	COLOR02,$0c88                                ; $00e24
+		dc.w	COLOR03,$0006                                ; $00e28
+		dc.w	COLOR04,$0ccc                                ; $00e2c
+		dc.w	COLOR05,$0c00                                ; $00e30
+		dc.w	COLOR06,$0888                                ; $00e34
+		dc.w	COLOR07,$0600                                ; $00e38
+		dc.w	COLOR08,$0000                                ; $00e3c
+		dc.w	COLOR09                                      ; $00e40
 CopBeltBlue:
-		dc.b	$0c,$c0,$01,$94,$0a,$64,$01,$96,$00,$80,$01,$98	; $00e42
+		dc.w	$0cc0                                        ; $00e42
+		dc.w	COLOR10,$0a64                                ; $00e44
+		dc.w	COLOR11,$0080                                ; $00e48
+		dc.w	COLOR12                                      ; $00e4c
 CopBeltWhite:
-		dc.b	$0c,$00,$01,$9a	; $00e4e
+		dc.w	$0c00                                        ; $00e4e
+		dc.w	COLOR13                                      ; $00e50
 CopBeltRed:
-		dc.b	$0c,$0c,$01,$9c,$06,$66,$01,$9e,$04,$44,$f4,$01,$ff,$00,$01,$9e	; $00e52
+		dc.w	$0c0c                                        ; $00e52
+		dc.w	COLOR14,$0666                                ; $00e54
+		dc.w	COLOR15,$0444                                ; $00e58
+		dc.w	$f401,$ff00                                  ; $00e5c  wait for line $f4 (244)
+		dc.w	COLOR15                                      ; $00e60
 CopShadow:
-		dc.b	$02,$22,$01,$82,$00,$00,$01,$8a,$00,$00,$01,$8e,$00,$00,$ff,$ff	; $00e62
-		dc.b	$ff,$fe	; $00e72
+		dc.w	$0222                                        ; $00e62
+		dc.w	COLOR01,$0000                                ; $00e64
+		dc.w	COLOR05,$0000                                ; $00e68
+		dc.w	COLOR07,$0000                                ; $00e6c
+		dc.w	$ffff,$fffe                                  ; $00e70  end of the list (wait for a line that never comes)
 
 ;-----------------------------------------------------------------------------
 ; CopperTitle - title screen copper list (bitplanes at $70000)
 ;-----------------------------------------------------------------------------
 CopperTitle:
-		dc.b	$00,$e0,$00,$07,$00,$e2,$00,$00,$00,$e4,$00,$07,$00,$e6,$00,$28	; $00e74
-		dc.b	$00,$e8,$00,$07,$00,$ea,$00,$50,$00,$ec,$00,$07,$00,$ee,$00,$78	; $00e84
-		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1,$43,$01,$ff,$00	; $00e94
-		dc.b	$00,$9c,$80,$10,$57,$01,$ff,$00,$00,$9c,$80,$10,$6b,$01,$ff,$00	; $00ea4
-		dc.b	$00,$9c,$80,$10,$ff,$ff,$ff,$fe	; $00eb4
+		dc.w	BPL1PTH,$0007                                ; $00e74
+		dc.w	BPL1PTL,$0000                                ; $00e78
+		dc.w	BPL2PTH,$0007                                ; $00e7c
+		dc.w	BPL2PTL,$0028                                ; $00e80
+		dc.w	BPL3PTH,$0007                                ; $00e84
+		dc.w	BPL3PTL,$0050                                ; $00e88
+		dc.w	BPL4PTH,$0007                                ; $00e8c
+		dc.w	BPL4PTL,$0078                                ; $00e90
+		dc.w	BPLCON0,$4200                                ; $00e94
+		dc.w	DIWSTRT,$3481                                ; $00e98
+		dc.w	DIWSTOP,$fcc1                                ; $00e9c
+		dc.w	$4301,$ff00                                  ; $00ea0  wait for line $43 (67)
+		dc.w	INTREQ,$8010                                 ; $00ea4  raise a copper interrupt (COPER)
+		dc.w	$5701,$ff00                                  ; $00ea8  wait for line $57 (87)
+		dc.w	INTREQ,$8010                                 ; $00eac  raise a copper interrupt (COPER)
+		dc.w	$6b01,$ff00                                  ; $00eb0  wait for line $6b (107)
+		dc.w	INTREQ,$8010                                 ; $00eb4  raise a copper interrupt (COPER)
+		dc.w	$ffff,$fffe                                  ; $00eb8  end of the list (wait for a line that never comes)
 
 ;-----------------------------------------------------------------------------
 ; Ripple colours - the four sea-ripple colours that * or 8 cycles
@@ -104,13 +241,13 @@ UpdateCopperList:
 ; Called from InitDisplay, StartDisplay, VBlank
 SetBitplanePointers:
 		move.l  (ScreenFront).w,d0                        ; $00ef4
-		move.l  d0,$dff0e0.l                              ; $00ef8
+		move.l  d0,(CUSTOM+BPL1PTH).l                     ; $00ef8
 		addi.l  #$28,d0                                   ; $00efe
-		move.l  d0,$dff0e4.l                              ; $00f04
+		move.l  d0,(CUSTOM+BPL2PTH).l                     ; $00f04
 		addi.l  #$28,d0                                   ; $00f0a
-		move.l  d0,$dff0e8.l                              ; $00f10
+		move.l  d0,(CUSTOM+BPL3PTH).l                     ; $00f10
 		addi.l  #$28,d0                                   ; $00f16
-		move.l  d0,$dff0ec.l                              ; $00f1c
+		move.l  d0,(CUSTOM+BPL4PTH).l                     ; $00f1c
 		rts                                               ; $00f22
 
 ;-----------------------------------------------------------------------------
@@ -121,17 +258,17 @@ SetBitplanePointers:
 InitDisplay:
 		move.l  #$78000,(ScreenFront).w                   ; $00f24
 		jsr     (SetBitplanePointers).w                   ; $00f2c
-		move.l  #CopperGame,$dff080.l                     ; $00f30
-		tst.w   $dff088.l                                 ; $00f3a
-		move.w  #$4200,$dff100.l                          ; $00f40  BPLCON0: 4 planes, colour
-		move.w  #$0,$dff102.l                             ; $00f48
-		move.w  #$0,$dff104.l                             ; $00f50
-		move.w  #$3481,$dff08e.l                          ; $00f58  DIWSTRT
-		move.w  #$fcc1,$dff090.l                          ; $00f60  DIWSTOP
-		move.w  #$38,$dff092.l                            ; $00f68  DDFSTRT
-		move.w  #$d0,$dff094.l                            ; $00f70  DDFSTOP
-		move.w  #$78,$dff108.l                            ; $00f78  BPL1MOD: 3 x 40 (interleaved)
-		move.w  #$78,$dff10a.l                            ; $00f80  BPL2MOD
+		move.l  #CopperGame,(CUSTOM+COP1LCH).l            ; $00f30
+		tst.w   (CUSTOM+COPJMP1).l                        ; $00f3a
+		move.w  #$4200,(CUSTOM+BPLCON0).l                 ; $00f40  4 planes, colour
+		move.w  #$0,(CUSTOM+BPLCON1).l                    ; $00f48
+		move.w  #$0,(CUSTOM+BPLCON2).l                    ; $00f50
+		move.w  #$3481,(CUSTOM+DIWSTRT).l                 ; $00f58
+		move.w  #$fcc1,(CUSTOM+DIWSTOP).l                 ; $00f60
+		move.w  #$38,(CUSTOM+DDFSTRT).l                   ; $00f68  standard 320-pixel lores fetch
+		move.w  #$d0,(CUSTOM+DDFSTOP).l                   ; $00f70
+		move.w  #$78,(CUSTOM+BPL1MOD).l                   ; $00f78  3 x 40: interleaved planes
+		move.w  #$78,(CUSTOM+BPL2MOD).l                   ; $00f80
 		rts                                               ; $00f88
 
 ;-----------------------------------------------------------------------------
@@ -153,7 +290,7 @@ PauseSpin:
 ;-----------------------------------------------------------------------------
 VBlank:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $00f8e
-		move.w  #$20,$dff09c.l                            ; $00f92
+		move.w  #$20,(CUSTOM+INTREQ).l                    ; $00f92
 		move.w  #$2200,sr                                 ; $00f9a
 		clr.w   (CopperIntCount).l                        ; $00f9e
 		move.b  #$1,(InVBlank).w                          ; $00fa4
@@ -173,10 +310,10 @@ VBlank_Common:
 		jsr     (ReadKeyboard).l                          ; $00fdc
 		tst.w   (TitleDisplay).w                          ; $00fe2
 		beq.w   VBlank_Keys                               ; $00fe6
-		move.l  #CopperTitle,$dff080.l                    ; $00fea
-		tst.w   $dff088.l                                 ; $00ff4
+		move.l  #CopperTitle,(CUSTOM+COP1LCH).l           ; $00fea
+		tst.w   (CUSTOM+COPJMP1).l                        ; $00ff4
 		movem.l (Palette).l,d0-d7                         ; $00ffa
-		movem.l d0-d7,$dff180.l                           ; $01002
+		movem.l d0-d7,(CUSTOM+COLOR00).l                  ; $01002
 		bra.w   VBlank_Exit                               ; $0100a
 VBlank_Keys:
 		nop                                               ; $0100e
@@ -199,10 +336,10 @@ VBlank_StartKeys:
 		beq.w   VBlank_State                              ; $01052
 		cmpi.b  #$8,(GameState).w                         ; $01056
 		bne.w   VBlank_Restart                            ; $0105c
-		move.l  #CopperTitle,$dff080.l                    ; $01060
-		tst.w   $dff088.l                                 ; $0106a
+		move.l  #CopperTitle,(CUSTOM+COP1LCH).l           ; $01060
+		tst.w   (CUSTOM+COPJMP1).l                        ; $0106a
 		movem.l (Palette).l,d0-d7                         ; $01070
-		movem.l d0-d7,$dff180.l                           ; $01078
+		movem.l d0-d7,(CUSTOM+COLOR00).l                  ; $01078
 		move.w  #$1,(TitleDisplay).w                      ; $01080
 		bra.w   VBlank_RestartGo                          ; $01086
 VBlank_Restart:
@@ -216,15 +353,15 @@ VBlank_RestartGo:
 VBlank_State:
 		cmpi.b  #$8,(GameState).w                         ; $010a4
 		bne.w   VBlank_Game                               ; $010aa
-		move.l  #CopperTitle,$dff080.l                    ; $010ae
-		tst.w   $dff088.l                                 ; $010b8
+		move.l  #CopperTitle,(CUSTOM+COP1LCH).l           ; $010ae
+		tst.w   (CUSTOM+COPJMP1).l                        ; $010b8
 		jsr     (VBlankTitle).l                           ; $010be
 		bra.w   VBlank_Exit                               ; $010c4
 VBlank_Game:
 		nop                                               ; $010c8
 		tst.w   (TitleDisplay).w                          ; $010ca
 		bne.w   VBlank_Exit                               ; $010ce
-		move.l  #CopperGame,$dff080.l                     ; $010d2
+		move.l  #CopperGame,(CUSTOM+COP1LCH).l            ; $010d2
 		nop                                               ; $010dc
 		tst.w   (PauseFlag).w                             ; $010de
 		bne.w   VBlank_Exit                               ; $010e2
@@ -324,7 +461,7 @@ VBlank_Exit:
 VBlankTitle:
 		nop                                               ; $0120c
 		movem.l (Palette).l,d0-d7                         ; $0120e
-		movem.l d0-d7,$dff180.l                           ; $01216
+		movem.l d0-d7,(CUSTOM+COLOR00).l                  ; $01216
 		jsr     (TitleSequenceTick).l                     ; $0121e
 		nop                                               ; $01224
 		rts                                               ; $01226

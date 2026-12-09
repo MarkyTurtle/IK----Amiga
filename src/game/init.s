@@ -45,7 +45,7 @@ InitSupervisor:
 		move.w  #$2700,sr                                 ; $017c0
 		clr.b   (InVBlank).w                              ; $017c4
 		movem.l (Palette).l,d0-d7                         ; $017c8
-		movem.l d0-d7,$dff180.l                           ; $017d0
+		movem.l d0-d7,(CUSTOM+COLOR00).l                  ; $017d0
 		movem.l d0-d7,(PaletteWork).l                     ; $017d8
 		jsr     (HardwareOff).l                           ; $017e0
 		clr.b   (MusicSlowFlag).w                         ; $017e6
@@ -53,7 +53,7 @@ InitSupervisor:
 		beq.w   Init_WarmStart                            ; $017f2
 		move.l  #$1010202,(WarmStartMagic).w              ; $017f6
 		jsr     (InstallExceptionVectors).w               ; $017fe
-		bset.b  #$1,$bfe001.l                             ; $01802
+		bset.b  #$1,(CIAA+CIAPRA).l                       ; $01802
 		nop                                               ; $0180a
 		nop                                               ; $0180c
 		nop                                               ; $0180e
@@ -62,7 +62,7 @@ InitSupervisor:
 		jsr     (ConvertPictures).l                       ; $0181c
 		jsr     (ClearShadowStripPicture).l               ; $01822
 		jsr     (InstallInterrupts).l                     ; $01828
-		lea.l   $dff180.l,a0                              ; $0182e
+		lea.l   (CUSTOM+COLOR00).l,a0                     ; $0182e
 		move.w  #$f,d1                                    ; $01834
 InitSupervisor_Loop:
 		clr.w   (a0)+                                     ; $01838
@@ -132,8 +132,8 @@ Init_WarmStart:
 ;-----------------------------------------------------------------------------
 ; Called from InitSupervisor
 InstallInterrupts:
-		move.w  #$7fff,$dff09a.l                          ; $01936
-		move.w  #$7fff,$dff09c.l                          ; $0193e
+		move.w  #$7fff,(CUSTOM+INTENA).l                  ; $01936
+		move.w  #$7fff,(CUSTOM+INTREQ).l                  ; $0193e
 		move.l  #Level3Interrupt,$6c.w                    ; $01946
 		move.l  #AckInterrupt,$78.w                       ; $0194e
 		move.l  #AckInterrupt,$64.w                       ; $01956
@@ -151,13 +151,13 @@ IntReqCopy:
 ; Level3Interrupt - dispatch COPER -> CopperInterrupt, VERTB -> VBlank
 ;-----------------------------------------------------------------------------
 Level3Interrupt:
-		move.w  $dff01e.l,(IntEnaCopy).w                  ; $01984
-		move.w  $dff01c.l,(IntReqCopy).w                  ; $0198c
-		andi.w  #$10,$dff01e.l                            ; $01994
+		move.w  (CUSTOM+INTREQR).l,(IntEnaCopy).w         ; $01984
+		move.w  (CUSTOM+INTENAR).l,(IntReqCopy).w         ; $0198c
+		andi.w  #$10,(CUSTOM+INTREQR).l                   ; $01994
 		bne.w   CopperInterrupt                           ; $0199c
-		andi.w  #$20,$dff01e.l                            ; $019a0
+		andi.w  #$20,(CUSTOM+INTREQR).l                   ; $019a0
 		bne.w   VBlank                                    ; $019a8
-		move.w  $dff01e.l,$dff09c.l                       ; $019ac
+		move.w  (CUSTOM+INTREQR).l,(CUSTOM+INTREQ).l      ; $019ac
 		rte                                               ; $019b6
 
 ;-----------------------------------------------------------------------------
@@ -165,7 +165,7 @@ Level3Interrupt:
 ; written back to INTREQ) and return.
 ;-----------------------------------------------------------------------------
 AckInterrupt:
-		move.w  $dff01e.l,$dff09c.l                       ; $019b8
+		move.w  (CUSTOM+INTREQR).l,(CUSTOM+INTREQ).l      ; $019b8
 		rte                                               ; $019c2
 
 ;-----------------------------------------------------------------------------
@@ -178,22 +178,22 @@ AckInterrupt:
 StartDisplay:
 		move.w  #$2700,sr                                 ; $019c4
 		jsr     (SfxReset).w                              ; $019c8
-		bset.b  #$1,$bfe001.l                             ; $019cc
+		bset.b  #$1,(CIAA+CIAPRA).l                       ; $019cc
 		clr.w   (FilterOff).w                             ; $019d4
 		clr.b   (FrameCounter).w                          ; $019d8
 		clr.b   (FramesElapsed).w                         ; $019dc
 		clr.w   (TitleGerman).w                           ; $019e0
 		clr.w   (Unused062C).w                            ; $019e4
 		movem.l (Palette).l,d0-d7                         ; $019e8
-		movem.l d0-d7,$dff180.l                           ; $019f0
+		movem.l d0-d7,(CUSTOM+COLOR00).l                  ; $019f0
 		move.l  #$78000,(ScreenFront).w                   ; $019f8
 		move.w  #$2,d0                                    ; $01a00
 		move.w  #$a,d1                                    ; $01a04
 		jsr     (WaitRaster).l                            ; $01a08
 		jsr     (SetBitplanePointers).w                   ; $01a0e
 		jsr     (InitDisplay).w                           ; $01a12
-		move.w  #$8380,$dff096.l                          ; $01a16
-		move.w  #$c030,$dff09a.l                          ; $01a1e
+		move.w  #$8380,(CUSTOM+DMACON).l                  ; $01a16
+		move.w  #$c030,(CUSTOM+INTENA).l                  ; $01a1e
 		move.w  #$2000,sr                                 ; $01a26
 		rts                                               ; $01a2a
 
@@ -203,7 +203,7 @@ StartDisplay:
 ; Called from InitSupervisor
 HardwareOff:
 		nop                                               ; $01a2c
-		move.w  #$7fff,$dff09a.l                          ; $01a2e
-		move.w  #$7fff,$dff09c.l                          ; $01a36
-		move.w  #$7fff,$dff096.l                          ; $01a3e
+		move.w  #$7fff,(CUSTOM+INTENA).l                  ; $01a2e
+		move.w  #$7fff,(CUSTOM+INTREQ).l                  ; $01a36
+		move.w  #$7fff,(CUSTOM+DMACON).l                  ; $01a3e
 		rts                                               ; $01a46

@@ -247,6 +247,11 @@ for a, ns in label_at.items():
 # ---------------------------------------------------------------- write
 out = []; emit = out.append
 emit(open(os.path.join(os.path.dirname(__file__), 'gen_music_header.s')).read().rstrip('\n'))
+import hwregs
+_hw = hwregs.needed_equates('\n'.join(l.split(';')[0] for l in code_out))
+if _hw:
+    emit('\n; hardware registers used by the player (names as in src/hardware.i)')
+    for l in _hw: emit(l)
 emit("""
 ;=============================================================================
 ; Player code ($d284-$d5d3), from src/main.s
