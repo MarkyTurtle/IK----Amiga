@@ -23,10 +23,21 @@ changes; these routines write bytes straight into both screens.
 * **The sun's reflection.** `DrawSunReflection` redraws 21 lines under the
   sun (x 128-191, from line 78). Plane 1 is set and planes 2-3 take a pattern
   chosen by that line's wave phase, so the reflection shimmers.
-* **Lights on the water.** `DrawWaterLights` sets 18 single bytes from
-  the wave phases.
-* **Glints.** `DrawGlints` flicks single bytes of light on and off at random
-  spots on the sea.
+* **Waves on the shore.** `DrawWaterLights` redraws 18 bytes along the two
+  shorelines: 10 running up the left shore (x 8-88, lines 89 to 80) and 8 down
+  the right (x 216-304, lines 80-88). Each byte's pattern comes from a wave
+  phase, so the edge of the water laps in and out; a pattern of 0 leaves the
+  shore bare. It writes only to the screen being shown (`ScreenFront`).
+* **Glints.** `DrawGlints` draws the short light dashes on the sea, straight
+  into both screens. Each glint is a byte whose pattern also comes from the wave
+  phases and comes in a mirrored pair, one on the left of the sea and one on the
+  right. When its pattern falls to 0 the glint is gone, and it moves to a new
+  spot picked from a table of 64 (`FrameCounter` plus a wave phase).
+
+So the dashes in the bottom-left of the sea come and go by design: at some
+moments a glint pair is fading out or has just moved, and that corner is
+empty. Counting changed pixels in that corner over 60 frames of the demo gave
+between 22 and 48, never none, changing every other frame as the waves step.
 
 ## Background gags
 

@@ -324,7 +324,14 @@ D_18d9e:
 		dc.b	$00,$14,$00,$13,$00,$12,$00,$10,$00,$0e,$00,$0d,$00,$0b,$00,$0a	; $18d9e
 		dc.b	$00,$08,$00,$05,$00,$17,$00,$18,$00,$1b,$00,$1e,$00,$21,$00,$23	; $18dae
 		dc.b	$00,$24,$00,$26	; $18dbe
-; --- DrawWaterLights: called from SceneryTickBody
+
+;-----------------------------------------------------------------------------
+; DrawWaterLights - the waves at the shore: 18 bytes along the
+; left shore (x 8-88) and right shore (x 216-304), lines 80-89,
+; patterns from the wave phases (0 = no water edge there). Front
+; screen only.
+;-----------------------------------------------------------------------------
+; Called from SceneryTickBody
 DrawWaterLights:
 		movea.l (ScreenFront).w,a3                        ; $18dc2
 		lea.l   (D_18893).l,a4                            ; $18dc6
@@ -371,8 +378,10 @@ D_18ec4:
 		dc.b	$07,$88,$07,$89,$08,$28,$08,$29,$08,$c8,$08,$c9,$09,$68,$09,$69	; $18f34
 
 ;-----------------------------------------------------------------------------
-; DrawGlints - single bytes of light flicked on and off at random
-; spots on the sea (both screens)
+; DrawGlints - light dashes on the sea, in mirrored left/right
+; pairs, written into both screens. A glint's pattern comes from
+; the wave phases; when it reaches 0 the glint moves to a new spot
+; from a table of 64 (FrameCounter + a wave phase).
 ;-----------------------------------------------------------------------------
 ; Called from SceneryTickBody
 DrawGlints:
