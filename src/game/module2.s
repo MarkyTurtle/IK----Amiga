@@ -2046,7 +2046,7 @@ DrawSprite:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   DrawSpriteW_Clip                          ; $1bb10
-; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars_Pos, DrawFootMark_Draw, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
+; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars_Pos, DrawFootMark_Draw, DrawIconPlain_Draw, DrawImpactFlash, DrawJudgeDust_Draw (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16

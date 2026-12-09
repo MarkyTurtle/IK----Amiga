@@ -164,7 +164,7 @@ DL_Special:	dc.b	'Ripped from the game by the IK----Amiga disassembly',0
 ; to MusicDummyRegs and d1/d5 touch no DMA bits, so the music keeps time
 ; silently and picks up again when the effect ends.
 ;-----------------------------------------------------------------------------
-; Called from MusicTick
+; Called from MusicTick_Play
 MusicPlayer:
 		lea.l   (MusicChannel0).l,a0                      ; $0d284  voice 0: block, AUD0, start/stop bits
 		lea.l   $dff0a0.l,a2                              ; $0d28a
@@ -399,9 +399,9 @@ SilentEnvelope:
 ;-----------------------------------------------------------------------------
 MC_NoteLastFrame:
 		cmpi.w  #$0,$4(a0)                                ; $0d4ca  sampled instrument?
-		beq.w   L_0d4da                                   ; $0d4d0
+		beq.w   MC_CountDown                              ; $0d4d0
 		move.w  d5,$dff096.l                              ; $0d4d4  stop its DMA
-L_0d4da:
+MC_CountDown:
 		subq.w  #$1,$2(a0)                                ; $0d4da
 		bra.w   MC_Effects                                ; $0d4de
 MC_Command:
@@ -445,12 +445,12 @@ MCmd_FilterOff:
 MCmd_Instrument:
 		movea.l (a1)+,a3                                  ; $0d536  a3 = instrument record
 		cmpi.w  #$0,(a3)                                  ; $0d538  type 0?
-		bne.w   L_0d550                                   ; $0d53c
+		bne.w   MCmd_LongInstrument                       ; $0d53c
 		move.w  (a3)+,$4(a0)                              ; $0d540  type
 		move.l  (a3)+,(a2)                                ; $0d544  AUDxLC = sample
 		move.w  (a3),$4(a2)                               ; $0d546  AUDxLEN
 		jmp     (MC_NextWord).l                           ; $0d54a
-L_0d550:
+MCmd_LongInstrument:
 		move.w  (a3)+,$4(a0)                              ; $0d550  type
 		move.l  (a3)+,$26(a0)                             ; $0d554  attack pointer
 		move.l  (a3)+,$2a(a0)                             ; $0d558  attack length + loop pointer (high)

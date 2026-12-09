@@ -50,7 +50,7 @@ DrawCurrentFighter_Exit:
 ; nothing to plane2 - one set of frames, three colour schemes.
 ; If shadows are on, the mask is also OR-ed into a 1-plane buffer.
 ;-----------------------------------------------------------------------------
-; Called from DrawJudge
+; Called from DrawJudge_Draw
 DrawFighterWhite:
 		clr.w   d0                                        ; $093c8
 		suba.l  a1,a1                                     ; $093ca
@@ -418,7 +418,7 @@ CopyMaskToScreen_Loop:
 ; there is one; otherwise count IdleCounter. Idle too long (or T
 ; pressed in early rounds) gives move 32, trousers falling down.
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter_Restart, ComputerOpponent, PlaceFighters_Pick
+; Called from AnimateFighter_Restart, ComputerOpponent_Request, PlaceFighters_Pick
 NextMove:
 		nop                                               ; $097b0
 		lea.l   (RequestedMove).w,a0                      ; $097b2
@@ -524,7 +524,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from AttractFighterLoop, BombsFrame_Input, FighterControl, GS5_StartTurn, GS6_PauseMode, GS6_PauseMode_Next (+1 more)
+; Called from AttractFighterLoop, BombsFrame_Input, FighterControl_Next, GS5_StartTurn, GS6_PauseMode, GS6_PauseMode_Next (+1 more)
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa
@@ -816,10 +816,10 @@ StepMoveXFacing:
 		clr.w   d1                                        ; $09cf6
 		move.b  (a0,d2.w),d1                              ; $09cf8
 		addi.b  #$28,d0                                   ; $09cfc
-		move.b  d0,(AiPick).w                             ; $09d00
+		move.b  d0,(ScratchB).w                           ; $09d00
 		lea.l   (FrameWidths).l,a0                        ; $09d04
 		sub.b   (a0,d1.w),d0                              ; $09d0a
-		move.b  d0,(AiRowOffset).w                        ; $09d0e
+		move.b  d0,(ScratchA).w                           ; $09d0e
 		jmp     (StepMoveX_Clamp).l                       ; $09d12
 StepMoveX_Forward:
 		lea.l   (FighterX).w,a0                           ; $09d18
@@ -827,31 +827,31 @@ StepMoveX_Forward:
 		lea.l   (MoveStepDX).l,a1                         ; $09d20
 		add.b   (a1,d1.w),d0                              ; $09d26
 		move.b  d0,(a0,d2.w)                              ; $09d2a
-		move.b  d0,(AiRowOffset).w                        ; $09d2e
+		move.b  d0,(ScratchA).w                           ; $09d2e
 		lea.l   (FighterFrame).w,a0                       ; $09d32
 		move.b  (a0,d2.w),d1                              ; $09d36
 		lea.l   (FrameWidths).l,a0                        ; $09d3a
 		add.b   (a0,d1.w),d0                              ; $09d40
-		move.b  d0,(AiPick).w                             ; $09d44
+		move.b  d0,(ScratchB).w                           ; $09d44
 StepMoveX_Clamp:
 		move.w  #$11,d0                                   ; $09d48
-		move.b  d0,(HofRowNumber).w                       ; $09d4c
+		move.b  d0,(ScratchC).w                           ; $09d4c
 		clr.w   d0                                        ; $09d50
 		clr.w   d3                                        ; $09d52
-		move.b  (HofRowNumber).w,d0                       ; $09d54
-		move.b  (AiRowOffset).w,d3                        ; $09d58
+		move.b  (ScratchC).w,d0                           ; $09d54
+		move.b  (ScratchA).w,d3                           ; $09d58
 		cmp.w   d3,d0                                     ; $09d5c
 		blt.w   StepMoveX_Right                           ; $09d5e
 		lea.l   (FighterFacing).w,a0                      ; $09d62
 		move.b  (a0,d2.w),d0                              ; $09d66
 		bne.w   StepMoveX_Left                            ; $09d6a
-		move.b  (HofRowNumber).w,d0                       ; $09d6e
+		move.b  (ScratchC).w,d0                           ; $09d6e
 		lea.l   (FighterX).w,a0                           ; $09d72
 		move.b  d0,(a0,d2.w)                              ; $09d76
 		jmp     (StepMoveX_Check).l                       ; $09d7a
 StepMoveX_Left:
 		clr.w   d0                                        ; $09d80
-		move.b  (HofRowNumber).w,d0                       ; $09d82
+		move.b  (ScratchC).w,d0                           ; $09d82
 		lea.l   (FrameWidths).l,a0                        ; $09d86
 		add.b   (a0,d1.w),d0                              ; $09d8c
 		subi.w  #$28,d0                                   ; $09d90
@@ -864,7 +864,7 @@ StepMoveX_SetLeft:
 StepMoveX_Right:
 		move.w  #$ae,d0                                   ; $09da8
 		clr.w   d3                                        ; $09dac
-		move.b  (AiPick).w,d3                             ; $09dae
+		move.b  (ScratchB).w,d3                           ; $09dae
 		cmp.w   d3,d0                                     ; $09db2
 		bge.w   StepMoveX_Check                           ; $09db4
 		lea.l   (FighterFacing).w,a0                      ; $09db8

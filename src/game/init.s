@@ -63,7 +63,7 @@ Init_Loop:
 		clr.w   d2                                        ; $01844
 		clr.w   d1                                        ; $01846
 		clr.w   d0                                        ; $01848
-		clr.b   (AiRowOffset).w                           ; $0184a
+		clr.b   (ScratchA).w                              ; $0184a
 		lea.l   (DefaultHof).w,a0                         ; $0184e
 		lea.l   (HofInitial1).w,a1                        ; $01852
 Init_Loop2:
@@ -81,11 +81,11 @@ Init_Loop2:
 		lea.l   (HofScoreHigh).w,a2                       ; $01882
 		clr.b   (a2,d2.w)                                 ; $01886
 		lea.l   (HofScoreLow).w,a2                        ; $0188a
-		move.b  (AiRowOffset).w,(a2,d2.w)                 ; $0188e
-		move.b  (AiRowOffset).w,d0                        ; $01894
+		move.b  (ScratchA).w,(a2,d2.w)                    ; $0188e
+		move.b  (ScratchA).w,d0                           ; $01894
 		move.w  #$1,d3                                    ; $01898
 		sbcd.b  d3,d0                                     ; $0189c
-		move.b  d0,(AiRowOffset).w                        ; $0189e
+		move.b  d0,(ScratchA).w                           ; $0189e
 		addq.b  #$3,d1                                    ; $018a2
 		addq.b  #$1,d2                                    ; $018a4
 		cmpi.b  #$33,d2                                   ; $018a6

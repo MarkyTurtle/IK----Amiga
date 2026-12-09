@@ -85,11 +85,11 @@ WarmStartMagic:
 		dc.b	$00,$00,$00,$00	; $0064c
 GameVariables:
 		dc.b	$00,$00	; $00650
-AiRowOffset:
+ScratchA:
 		dc.b	$00	; $00652
-AiPick:
+ScratchB:
 		dc.b	$00	; $00653
-HofRowNumber:
+ScratchC:
 		dc.b	$00	; $00654
 HofRowEntry:
 		dc.b	$00	; $00655

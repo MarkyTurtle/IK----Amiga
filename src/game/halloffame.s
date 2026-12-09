@@ -778,14 +778,14 @@ DrawHofTable_Loop:
 		subq.b  #$1,d2                                    ; $0abd2
 		jmp     (DrawHofTable_Loop).l                     ; $0abd4
 DrawHofTable_Row:
-		move.b  d0,(HofRowNumber).w                       ; $0abda
+		move.b  d0,(ScratchC).w                           ; $0abda
 DrawHofTable_Loop2:
-		move.b  (HofRowNumber).w,d0                       ; $0abde
+		move.b  (ScratchC).w,d0                           ; $0abde
 		move.w  #$1,d3                                    ; $0abe2
 		abcd.b  d3,d0                                     ; $0abe6
 		move.w  #$1,d2                                    ; $0abe8
 		move.w  #$10,d1                                   ; $0abec
-		move.b  d1,(AiRowOffset).w                        ; $0abf0
+		move.b  d1,(ScratchA).w                           ; $0abf0
 		jsr     (PrintBCD).l                              ; $0abf4
 		move.w  #$7,d2                                    ; $0abfa
 		move.b  (HofRowEntry).w,d1                        ; $0abfe
@@ -807,7 +807,7 @@ DrawHofTable_Loop2:
 		move.b  $33(a0,d1.w),d7                           ; $0ac3c
 		jsr     (PrintBeltName).l                         ; $0ac40
 		move.w  #$10,d0                                   ; $0ac46
-		move.b  d0,(AiRowOffset).w                        ; $0ac4a
+		move.b  d0,(ScratchA).w                           ; $0ac4a
 		move.b  (HofRowEntry).w,d1                        ; $0ac4e
 		move.w  #$15,d2                                   ; $0ac52
 		lea.l   (HofScoreHigh).w,a0                       ; $0ac56
@@ -825,10 +825,10 @@ DrawHofTable_Loop2:
 		addi.w  #$28,(CharBase).w                         ; $0ac88
 		addq.b  #$1,(HitBand).w                           ; $0ac8e
 		addq.b  #$1,(HofRowEntry).w                       ; $0ac92
-		move.b  (HofRowNumber).w,d0                       ; $0ac96
+		move.b  (ScratchC).w,d0                           ; $0ac96
 		move.w  #$1,d3                                    ; $0ac9a
 		abcd.b  d3,d0                                     ; $0ac9e
-		move.b  d0,(HofRowNumber).w                       ; $0aca0
+		move.b  d0,(ScratchC).w                           ; $0aca0
 		cmpi.b  #$50,d0                                   ; $0aca4
 		bge.w   DrawHofTable_Exit                         ; $0aca8
 		move.b  (HitBand).w,d1                            ; $0acac
@@ -839,31 +839,31 @@ DrawHofTable_Exit:
 
 ;-----------------------------------------------------------------------------
 ; PrintBCD - two BCD digits at column d2; a leading 0 prints as
-; AiRowOffset (the pad character) until a non-zero digit
+; ScratchA (the pad character) until a non-zero digit
 ;-----------------------------------------------------------------------------
 ; Called from DrawHofTable_Row
 PrintBCD:
-		move.b  d0,(AiPick).w                             ; $0acba
+		move.b  d0,(ScratchB).w                           ; $0acba
 		andi.w  #$f0,d0                                   ; $0acbe
 		bne.w   PrintBCD_High                             ; $0acc2
-		move.b  (AiRowOffset).w,d0                        ; $0acc6
+		move.b  (ScratchA).w,d0                           ; $0acc6
 		jmp     (PrintBCD_HighDigit).l                    ; $0acca
 PrintBCD_High:
-		move.b  #$0,(AiRowOffset).w                       ; $0acd0
-		move.b  (AiPick).w,d0                             ; $0acd6
+		move.b  #$0,(ScratchA).w                          ; $0acd0
+		move.b  (ScratchB).w,d0                           ; $0acd6
 		andi.w  #$f0,d0                                   ; $0acda
 		lsr.b   #$4,d0                                    ; $0acde
 PrintBCD_HighDigit:
 		jsr     (DrawCharAt).l                            ; $0ace0
 		addq.b  #$1,d2                                    ; $0ace6
-		move.b  (AiPick).w,d0                             ; $0ace8
+		move.b  (ScratchB).w,d0                           ; $0ace8
 		andi.w  #$f,d0                                    ; $0acec
 		bne.w   PrintBCD_Low                              ; $0acf0
-		move.b  (AiRowOffset).w,d0                        ; $0acf4
+		move.b  (ScratchA).w,d0                           ; $0acf4
 		jmp     (PrintBCD_LowDigit).l                     ; $0acf8
 PrintBCD_Low:
-		move.b  #$0,(AiRowOffset).w                       ; $0acfe
-		move.b  (AiPick).w,d0                             ; $0ad04
+		move.b  #$0,(ScratchA).w                          ; $0acfe
+		move.b  (ScratchB).w,d0                           ; $0ad04
 		andi.w  #$f,d0                                    ; $0ad08
 PrintBCD_LowDigit:
 		jsr     (DrawCharAt).l                            ; $0ad0c
@@ -917,7 +917,7 @@ CompareHof_Exit:
 ; --- SwapHof: called from SortHof
 SwapHof:
 		movem.l d0-d3/a0-a3,-(a7)                         ; $0ad7e
-		move.b  #$6,(AiRowOffset).w                       ; $0ad82
+		move.b  #$6,(ScratchA).w                          ; $0ad82
 SwapHof_Loop:
 		lea.l   (HofScoreHigh).w,a0                       ; $0ad88
 		move.b  (a0,d1.w),d3                              ; $0ad8c
@@ -925,7 +925,7 @@ SwapHof_Loop:
 		move.b  d3,(a0,d2.w)                              ; $0ad96
 		addi.w  #$33,d2                                   ; $0ad9a
 		addi.w  #$33,d1                                   ; $0ad9e
-		subq.b  #$1,(AiRowOffset).w                       ; $0ada2
+		subq.b  #$1,(ScratchA).w                          ; $0ada2
 		bne.b   SwapHof_Loop                              ; $0ada6
 		movem.l (a7)+,d0-d3/a0-a3                         ; $0ada8
 		rts                                               ; $0adac

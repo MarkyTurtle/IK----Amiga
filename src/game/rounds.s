@@ -137,7 +137,7 @@ GS3_BoutOver:
 		clr.b   (FirstPlace).w                            ; $05d14
 		move.b  #$1,(SecondPlace).w                       ; $05d18
 		move.b  #$2,(ThirdPlace).w                        ; $05d1e
-		move.b  #$2,(AiRowOffset).w                       ; $05d24
+		move.b  #$2,(ScratchA).w                          ; $05d24
 		lea.l   (SortPairA).w,a0                          ; $05d2a
 		lea.l   (SortPairB).w,a1                          ; $05d2e
 		lea.l   (FirstPlace).w,a2                         ; $05d32
@@ -148,7 +148,7 @@ GS3_BoutOver:
 		clr.w   d1                                        ; $05d46
 		clr.w   d2                                        ; $05d48
 GS3_BoutOver_Loop:
-		move.b  (AiRowOffset).w,d2                        ; $05d4a
+		move.b  (ScratchA).w,d2                           ; $05d4a
 		move.b  (a0,d2.w),d1                              ; $05d4e
 		move.b  (a1,d2.w),d2                              ; $05d52
 		move.b  (a2,d1.w),d1                              ; $05d56
@@ -157,14 +157,14 @@ GS3_BoutOver_Loop:
 		bcc.w   GS3_NoSwap                                ; $05d64
 		clr.w   d2                                        ; $05d68
 		clr.w   d1                                        ; $05d6a
-		move.b  (AiRowOffset).w,d2                        ; $05d6c
+		move.b  (ScratchA).w,d2                           ; $05d6c
 		move.b  (a0,d2.w),d1                              ; $05d70
 		move.b  (a1,d2.w),d2                              ; $05d74
 		move.b  (a2,d1.w),d3                              ; $05d78
 		move.b  (a2,d2.w),(a2,d1.w)                       ; $05d7c
 		move.b  d3,(a2,d2.w)                              ; $05d82
 GS3_NoSwap:
-		subq.b  #$1,(AiRowOffset).w                       ; $05d86
+		subq.b  #$1,(ScratchA).w                          ; $05d86
 		bpl.b   GS3_BoutOver_Loop                         ; $05d8a
 		lea.l   (HumanControlled).w,a0                    ; $05d8c
 		clr.w   d2                                        ; $05d90
@@ -381,7 +381,7 @@ GS3_SetState:
 		lea.l   (ResultMessages).w,a0                     ; $060d8
 		move.b  (a0,d2.w),d0                              ; $060dc
 		andi.w  #$7,d0                                    ; $060e0
-		move.b  d0,(AiRowOffset).w                        ; $060e4
+		move.b  d0,(ScratchA).w                           ; $060e4
 		move.w  #$2,d2                                    ; $060e8
 GS3_BoutOver_Loop5:
 		clr.w   d1                                        ; $060ec
@@ -389,11 +389,11 @@ GS3_BoutOver_Loop5:
 		lea.l   (HumanControlled).w,a1                    ; $060f2
 		move.b  (a0,d2.w),d1                              ; $060f6
 		move.b  (a1,d1.w),d0                              ; $060fa
-		and.b   (AiRowOffset).w,d0                        ; $060fe
+		and.b   (ScratchA).w,d0                           ; $060fe
 		move.b  d0,(a1,d1.w)                              ; $06102
-		move.b  (AiRowOffset).w,d3                        ; $06106
+		move.b  (ScratchA).w,d3                           ; $06106
 		lsr.b   #$1,d3                                    ; $0610a
-		move.b  d3,(AiRowOffset).w                        ; $0610c
+		move.b  d3,(ScratchA).w                           ; $0610c
 		dbra    d2,GS3_BoutOver_Loop5                     ; $06110
 		clr.w   d2                                        ; $06114
 		clr.b   (HumanControlled+2).w                     ; $06116

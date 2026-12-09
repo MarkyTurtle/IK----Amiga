@@ -261,7 +261,7 @@ MessageTalks:
 ; MessageTableGerman (the German text lives in the second code block).
 ; Characters go through DrawChar.
 ;-----------------------------------------------------------------------------
-; Called from UpdateJudge
+; Called from UpdateJudge_Draw
 ShowMessage:
 		clr.w   d0                                        ; $08a2e
 		clr.w   d1                                        ; $08a30
@@ -453,14 +453,14 @@ DrawChar_NextByte:
 ; rounded ends, BubbleWidth columns from BubbleColumn, in TextColour,
 ; then its tail towards the judge (DrawBubbleTail)
 ;-----------------------------------------------------------------------------
-; Called from UpdateJudge
+; Called from UpdateJudge_Draw
 DrawBubble:
 		move.b  (BubbleWidth).w,d0                        ; $08ca8
 		subq.b  #$2,d0                                    ; $08cac
 		beq.w   DrawBubble_Exit                           ; $08cae
 		bmi.w   DrawBubble_Exit                           ; $08cb2
-		move.b  d0,(AiRowOffset).w                        ; $08cb6
-		move.b  (BubbleColumn).w,(AiPick).w               ; $08cba
+		move.b  d0,(ScratchA).w                           ; $08cb6
+		move.b  (BubbleColumn).w,(ScratchB).w             ; $08cba
 		move.b  (TextColour).w,d0                         ; $08cc0
 		andi.w  #$f,d0                                    ; $08cc4
 		lsl.w   #$3,d0                                    ; $08cc8
@@ -477,14 +477,14 @@ DrawBubble:
 		move.w  #$1,d0                                    ; $08cfc
 		jsr     (PlotBubbleByte).l                        ; $08d00
 DrawBubble_Loop:
-		addq.b  #$1,(AiPick).w                            ; $08d06
+		addq.b  #$1,(ScratchB).w                          ; $08d06
 		jsr     (BubbleAddress).l                         ; $08d0a
 		move.w  #$14,d3                                   ; $08d10
 		move.w  #$ff,d0                                   ; $08d14
 		jsr     (PlotBubbleByte).l                        ; $08d18
-		subq.b  #$1,(AiRowOffset).w                       ; $08d1e
+		subq.b  #$1,(ScratchA).w                          ; $08d1e
 		bne.b   DrawBubble_Loop                           ; $08d22
-		addq.b  #$1,(AiPick).w                            ; $08d24
+		addq.b  #$1,(ScratchB).w                          ; $08d24
 		jsr     (BubbleAddress).l                         ; $08d28
 		move.w  #$0,d3                                    ; $08d2e
 		move.w  #$80,d0                                   ; $08d32
@@ -503,7 +503,7 @@ BubbleAddress:
 		clr.l   d0                                        ; $08d5e
 		movea.l #$4920,a0                                 ; $08d60
 		adda.l  (ScreenBack).w,a0                         ; $08d66
-		move.b  (AiPick).w,d0                             ; $08d6a
+		move.b  (ScratchB).w,d0                           ; $08d6a
 		adda.l  d0,a0                                     ; $08d6e
 		rts                                               ; $08d70
 ; --- PlotBubbleByte: called from DrawBubble, DrawChar
