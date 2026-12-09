@@ -8,7 +8,7 @@ def t(a,n): return list(d[a-B:a-B+n])
 N=['Stance','Tuck (jump up)','Punch','WalkFwd','LowKick','Sweep','LowPunch','WalkBack',
 'BackPunch','FlyingKick','HeadButt','MidKick','HighKick','BackSweep','Roundhouse','BackFlip',
 'Splits','FallBack','FallKnocked','HitSit','Block','Turn','TurnPunch','DoubleKick','Stance2',
-'TurnShort','WalkFwdLoop','WalkBackLoop','Bow','Step (?)','Step2 (?)','Fall','TrousersDown',
+'TurnShort','WalkFwdLoop','WalkBackLoop','Bow','StepIn','StepBack','Fall','TrousersDown',
 'TuckReturn','SweepCombo','GetUpFromSit','GetUpFromBack','GetUpFromFront','FallA','FallB',
 'FlyingKick2','Stance3']
 nm=lambda m:f'{m} {N[m]}' if m<len(N) else str(m)

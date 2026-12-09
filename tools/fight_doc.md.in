@@ -61,7 +61,12 @@ the last frame: 35 from a sit, 36 from the back, 37 from the front.
 `tools/extract_moves.py` draws every move as a strip of frames in
 `data/assets/gfx/moves/` and `data/assets/gfx/moves_sheet.png`.
 
-Names marked `(?)` are guesses from the frames.
+The names come from the frames. 29 `StepIn` and 30 `StepBack` are used only by
+computer opponents (no joystick direction leads to them): a single walk frame
+that moves 4 pixels towards the opponent, and a walk frame back to the stance
+that moves 3 pixels away. Watching the demo in `tools/ikemu.py` confirms it (for
+example, blue's `StepBack` at frame 3816 takes him from x 99 to 102, away from
+red at 86).
 
 {{MOVES}}
 

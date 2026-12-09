@@ -26,7 +26,7 @@ The companion documents are:
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Data labels | none left as `D_xxxxx`: every variable and table has a name, or is written as an offset into a named array or picture |
-| Not yet | 611 other branch targets inside routines keep `L_xxxxx` labels; a few guesses are marked in the docs |
+| Not yet | 611 other branch targets inside routines keep `L_xxxxx` labels |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout

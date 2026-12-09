@@ -61,7 +61,12 @@ the last frame: 35 from a sit, 36 from the back, 37 from the front.
 `tools/extract_moves.py` draws every move as a strip of frames in
 `data/assets/gfx/moves/` and `data/assets/gfx/moves_sheet.png`.
 
-Names marked `(?)` are guesses from the frames.
+The names come from the frames. 29 `StepIn` and 30 `StepBack` are used only by
+computer opponents (no joystick direction leads to them): a single walk frame
+that moves 4 pixels towards the opponent, and a walk frame back to the stance
+that moves 3 pixels away. Watching the demo in `tools/ikemu.py` confirms it (for
+example, blue's `StepBack` at frame 3816 takes him from x 99 to 102, away from
+red at 86).
 
 | # | Move | Steps | Frames (`*` = hold step) | dx per step |
 |---|---|---|---|---|
@@ -94,8 +99,8 @@ Names marked `(?)` are guesses from the frames.
 | 26 | WalkFwdLoop | 139-143 | 1 2 3 59 12 | 5 6 2 4 6 |
 | 27 | WalkBackLoop | 144-148 | 12 59 3 2 1 | -2 -5 -6 -4 0 |
 | 28 | Bow | 149-162 | 48 48 48 48 48 49 49 49 49 49 48 48 48 48 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 |
-| 29 | Step (?) | 163-163 | 1 | 4 |
-| 30 | Step2 (?) | 164-165 | 1 0 | 0 -3 |
+| 29 | StepIn | 163-163 | 1 | 4 |
+| 30 | StepBack | 164-165 | 1 0 | 0 -3 |
 | 31 | Fall | 166-173 | 40 41 42 43 43 43 43 43 | -6 -6 0 -2 0 0 0 0 |
 | 32 | TrousersDown | 174-188 | 0 50 51 51 51 64 64 64 64 64 64 64 64 64 0 | 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 |
 | 33 | TuckReturn | 189-193 | 22 23 22 5 0 | 3 0 0 -2 -1 |
@@ -210,14 +215,14 @@ to 0-3 (4-7 become 3-0).
 
 | Relation | Attack | Choices (first 4 = counters) |
 |---|---|---|
-| 0 | high | 15 BackFlip, 5 Sweep, 30 Step2 (?), 14 Roundhouse, 6 LowPunch, 9 FlyingKick, 10 HeadButt, 11 MidKick |
+| 0 | high | 15 BackFlip, 5 Sweep, 30 StepBack, 14 Roundhouse, 6 LowPunch, 9 FlyingKick, 10 HeadButt, 11 MidKick |
 | 0 | low | 33 TuckReturn, 40 FlyingKick2, 15 BackFlip, 12 HighKick, 33 TuckReturn, 6 LowPunch, 9 FlyingKick, 15 BackFlip |
 | 1 | high | 15 BackFlip, 40 FlyingKick2, 20 Block, 5 Sweep, 4 LowKick, 10 HeadButt, 2 Punch, 40 FlyingKick2 |
 | 1 | low | 33 TuckReturn, 40 FlyingKick2, 15 BackFlip, 6 LowPunch, 33 TuckReturn, 12 HighKick, 6 LowPunch, 2 Punch |
-| 2 | high | 26 WalkFwdLoop, 40 FlyingKick2, 13 BackSweep, 14 Roundhouse, 29 Step (?), 6 LowPunch, 8 BackPunch, 13 BackSweep |
+| 2 | high | 26 WalkFwdLoop, 40 FlyingKick2, 13 BackSweep, 14 Roundhouse, 29 StepIn, 6 LowPunch, 8 BackPunch, 13 BackSweep |
 | 2 | low | 33 TuckReturn, 40 FlyingKick2, 14 Roundhouse, 13 BackSweep, 33 TuckReturn, 9 FlyingKick, 15 BackFlip, 8 BackPunch |
-| 3 | high | 13 BackSweep, 8 BackPunch, 26 WalkFwdLoop, 40 FlyingKick2, 15 BackFlip, 14 Roundhouse, 29 Step (?), 13 BackSweep |
-| 3 | low | 33 TuckReturn, 40 FlyingKick2, 8 BackPunch, 33 TuckReturn, 29 Step (?), 13 BackSweep, 15 BackFlip, 9 FlyingKick |
+| 3 | high | 13 BackSweep, 8 BackPunch, 26 WalkFwdLoop, 40 FlyingKick2, 15 BackFlip, 14 Roundhouse, 29 StepIn, 13 BackSweep |
+| 3 | low | 33 TuckReturn, 40 FlyingKick2, 8 BackPunch, 33 TuckReturn, 29 StepIn, 13 BackSweep, 15 BackFlip, 9 FlyingKick |
 
 **2. Attack.** This applies when the fighter has been idle for `$30` frames,
 or when the `AiAttackChance[AiAggression]` roll passes. The fighter picks one
@@ -228,7 +233,7 @@ of 12 choices at random from one of these tables:
   * range 12 and over: `AiMovesBackFar` - 25 TurnShort, 27 WalkBackLoop, 15 BackFlip, 14 Roundhouse, 15 BackFlip, 15 BackFlip, 15 BackFlip, 14 Roundhouse, 27 WalkBackLoop, 27 WalkBackLoop, 25 TurnShort, 27 WalkBackLoop;
   * range 8-11: move 14, Roundhouse;
   * closer: `AiMovesBackNear` - 25 TurnShort, 25 TurnShort, 8 BackPunch, 8 BackPunch, 13 BackSweep, 27 WalkBackLoop, 15 BackFlip, 25 TurnShort, 8 BackPunch, 13 BackSweep, 13 BackSweep, 26 WalkFwdLoop;
-* facing the target at range 10 or more: `AiMovesFar` - 26 WalkFwdLoop, 26 WalkFwdLoop, 29 Step (?), 25 TurnShort, 9 FlyingKick, 25 TurnShort, 9 FlyingKick, 9 FlyingKick, 8 BackPunch, 13 BackSweep, 26 WalkFwdLoop, 26 WalkFwdLoop;
+* facing the target at range 10 or more: `AiMovesFar` - 26 WalkFwdLoop, 26 WalkFwdLoop, 29 StepIn, 25 TurnShort, 9 FlyingKick, 25 TurnShort, 9 FlyingKick, 9 FlyingKick, 8 BackPunch, 13 BackSweep, 26 WalkFwdLoop, 26 WalkFwdLoop;
 * facing the target and closer than 10: a row of `AiMovesByRange`.
 
 For the last case, the fighter only chooses from the first
@@ -237,15 +242,15 @@ At higher levels it uses fewer, more dangerous moves.
 
 | RangeCoarse | Choices (in order) |
 |---|---|
-| 0, 1 | 27 WalkBackLoop, 15 BackFlip, 8 BackPunch, 5 Sweep, 6 LowPunch, 4 LowKick, 27 WalkBackLoop, 15 BackFlip, 14 Roundhouse, 11 MidKick, 27 WalkBackLoop, 30 Step2 (?) |
-| 2 | 2 Punch, 4 LowKick, 12 HighKick, 11 MidKick, 10 HeadButt, 30 Step2 (?), 30 Step2 (?), 15 BackFlip, 30 Step2 (?), 2 Punch, 4 LowKick, 10 HeadButt |
-| 3 | 5 Sweep, 6 LowPunch, 4 LowKick, 12 HighKick, 11 MidKick, 10 HeadButt, 16 Splits, 30 Step2 (?), 27 WalkBackLoop, 26 WalkFwdLoop, 10 HeadButt, 2 Punch |
-| 4 | 6 LowPunch, 2 Punch, 11 MidKick, 27 WalkBackLoop, 4 LowKick, 10 HeadButt, 16 Splits, 29 Step (?), 29 Step (?), 27 WalkBackLoop, 11 MidKick, 2 Punch |
-| 5 | 9 FlyingKick, 4 LowKick, 16 Splits, 9 FlyingKick, 6 LowPunch, 29 Step (?), 6 LowPunch, 29 Step (?), 27 WalkBackLoop, 4 LowKick, 9 FlyingKick, 6 LowPunch |
-| 6 | 9 FlyingKick, 4 LowKick, 9 FlyingKick, 4 LowKick, 6 LowPunch, 5 Sweep, 26 WalkFwdLoop, 29 Step (?), 10 HeadButt, 2 Punch, 12 HighKick, 11 MidKick |
-| 7 | 9 FlyingKick, 9 FlyingKick, 26 WalkFwdLoop, 6 LowPunch, 5 Sweep, 30 Step2 (?), 9 FlyingKick, 6 LowPunch, 5 Sweep, 16 Splits, 26 WalkFwdLoop, 5 Sweep |
-| 8 | 5 Sweep, 9 FlyingKick, 5 Sweep, 9 FlyingKick, 26 WalkFwdLoop, 6 LowPunch, 26 WalkFwdLoop, 26 WalkFwdLoop, 29 Step (?), 5 Sweep, 10 HeadButt, 2 Punch |
-| 9, 10 | 26 WalkFwdLoop, 26 WalkFwdLoop, 9 FlyingKick, 9 FlyingKick, 8 BackPunch, 29 Step (?), 5 Sweep, 9 FlyingKick, 26 WalkFwdLoop, 6 LowPunch, 9 FlyingKick, 29 Step (?) |
+| 0, 1 | 27 WalkBackLoop, 15 BackFlip, 8 BackPunch, 5 Sweep, 6 LowPunch, 4 LowKick, 27 WalkBackLoop, 15 BackFlip, 14 Roundhouse, 11 MidKick, 27 WalkBackLoop, 30 StepBack |
+| 2 | 2 Punch, 4 LowKick, 12 HighKick, 11 MidKick, 10 HeadButt, 30 StepBack, 30 StepBack, 15 BackFlip, 30 StepBack, 2 Punch, 4 LowKick, 10 HeadButt |
+| 3 | 5 Sweep, 6 LowPunch, 4 LowKick, 12 HighKick, 11 MidKick, 10 HeadButt, 16 Splits, 30 StepBack, 27 WalkBackLoop, 26 WalkFwdLoop, 10 HeadButt, 2 Punch |
+| 4 | 6 LowPunch, 2 Punch, 11 MidKick, 27 WalkBackLoop, 4 LowKick, 10 HeadButt, 16 Splits, 29 StepIn, 29 StepIn, 27 WalkBackLoop, 11 MidKick, 2 Punch |
+| 5 | 9 FlyingKick, 4 LowKick, 16 Splits, 9 FlyingKick, 6 LowPunch, 29 StepIn, 6 LowPunch, 29 StepIn, 27 WalkBackLoop, 4 LowKick, 9 FlyingKick, 6 LowPunch |
+| 6 | 9 FlyingKick, 4 LowKick, 9 FlyingKick, 4 LowKick, 6 LowPunch, 5 Sweep, 26 WalkFwdLoop, 29 StepIn, 10 HeadButt, 2 Punch, 12 HighKick, 11 MidKick |
+| 7 | 9 FlyingKick, 9 FlyingKick, 26 WalkFwdLoop, 6 LowPunch, 5 Sweep, 30 StepBack, 9 FlyingKick, 6 LowPunch, 5 Sweep, 16 Splits, 26 WalkFwdLoop, 5 Sweep |
+| 8 | 5 Sweep, 9 FlyingKick, 5 Sweep, 9 FlyingKick, 26 WalkFwdLoop, 6 LowPunch, 26 WalkFwdLoop, 26 WalkFwdLoop, 29 StepIn, 5 Sweep, 10 HeadButt, 2 Punch |
+| 9, 10 | 26 WalkFwdLoop, 26 WalkFwdLoop, 9 FlyingKick, 9 FlyingKick, 8 BackPunch, 29 StepIn, 5 Sweep, 9 FlyingKick, 26 WalkFwdLoop, 6 LowPunch, 9 FlyingKick, 29 StepIn |
 
 The chosen move goes into `RequestedMove`, and `NextMove` starts it at once.
 
