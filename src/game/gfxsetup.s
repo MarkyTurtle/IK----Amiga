@@ -47,7 +47,7 @@ ConvertPictureST_Loop3:
 		rts                                               ; $01c34
 ConvertLineBuffer:
 		dcb.b	160,0			; $01c36-$01cd5
-; --- CopyArenaToScreens: called from GS8_Attract, Init, SoftRestart
+; --- CopyArenaToScreens: called from AttractStartDemo, Init, SoftRestart
 CopyArenaToScreens:
 		lea.l   $78000.l,a1                               ; $01cd6
 		lea.l   $70000.l,a2                               ; $01cdc

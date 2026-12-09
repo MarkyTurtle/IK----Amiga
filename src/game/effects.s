@@ -112,7 +112,7 @@ L_0aee8:
 L_0aef8:
 		jsr     (ClearEraseList).l                        ; $0aef8
 		rts                                               ; $0aefe
-; --- ClearEraseList: called from CodeMessageFrame, EraseListed, GS8_Attract, HofFrame
+; --- ClearEraseList: called from AttractFrame, CodeMessageFrame, EraseListed, HofFrame
 ClearEraseList:
 		movea.l (EraseList).w,a3                          ; $0af00
 		lea.l   $168(a3),a3                               ; $0af04

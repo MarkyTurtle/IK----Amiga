@@ -40,6 +40,9 @@ frames. `StartGame` then starts a demo game with no human players.
 
 ## The title steps
 
+How each of these is drawn (copper wipe, sparkles, fades, the tile puzzle,
+the split, the echoes) is in `TITLE_GFX.md`.
+
 `TitlePicture` holds every piece of the title screens: the logo (top left),
 the help page (top right), the credits, the "Software Studios" panel and the
 music credit. The steps copy pieces of it into a 160x121 box in the middle of

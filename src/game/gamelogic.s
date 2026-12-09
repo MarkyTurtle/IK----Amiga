@@ -442,7 +442,7 @@ TargetFallback:
 ;       higher levels).
 ; The move is started straight away with NextMove.
 ;-----------------------------------------------------------------------------
-; Called from FighterControl, GS8_Attract
+; Called from AttractFighterLoop, FighterControl
 ComputerOpponent:
 		clr.w   d0                                        ; $06ff0
 		clr.w   d1                                        ; $06ff2
@@ -904,7 +904,7 @@ CheckHits_Exit:
 ; WaitFrames - d1 = number of frames to wait (not in state 0).
 ; WaitRaster - wait until the beam is between lines d0 and d1.
 ;-----------------------------------------------------------------------------
-; Called from EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
+; Called from AttractEchoes, EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
 WaitFrames:
 		cmpi.b  #$0,(GameState).w                         ; $0773c
 		beq.w   WaitFrames_Exit                           ; $07742
@@ -959,7 +959,7 @@ FighterControl_Loop:
 ; StartGame - silence sound effects, clear the game variables, and
 ; start the fight (state 1).
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract, SoftRestart
+; Called from AttractStartDemo, SoftRestart
 StartGame:
 		move.b  #$0,(GameState).w                         ; $077aa
 		jsr     (SfxReset).w                              ; $077b0
@@ -1001,7 +1001,7 @@ RandomSeed2:
 		dc.b	$00,$00	; $07858
 RandomSeed3:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode (+13 more)
+; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode (+15 more)
 Random:
 		jsr     (RandomWord).l                            ; $0785c
 		andi.l  #$ff,d0                                   ; $07862

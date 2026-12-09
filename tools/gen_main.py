@@ -149,7 +149,15 @@ labels_done = set()
 # (Loop2, ...) and one that only returns (rts/rte, or a register restore then
 # rts) is Routine_Exit. Other targets keep L_xxxxx.
 if ann.get('AUTO_BRANCH_NAMES'):
-    _named_code = sorted(x for x in NAMES if x in inst_start)
+    # routines: named entry points (called, in a table, or with a comment
+    # block); other names inside them don't split them
+    _calls = set()
+    for _a, (_s, _m, _o) in code.items():
+        if _m.startswith(('jsr', 'bsr')):
+            _q = re.search(r'\$([0-9a-f]+)(\.[wl])?$', _o)
+            if _q: _calls.add(int(_q.group(1), 16))
+    _tabent = {e for ents in LONGTABLES.values() for e in ents}
+    _named_code = sorted(x for x in NAMES if x in inst_start and (x in _calls or x in _tabent or x in BLOCK))
     _src = {}
     for _a, (_s, _m, _o) in code.items():
         if BR.match(_m) or _m.startswith(('jmp', 'jsr')):

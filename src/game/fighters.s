@@ -17,7 +17,7 @@ DrawFighterTable:
 ; DrawCurrentFighter - call the draw routine for CurrentFighter
 ; through DrawFighterTable (white, red, blue), then shadows/effects
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, DrawFighters, DrawPauseFighters, GS8_Attract (+1 more)
+; Called from AttractSetRecord, BallsFrame, BombsFrame, BombsSetup, DrawFighters, DrawPauseFighters (+1 more)
 DrawCurrentFighter:
 		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (CurrentFighter).w,d0                     ; $0937c
@@ -380,23 +380,23 @@ ClearMaskBuffer_Loop:
 		rts                                               ; $0973c
 ShowFighterMask:
 		tst.w   (RecordFighterMask).l                     ; $0973e
-		beq.w   ShowFighterMask_Exit                      ; $09744
+		beq.w   ClearMaskBuffer_Exit                      ; $09744
 		movea.l (HitMaskFighters).l,a0                    ; $09748
 		lea.l   $1180(a0),a0                              ; $0974e
 		move.w  #$4f,d7                                   ; $09752
 		lea.l   $78a00.l,a1                               ; $09756
 		jsr     (CopyMaskToScreen).l                      ; $0975c
-ShowFighterMask_Exit:
+ClearMaskBuffer_Exit:
 		rts                                               ; $09762
 ShowSpriteMask:
 		tst.w   (RecordSpriteMask).l                      ; $09764
-		beq.w   ShowSpriteMask_Exit                       ; $0976a
+		beq.w   ClearMaskBuffer_Exit2                     ; $0976a
 		movea.l (HitMaskSprites).l,a0                     ; $0976e
 		lea.l   $1180(a0),a0                              ; $09774
 		lea.l   $70a00.l,a1                               ; $09778
 		move.w  #$4f,d7                                   ; $0977e
 		jsr     (CopyMaskToScreen).l                      ; $09782
-ShowSpriteMask_Exit:
+ClearMaskBuffer_Exit2:
 		rts                                               ; $09788
 ; --- CopyMaskToScreen: called from ShowFighterMask, ShowSpriteMask
 CopyMaskToScreen:
@@ -524,7 +524,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame, FighterControl, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract
+; Called from AttractFighterLoop, BombsFrame, FighterControl, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa

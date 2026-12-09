@@ -493,6 +493,9 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
   `$8944` then `$2444` (sync-style marks of the kind Copylock key tracks use). It writes
   the answer to `DiskCheckResult` (`$061A`), which nothing reads. `DriveStepIn` next to it
   (step the head inwards) is never called either. So it was disconnected before release.
+- **A self-solving puzzle.** The "Software Studios" panel in the title sequence is placed
+  with its tiles scrambled (`TileOrder`), and 14 row and column moves then slide them into
+  place. A German version of the puzzle exists but is never shown (`TITLE_GFX.md`).
 - **An easier eighth balls round.** `BallSpeedCap` ends with 0, so the eighth balls round
   (`BallsRoundCount` 7) caps the ball speed at 1.0 instead of 1.875 (see `BONUS.md`).
 - **Messages in the source.** Every message has a name (`Msg00`-`Msg41`,

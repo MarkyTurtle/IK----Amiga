@@ -1000,7 +1000,7 @@ NAMES.update({
     0x02785: 'EchoMirror', 0x0279b: 'EchoSize', 0x027b2: 'EchoScreenPos',
     0x0280a: 'DrawEchoes', 0x02890: 'SetDemoSkill', 0x028c8: 'MakeBigEcho',
     0x0290c: 'MakeSmallEcho', 0x0294a: 'HalveWidth', 0x0299c: 'ReverseWord',
-    0x029e0: 'CopyEchoBlock', 0x02a7a: 'ResetTitle', 0x02a6a: 'TitleColours',
+    0x029e0: 'CopyEchoBlock', 0x02a7a: 'ResetTitle', 0x02a6a: 'PaletteWorkHi',
     0x02b8c: 'TStep01_CopperSetup', 0x02ba4: 'TStep02_RevealLogo',
     0x02b88: 'CopperBandLine', 0x02b8a: 'SparkleColourIndex',
     0x02c54: 'LogoShimmer1', 0x02c64: 'LogoShimmer2', 0x02c74: 'SparkleColours',
@@ -1544,8 +1544,8 @@ NAMES.update({
     0x055dc: 'SplitPhase',
 })
 REFEXPR.update({
-    0x02a6c: 'TitleColours+2', 0x02a6e: 'TitleColours+4', 0x02a74: 'TitleColours+10',
-    0x02a78: 'TitleColours+14',
+    0x02a6c: 'PaletteWorkHi+2', 0x02a6e: 'PaletteWorkHi+4', 0x02a74: 'PaletteWorkHi+10',
+    0x02a78: 'PaletteWorkHi+14',
     **{0x02d68 + 0x24 * i: f'CopperLogoBands+${0x2c + 0x24 * i:x}' for i in range(9)},
 })
 
@@ -1620,4 +1620,46 @@ LINE.update({
     0x24834: 'found: is the next long $2444, shifted the same?',
     0x24822: 'DiskCheckResult = $FFFF: failed',
     0x24844: 'DiskCheckResult = 0: passed',
+})
+
+# ---- attract.s: every branch target (docs/TITLE_GFX.md) --------------------
+NAMES.update({
+    0x025f0: 'AttractFrame', 0x02626: 'AttractFighterLoop', 0x02640: 'AttractJoinIn',
+    0x02664: 'AttractSetRecord', 0x0268c: 'AttractEchoes', 0x026d0: 'AttractStartDemo',
+    0x0283a: 'DrawEchoes_Big', 0x02852: 'DrawEchoes_Place', 0x0286a: 'DrawOneEchoUnused',
+    0x028a6: 'SetDemoSkill_Target', 0x028bc: 'SetDemoSkill_React',
+    0x02ab0: 'TitleTick_SetColours', 0x02ad4: 'TitleTick_RunStep', 0x02aec: 'TitleTick_Call',
+    0x02b86: 'TStepNone',
+    0x02bf0: 'RevealLogo_MoveBands', 0x02c0c: 'RevealLogo_Shimmer', 0x02c20: 'RevealLogo_Shimmer1',
+    0x02c3a: 'RevealLogo_SetShimmer', 0x02c4c: 'RevealLogo_Done',
+    0x02f3e: 'InitSparkles_Next', 0x02f4c: 'InitSparkles_Speed', 0x02f66: 'InitSparkles_NegX',
+    0x02f74: 'InitSparkles_SpeedY', 0x02f8c: 'InitSparkles_NegY', 0x02f9a: 'InitSparkles_Check',
+    0x03024: 'ShuffleSparkles_Speeds', 0x03046: 'ShuffleSparkles_SetX', 0x0305e: 'ShuffleSparkles_SetY',
+    0x030a2: 'MoveSparkles_Next', 0x030ce: 'MoveSparkles_MoveX', 0x030d8: 'MoveSparkles_BounceX',
+    0x030dc: 'MoveSparkles_CheckRight', 0x030e2: 'MoveSparkles_MoveY', 0x030ec: 'MoveSparkles_BounceY',
+    0x030f0: 'MoveSparkles_CheckBottom', 0x03122: 'MoveSparkles_Skip',
+    0x05230: 'TileReveal_Copy', 0x05286: 'TileReveal_Count', 0x05296: 'TileReveal_Save',
+    0x0540c: 'PanelEffects_Next', 0x05420: 'PanelEffects_Run',
+    0x05470: 'EffectShiftRight', 0x054b4: 'EffectShiftLeft', 0x05504: 'EffectSlideUp',
+    0x05552: 'EffectSlideDown',
+    0x05610: 'SplitPanel_Count', 0x056e0: 'SplitColumns_Go',
+    0x05742: 'FadePalette_Colour', 0x0574e: 'FadePalette_Component', 0x05766: 'FadePalette_Up',
+    0x05768: 'FadePalette_Changed', 0x0576a: 'FadePalette_NextComponent',
+    0x0590a: 'HelpColours_Hold', 0x05940: 'HelpColours_Next', 0x059e2: 'OverlayPicture',
+})
+BLOCK.update({
+    0x0286a: _box('DrawOneEchoUnused - never called: one big echo, 3 frames behind, at',
+                  '$70002 (an early version of DrawEchoes).'),
+    0x05470: _box('EffectShiftRight - a row of tiles (13 lines, 4 planes) moves one',
+                  'pixel right per frame for 16 frames: one tile. The tile at the',
+                  'right end drops off and the left one becomes blank.'),
+    0x054b4: _box('EffectShiftLeft - as EffectShiftRight, leftwards, starting one tile',
+                  'left of EffectColumn.'),
+    0x05504: _box('EffectSlideUp - a column of tiles (one word wide) moves up one line',
+                  'per frame for 13 frames: one tile. It starts one tile above',
+                  'EffectRow; EffectWidth is its height in tiles.'),
+    0x05552: _box('EffectSlideDown - as EffectSlideUp, downwards.'),
+    0x059e2: _box('OverlayPicture - a0 picture, a1 screen, d7+1 lines of 160 pixels:',
+                  'where the picture has any plane set it replaces the screen pixel',
+                  '(mask = NOT (p0|p1|p2|p3)), elsewhere the screen shows through.'),
 })

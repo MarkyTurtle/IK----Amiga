@@ -140,9 +140,9 @@ SceneryInitBody:
 		clr.l   (GagErasePos).l                           ; $189ec
 		move.w  #$f,d0                                    ; $189f2
 		lea.l   (LeafErase).l,a0                          ; $189f6
-SceneryInitBody_Loop:
+SceneryTick_Loop:
 		clr.l   (a0)+                                     ; $189fc
-		dbra    d0,SceneryInitBody_Loop                   ; $189fe
+		dbra    d0,SceneryTick_Loop                       ; $189fe
 		rts                                               ; $18a02
 WaveStartPhase:
 		dc.b	$00,$09,$14,$1e,$06,$0f,$16,$1d,$04,$0a,$10,$16,$1b,$00,$04,$09	; $18a04
@@ -2465,7 +2465,7 @@ EraseSpriteBW:
 		lsr.w   #$1,d1                                    ; $1bfb4
 		andi.l  #$ff,d2                                   ; $1bfb6
 		cmpi.w  #$c8,d2                                   ; $1bfbc
-		bge.w   EraseSpriteBW_Exit                        ; $1bfc0
+		bge.w   EraseSpriteB_Exit2                        ; $1bfc0
 		move.w  d2,d3                                     ; $1bfc4
 		add.w   d6,d3                                     ; $1bfc6
 		cmpi.w  #$c9,d3                                   ; $1bfc8
@@ -2491,17 +2491,17 @@ L_1bfd6:
 		bge.w   L_1c020                                   ; $1c00c
 		move.l  (EdgeMaskLeft).l,d5                       ; $1c010
 		cmpi.w  #$8,d1                                    ; $1c016
-		blt.w   EraseSpriteBW_Exit                        ; $1c01a
+		blt.w   EraseSpriteB_Exit2                        ; $1c01a
 		bra.b   L_1c036                                   ; $1c01e
 L_1c020:
 		cmpi.w  #$a8,d1                                   ; $1c020
 		blt.w   L_1c036                                   ; $1c024
 		move.l  (EdgeMaskRight).l,d5                      ; $1c028
 		cmpi.w  #$b0,d1                                   ; $1c02e
-		bge.w   EraseSpriteBW_Exit                        ; $1c032
+		bge.w   EraseSpriteB_Exit2                        ; $1c032
 L_1c036:
 		swap    d5                                        ; $1c036
-EraseSpriteBW_Loop:
+EraseSpriteB_Loop2:
 		moveq   #0,d0                                     ; $1c038
 		move.w  (a0),d0                                   ; $1c03a
 		ror.l   d7,d0                                     ; $1c03c
@@ -2521,8 +2521,8 @@ EraseSpriteBW_Loop:
 		lea.l   $a0(a2),a2                                ; $1c064
 		lea.l   $a0(a1),a1                                ; $1c068
 		lea.l   $a0(a0),a0                                ; $1c06c
-		dbra    d6,EraseSpriteBW_Loop                     ; $1c070
-EraseSpriteBW_Exit:
+		dbra    d6,EraseSpriteB_Loop2                     ; $1c070
+EraseSpriteB_Exit2:
 		rts                                               ; $1c074
 ; --- EraseSpriteHit: called from FragmentHitsPlayer, KickBomb
 EraseSpriteHit:
