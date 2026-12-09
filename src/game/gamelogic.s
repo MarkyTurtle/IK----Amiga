@@ -187,7 +187,7 @@ DrawIconLit:
 		lsl.w   #$2,d2                                    ; $06ce6
 		movea.l $8(a1,d2.w),a0                            ; $06ce8
 		bra.b   L_06cfa                                   ; $06cec
-; --- DrawIconPlain: called from FlashPlayerIcons, GS3_BoutOver, GS4_HallOfFame, ResetBout
+; --- DrawIconPlain: called from FlashPlayerIcons, GS3_BoutOver, GS4_ClearPlayers, GS4_Done, GS4_SetRows, ResetBout
 DrawIconPlain:
 		move.l  d2,-(a7)                                  ; $06cee
 		lea.l   (PlayerIconTable).w,a1                    ; $06cf0
@@ -216,7 +216,7 @@ L_06cfa:
 ;     within range 8: back and up-back become move 20 (Block).
 ; The move goes to RequestedMove (and LastPlayerMove). See docs/FIGHT.md.
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame, FighterControl
+; Called from BombsFrame_Input, FighterControl
 ReadPlayerInput:
 		clr.w   d0                                        ; $06d24
 		clr.w   d1                                        ; $06d26
@@ -904,7 +904,7 @@ CheckHits_Exit:
 ; WaitFrames - d1 = number of frames to wait (not in state 0).
 ; WaitRaster - wait until the beam is between lines d0 and d1.
 ;-----------------------------------------------------------------------------
-; Called from AttractEchoes, EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
+; Called from AttractEchoes, EnterName_Colour, GS4_SetRows, GS5_RoundOver, GS7_Landing, GS7_RoundOver (+1 more)
 WaitFrames:
 		cmpi.b  #$0,(GameState).w                         ; $0773c
 		beq.w   WaitFrames_Exit                           ; $07742
@@ -928,7 +928,7 @@ WaitRaster:
 		cmp.w   d1,d3                                     ; $0776c
 		bgt.b   WaitRaster                                ; $0776e
 		rts                                               ; $07770
-; --- FighterControlNoInput: called from HofDemo
+; --- FighterControlNoInput: called from HofDemo, HofDemo_Done
 FighterControlNoInput:
 		move.b  #$3,(FighterLoop).w                       ; $07772
 		move.w  #$1,d0                                    ; $07778
@@ -1001,7 +1001,7 @@ RandomSeed2:
 		dc.b	$00,$00	; $07858
 RandomSeed3:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode (+15 more)
+; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb_Start, ExplodeBomb_Throw, GS3_BoutOver, GS6_PauseMode (+16 more)
 Random:
 		jsr     (RandomWord).l                            ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -1310,7 +1310,7 @@ HitCheck_Exit:
 ; DrawPanelChar - d0 = font code, d1 = position (40 per row of 8
 ; lines), drawn on both screens in PanelColour (TextColourTable)
 ;-----------------------------------------------------------------------------
-; Called from AddScore, AwardPoints, DrawClock, DrawLevel, DrawTimeLabel, PrintHexByte
+; Called from AddScore, AwardPoints, DrawClock, DrawLevel, DrawTimeLabel, PrintHexByte_Done (+1 more)
 DrawPanelChar:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $07c32
 		clr.l   d2                                        ; $07c36
@@ -1412,7 +1412,7 @@ ScoreSlot:
 ; (ScoreLow, carry into ScoreHigh) and to the table at $7D6, then
 ; redraw the score.
 ;-----------------------------------------------------------------------------
-; Called from AddScoreKeep, GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, HitCheck, ResetBout
+; Called from AddScoreKeep, GS3_BoutOver, GS5_NextPlayer, GS7_NextPlayer, HitCheck, ResetBout
 AddScore:
 		nop                                               ; $07d44
 		tst.b   (ScoreLock).w                             ; $07d46
@@ -1483,7 +1483,7 @@ L_07e06:
 		movem.l (a7)+,d0-d4/a0-a2                         ; $07e12
 AddScore_Exit:
 		rts                                               ; $07e16
-; --- AddScoreKeep: called from BallsVBlank, KickBomb
+; --- AddScoreKeep: called from BallsVBlank_Deflect, KickBomb_Score
 AddScoreKeep:
 		move.b  (ScoreAdd).w,-(a7)                        ; $07e18
 		move.b  (ScoreLock).w,-(a7)                       ; $07e1c

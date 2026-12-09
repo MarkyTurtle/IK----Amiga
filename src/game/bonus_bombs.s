@@ -39,12 +39,12 @@ GS7_BonusBombs_Loop:
 		clr.l   (a0)+                                     ; $0c606
 		clr.l   (a1)+                                     ; $0c608
 		dbra    d7,GS7_BonusBombs_Loop                    ; $0c60a
-L_0c60e:
+GS7_NextPlayer:
 		clr.w   d2                                        ; $0c60e
 		move.b  (BonusPlayer).w,d2                        ; $0c610
 		lea.l   (HumanControlled).w,a0                    ; $0c614
 		move.b  (a0,d2.w),d0                              ; $0c618
-		beq.w   L_0c766                                   ; $0c61c
+		beq.w   GS7_TurnOver                              ; $0c61c
 		move.b  #$0,d0                                    ; $0c620
 		jsr     (StartMove).l                             ; $0c624
 		lea.l   (PlayerIconFlash).w,a0                    ; $0c62a
@@ -77,7 +77,7 @@ L_0c60e:
 GS7_BonusBombs_Loop2:
 		jsr     (BombsFrame).l                            ; $0c6ae
 		move.b  (BonusPlayerHit).w,d0                     ; $0c6b4
-		bne.w   L_0c6fa                                   ; $0c6b8
+		bne.w   GS7_StartTurn                             ; $0c6b8
 		move.b  (BonusAllLaunched).w,d0                   ; $0c6bc
 		beq.b   GS7_BonusBombs_Loop2                      ; $0c6c0
 		move.b  (ObjectsInPlay).w,d0                      ; $0c6c2
@@ -91,8 +91,8 @@ GS7_BonusBombs_Loop2:
 		move.b  #$15,(RequestedMessage).w                 ; $0c6e2
 		jsr     (BombsFrame).l                            ; $0c6e8
 		move.b  #$ff,(RequestedMessage).w                 ; $0c6ee
-		jmp     (L_0c766).l                               ; $0c6f4
-L_0c6fa:
+		jmp     (GS7_TurnOver).l                          ; $0c6f4
+GS7_StartTurn:
 		move.b  (BonusPlayer).w,d2                        ; $0c6fa
 		lea.l   (OnFloor).w,a0                            ; $0c6fe
 		clr.b   (a0,d2.w)                                 ; $0c702
@@ -109,9 +109,9 @@ GS7_BonusBombs_Loop3:
 		move.b  (BonusPlayer).w,d2                        ; $0c728
 		lea.l   (OnFloor).w,a0                            ; $0c72c
 		tst.b   (a0,d2.w)                                 ; $0c730
-		bne.w   L_0c73e                                   ; $0c734
+		bne.w   GS7_Landing                               ; $0c734
 		jsr     (AnimateFighter).l                        ; $0c738
-L_0c73e:
+GS7_Landing:
 		jsr     (ThudOnLanding).l                         ; $0c73e
 		move.b  #$3,(MessageTimer).w                      ; $0c744
 		jsr     (BombsFrame).l                            ; $0c74a
@@ -121,14 +121,14 @@ L_0c73e:
 		clr.b   (BallsRunning).w                          ; $0c75a
 		move.w  #$4b,d1                                   ; $0c75e
 		jsr     (WaitFrames).w                            ; $0c762
-L_0c766:
+GS7_TurnOver:
 		move.b  (BonusPlayer).w,d1                        ; $0c766
 		subq.b  #$1,d1                                    ; $0c76a
-		bmi.w   L_0c77e                                   ; $0c76c
+		bmi.w   GS7_RoundOver                             ; $0c76c
 		move.b  d1,(BonusPlayer).w                        ; $0c770
 		move.b  d1,(CurrentFighter).w                     ; $0c774
-		jmp     (L_0c60e).l                               ; $0c778
-L_0c77e:
+		jmp     (GS7_NextPlayer).l                        ; $0c778
+GS7_RoundOver:
 		move.w  #$28,d1                                   ; $0c77e
 		jsr     (WaitFrames).w                            ; $0c782
 		jsr     (BombsSetup).l                            ; $0c786
@@ -144,7 +144,7 @@ L_0c77e:
 		jsr     (WaitFrames).w                            ; $0c7b8
 		move.b  #$1,(GameState).w                         ; $0c7bc
 		rts                                               ; $0c7c2
-; --- BombsSetup: called from GS7_BonusBombs
+; --- BombsSetup: called from GS7_BonusBombs, GS7_RoundOver
 BombsSetup:
 		move.w  #$57,d0                                   ; $0c7c4
 		move.b  d0,(FighterFrame).w                       ; $0c7c8
@@ -167,18 +167,18 @@ BombsSetup:
 		jsr     (DrawCurrentFighter).l                    ; $0c822
 		jsr     (WaitFrame).w                             ; $0c828
 		rts                                               ; $0c82c
-; --- BombsFrame: called from GS7_BonusBombs
+; --- BombsFrame: called from GS7_Landing, GS7_NextPlayer
 BombsFrame:
 		jsr     (EraseSprites).l                          ; $0c82e
 		jsr     (UpdateJudge).w                           ; $0c834
 		tst.b   (BonusPlayerHit).w                        ; $0c838
-		beq.w   L_0c848                                   ; $0c83c
+		beq.w   BombsFrame_Input                          ; $0c83c
 		move.b  #$2,(GameSpeed).w                         ; $0c840
-		bra.b   L_0c852                                   ; $0c846
-L_0c848:
+		bra.b   BombsFrame_Animate                        ; $0c846
+BombsFrame_Input:
 		jsr     (ReadPlayerInput).w                       ; $0c848
 		jsr     (AnimateFighter).l                        ; $0c84c
-L_0c852:
+BombsFrame_Animate:
 		jsr     (DrawCurrentFighter).l                    ; $0c852
 		lea.l   (IdleCounter).w,a0                        ; $0c858
 		clr.w   d0                                        ; $0c85c
@@ -197,17 +197,17 @@ L_0c852:
 ; DrawFootMark - mark at the foot during a low kick or sweep frame
 ; (frame $15 or $20, first 3 hold frames): what the bombs test
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame
+; Called from BombsFrame_Animate
 DrawFootMark:
 		clr.w   d7                                        ; $0c88a
 		clr.w   d3                                        ; $0c88c
 		move.b  (BonusPlayer).w,d7                        ; $0c88e
 		lea.l   (FighterFrame).w,a0                       ; $0c892
 		cmpi.b  #$20,(a0,d7.w)                            ; $0c896
-		beq.w   L_0c8aa                                   ; $0c89c
+		beq.w   DrawFootMark_Kick                         ; $0c89c
 		cmpi.b  #$15,(a0,d7.w)                            ; $0c8a0
 		bne.w   DrawFootMark_Exit                         ; $0c8a6
-L_0c8aa:
+DrawFootMark_Kick:
 		move.b  (a0,d7.w),d3                              ; $0c8aa
 		lea.l   (HoldCounter).w,a0                        ; $0c8ae
 		cmpi.b  #$3,(a0,d7.w)                             ; $0c8b2
@@ -220,15 +220,15 @@ L_0c8aa:
 		lea.l   (FighterFacing).w,a0                      ; $0c8ca
 		lea.l   (FrameWidths).l,a1                        ; $0c8ce
 		tst.b   (a0,d7.w)                                 ; $0c8d4
-		bne.w   L_0c8e4                                   ; $0c8d8
+		bne.w   DrawFootMark_Left                         ; $0c8d8
 		add.b   (a1,d3.w),d1                              ; $0c8dc
 		subq.b  #$4,d1                                    ; $0c8e0
-		bra.b   L_0c8ee                                   ; $0c8e2
-L_0c8e4:
+		bra.b   DrawFootMark_Draw                         ; $0c8e2
+DrawFootMark_Left:
 		addi.b  #$28,d1                                   ; $0c8e4
 		sub.b   (a1,d3.w),d1                              ; $0c8e8
 		addq.b  #$1,d1                                    ; $0c8ec
-L_0c8ee:
+DrawFootMark_Draw:
 		move.w  #$b8,d2                                   ; $0c8ee
 		move.w  #$1,d6                                    ; $0c8f2
 		move.w  #$1,d0                                    ; $0c8f6
@@ -245,15 +245,15 @@ DrawFootMark_Exit:
 ; DrawBlasts), 6 FragmentFly
 ;-----------------------------------------------------------------------------
 BombStateTable:
-		dc.l	L_0c92e		; $0c90e
+		dc.l	BombNoState		; $0c90e
 		dc.l	BombLanded		; $0c912
 		dc.l	BombFuse		; $0c916
 		dc.l	BombPause		; $0c91a
 		dc.l	BombLastFuse		; $0c91e
-		dc.l	L_0c92e		; $0c922
+		dc.l	BombNoState		; $0c922
 		dc.l	FragmentFly		; $0c926
-		dc.l	L_0c92e		; $0c92a
-L_0c92e:
+		dc.l	BombNoState		; $0c92a
+BombNoState:
 		rts                                               ; $0c92e
 
 ;-----------------------------------------------------------------------------
@@ -272,7 +272,7 @@ BombsVBlank_Loop:
 		clr.w   d1                                        ; $0c94e
 		move.b  (ObjectIndex).w,d1                        ; $0c950
 		tst.b   (a0,d1.w)                                 ; $0c954
-		beq.w   L_0c976                                   ; $0c958
+		beq.w   BombsVBlank_Next                          ; $0c958
 		addq.b  #$1,(ObjectsInPlay).w                     ; $0c95c
 		move.b  $3c(a0,d1.w),d0                           ; $0c960
 		andi.w  #$7,d0                                    ; $0c964
@@ -280,7 +280,7 @@ BombsVBlank_Loop:
 		lea.l   (BombStateTable).l,a0                     ; $0c96a
 		movea.l (a0,d0.w),a0                              ; $0c970
 		jsr     (a0)                                      ; $0c974
-L_0c976:
+BombsVBlank_Next:
 		addq.b  #$1,(ObjectIndex).w                       ; $0c976
 		cmpi.b  #$a,(ObjectIndex).w                       ; $0c97a
 		blt.b   BombsVBlank_Loop                          ; $0c980
@@ -302,13 +302,13 @@ BombDropX:
 ; delay is FuseLength ($30, -2 a bomb; none after 27 bombs).
 ; After 32 bombs, BonusAllLaunched.
 ;-----------------------------------------------------------------------------
-; Called from BombsVBlank
+; Called from BombsVBlank_Next
 DropBomb:
 		cmpi.b  #$20,(BonusLaunched).w                    ; $0c99e
-		blt.w   L_0c9b2                                   ; $0c9a4
+		blt.w   DropBomb_Timer                            ; $0c9a4
 		move.b  #$1,(BonusAllLaunched).w                  ; $0c9a8
 		bra.w   DropBomb_Exit                             ; $0c9ae
-L_0c9b2:
+DropBomb_Timer:
 		tst.b   (BubbleShown).w                           ; $0c9b2
 		bne.w   DropBomb_Exit                             ; $0c9b6
 		subq.b  #$1,(BombTimer).w                         ; $0c9ba
@@ -316,9 +316,9 @@ L_0c9b2:
 		clr.w   d0                                        ; $0c9c2
 		move.b  (BombInterval).w,d0                       ; $0c9c4
 		cmpi.w  #$10,d0                                   ; $0c9c8
-		bgt.w   L_0c9d6                                   ; $0c9cc
+		bgt.w   DropBomb_Reload                           ; $0c9cc
 		move.b  #$10,(BombInterval).w                     ; $0c9d0
-L_0c9d6:
+DropBomb_Reload:
 		subq.b  #$8,(BombInterval).w                      ; $0c9d6
 		move.b  (BombInterval).w,(BombTimer).w            ; $0c9da
 		move.b  (ObjFlags).w,d0                           ; $0c9e0
@@ -326,12 +326,12 @@ L_0c9d6:
 		or.b    (ObjFlags+3).w,d0                         ; $0c9e8
 		or.b    (ObjFlags+4).w,d0                         ; $0c9ec
 		or.b    (ObjFlags+5).w,d0                         ; $0c9f0
-		bne.w   L_0ca06                                   ; $0c9f4
+		bne.w   DropBomb_Slot1                            ; $0c9f4
 		move.w  #$0,d1                                    ; $0c9f8
 		move.w  #$2,d2                                    ; $0c9fc
 		move.w  #$1,d3                                    ; $0ca00
-		bra.b   L_0ca2a                                   ; $0ca04
-L_0ca06:
+		bra.b   DropBomb_Start                            ; $0ca04
+DropBomb_Slot1:
 		move.b  (ObjFlags+1).w,d0                         ; $0ca06
 		or.b    (ObjFlags+6).w,d0                         ; $0ca0a
 		or.b    (ObjFlags+7).w,d0                         ; $0ca0e
@@ -341,7 +341,7 @@ L_0ca06:
 		move.w  #$1,d1                                    ; $0ca1e
 		move.w  #$6,d2                                    ; $0ca22
 		move.w  #$0,d3                                    ; $0ca26
-L_0ca2a:
+DropBomb_Start:
 		addq.b  #$1,(BonusLaunched).w                     ; $0ca2a
 		lea.l   (ObjFlags).w,a0                           ; $0ca2e
 		move.b  #$1,(a0,d1.w)                             ; $0ca32
@@ -365,12 +365,12 @@ L_0ca2a:
 		lea.l   (BombDropX).l,a2                          ; $0ca92
 		move.b  (a2,d0.w),d4                              ; $0ca98
 		cmpi.w  #$6,d0                                    ; $0ca9c
-		blt.w   L_0cab0                                   ; $0caa0
+		blt.w   DropBomb_SetX                             ; $0caa0
 		jsr     (Random).w                                ; $0caa4
 		andi.w  #$f,d0                                    ; $0caa8
 		addq.w  #$3,d0                                    ; $0caac
 		move.w  d0,d4                                     ; $0caae
-L_0cab0:
+DropBomb_SetX:
 		lsl.w   #$3,d4                                    ; $0cab0
 		addi.w  #$10,d4                                   ; $0cab2
 		move.b  d4,-$1e(a0,d1.w)                          ; $0cab6
@@ -393,13 +393,13 @@ L_0cab0:
 		clr.l   $8(a1,d5.w)                               ; $0caf4
 		clr.l   $c(a1,d5.w)                               ; $0caf8
 		cmpi.b  #$4,(FuseLength).w                        ; $0cafc
-		blt.w   L_0cb0a                                   ; $0cb02
+		blt.w   DropBomb_FuseFloor                        ; $0cb02
 		subq.b  #$2,(FuseLength).w                        ; $0cb06
-L_0cb0a:
+DropBomb_FuseFloor:
 		cmpi.b  #$1b,(BonusLaunched).w                    ; $0cb0a
-		blt.w   L_0cb18                                   ; $0cb10
+		blt.w   DropBomb_Done                             ; $0cb10
 		clr.b   (FuseLength).w                            ; $0cb14
-L_0cb18:
+DropBomb_Done:
 		nop                                               ; $0cb18
 DropBomb_Exit:
 		rts                                               ; $0cb1a
@@ -409,13 +409,13 @@ BombLanded:
 		move.b  (ObjectIndex).w,d1                        ; $0cb24
 		lea.l   (FuseDelay).w,a0                          ; $0cb28
 		subq.b  #$1,(a0,d1.w)                             ; $0cb2c
-		bmi.w   L_0cb3a                                   ; $0cb30
-		beq.w   L_0cb3a                                   ; $0cb34
-		bra.b   L_0cb46                                   ; $0cb38
-L_0cb3a:
+		bmi.w   BombLanded_Next                           ; $0cb30
+		beq.w   BombLanded_Next                           ; $0cb34
+		bra.b   BombLanded_Move                           ; $0cb38
+BombLanded_Next:
 		move.b  #$2,-$14(a0,d1.w)                         ; $0cb3a
 		move.b  (FuseLength).w,(a0,d1.w)                  ; $0cb40
-L_0cb46:
+BombLanded_Move:
 		jsr     (MoveObject).l                            ; $0cb46
 		lea.l   (ObjFlags).w,a0                           ; $0cb4c
 		tst.b   (a0,d1.w)                                 ; $0cb50
@@ -469,23 +469,23 @@ BombFuse:
 		move.b  (ObjectIndex).w,d1                        ; $0cc04
 		move.b  (FrameCounter).w,d0                       ; $0cc08
 		andi.w  #$3,d0                                    ; $0cc0c
-		bne.w   L_0cc4c                                   ; $0cc10
+		bne.w   BombFuse_Move                             ; $0cc10
 		clr.w   d1                                        ; $0cc14
 		move.b  (ObjectIndex).w,d1                        ; $0cc16
 		lea.l   (FuseBurnt).w,a0                          ; $0cc1a
 		addq.b  #$1,(a0,d1.w)                             ; $0cc1e
 		cmpi.b  #$1a,(a0,d1.w)                            ; $0cc22
-		blt.w   L_0cc4c                                   ; $0cc28
+		blt.w   BombFuse_Move                             ; $0cc28
 		lea.l   (FuseDelay).w,a0                          ; $0cc2c
 		tst.b   (a0,d1.w)                                 ; $0cc30
-		beq.w   L_0cc44                                   ; $0cc34
+		beq.w   BombFuse_Pause                            ; $0cc34
 		lea.l   (BombState).w,a0                          ; $0cc38
 		move.b  #$3,(a0,d1.w)                             ; $0cc3c
-		bra.b   L_0cc4c                                   ; $0cc42
-L_0cc44:
+		bra.b   BombFuse_Move                             ; $0cc42
+BombFuse_Pause:
 		jsr     (ExplodeBomb).l                           ; $0cc44
 		bra.b   BombFuse_Exit                             ; $0cc4a
-L_0cc4c:
+BombFuse_Move:
 		jsr     (MoveObject).l                            ; $0cc4c
 		lea.l   (ObjFlags).w,a0                           ; $0cc52
 		tst.b   (a0,d1.w)                                 ; $0cc56
@@ -499,12 +499,12 @@ BombPause:
 		move.b  (ObjectIndex).w,d1                        ; $0cc6e
 		lea.l   (FuseDelay).w,a0                          ; $0cc72
 		subq.b  #$1,(a0,d1.w)                             ; $0cc76
-		bmi.w   L_0cc84                                   ; $0cc7a
-		beq.w   L_0cc84                                   ; $0cc7e
-		bra.b   L_0cc8a                                   ; $0cc82
-L_0cc84:
+		bmi.w   BombPause_Next                            ; $0cc7a
+		beq.w   BombPause_Next                            ; $0cc7e
+		bra.b   BombPause_Move                            ; $0cc82
+BombPause_Next:
 		move.b  #$4,-$14(a0,d1.w)                         ; $0cc84
-L_0cc8a:
+BombPause_Move:
 		jsr     (MoveObject).l                            ; $0cc8a
 		lea.l   (ObjFlags).w,a0                           ; $0cc90
 		tst.b   (a0,d1.w)                                 ; $0cc94
@@ -516,16 +516,16 @@ BombLastFuse:
 		jsr     (KickBomb).l                              ; $0cca4
 		move.b  (FrameCounter).w,d0                       ; $0ccaa
 		andi.w  #$3,d0                                    ; $0ccae
-		bne.w   L_0ccd8                                   ; $0ccb2
+		bne.w   BombLastFuse_Move                         ; $0ccb2
 		lea.l   (FuseBurnt).w,a0                          ; $0ccb6
 		clr.w   d1                                        ; $0ccba
 		move.b  (ObjectIndex).w,d1                        ; $0ccbc
 		addq.b  #$1,(a0,d1.w)                             ; $0ccc0
 		cmpi.b  #$23,(a0,d1.w)                            ; $0ccc4
-		ble.w   L_0ccd8                                   ; $0ccca
+		ble.w   BombLastFuse_Move                         ; $0ccca
 		jsr     (ExplodeBomb).l                           ; $0ccce
 		bra.w   BombLastFuse_Exit                         ; $0ccd4
-L_0ccd8:
+BombLastFuse_Move:
 		jsr     (MoveObject).l                            ; $0ccd8
 		lea.l   (ObjFlags).w,a0                           ; $0ccde
 		tst.b   (a0,d1.w)                                 ; $0cce2
@@ -535,15 +535,15 @@ BombLastFuse_Exit:
 		rts                                               ; $0ccf0
 BlastFrames:
 		dc.b	$49,$4a,$4b,$4c,$4d,$4e,$4f,$50,$51,$ff	; $0ccf2
-; --- DrawBlasts: called from BombsFrame
+; --- DrawBlasts: called from BombsFrame_Animate
 DrawBlasts:
 		tst.b   (ObjFlags).w                              ; $0ccfc
-		beq.w   L_0cd18                                   ; $0cd00
+		beq.w   DrawBlasts_Bomb1                          ; $0cd00
 		cmpi.b  #$5,(BombState).w                         ; $0cd04
-		bne.w   L_0cd18                                   ; $0cd0a
+		bne.w   DrawBlasts_Bomb1                          ; $0cd0a
 		move.w  #$0,d1                                    ; $0cd0e
 		jsr     (DrawBlast).l                             ; $0cd12
-L_0cd18:
+DrawBlasts_Bomb1:
 		tst.b   (ObjFlags+1).w                            ; $0cd18
 		beq.w   DrawBlasts_Exit                           ; $0cd1c
 		cmpi.b  #$5,(BombState+1).w                       ; $0cd20
@@ -552,7 +552,7 @@ L_0cd18:
 		jsr     (DrawBlast).l                             ; $0cd2e
 DrawBlasts_Exit:
 		rts                                               ; $0cd34
-; --- DrawBlast: called from DrawBlasts
+; --- DrawBlast: called from DrawBlasts, DrawBlasts_Bomb1
 DrawBlast:
 		move.w  d1,d7                                     ; $0cd36
 		move.b  (FighterFrame+2).w,d0                     ; $0cd38
@@ -566,32 +566,32 @@ DrawBlast:
 		move.b  (a0,d7.w),d0                              ; $0cd5a
 		subq.b  #$8,d0                                    ; $0cd5e
 		cmpi.w  #$10,d0                                   ; $0cd60
-		blt.w   L_0cda4                                   ; $0cd64
+		blt.w   DrawBlast_End                             ; $0cd64
 		cmpi.w  #$98,d0                                   ; $0cd68
-		bge.w   L_0cda4                                   ; $0cd6c
+		bge.w   DrawBlast_End                             ; $0cd6c
 		move.b  d0,(FighterX+2).w                         ; $0cd70
 		clr.b   (FighterFacing+2).w                       ; $0cd74
 		lea.l   (BlastFrame).w,a0                         ; $0cd78
 		move.b  (a0,d7.w),d0                              ; $0cd7c
-		bne.w   L_0cd8c                                   ; $0cd80
+		bne.w   DrawBlast_Frame                           ; $0cd80
 		move.w  #$10,d1                                   ; $0cd84
 		jsr     (PlaySfx).w                               ; $0cd88
-L_0cd8c:
+DrawBlast_Frame:
 		addq.b  #$1,(a0,d7.w)                             ; $0cd8c
 		andi.w  #$f,d0                                    ; $0cd90
 		lea.l   (BlastFrames).l,a1                        ; $0cd94
 		move.b  (a1,d0.w),(FighterFrame+2).w              ; $0cd9a
-		bpl.w   L_0cdbc                                   ; $0cda0
-L_0cda4:
+		bpl.w   DrawBlast_Draw                            ; $0cda0
+DrawBlast_End:
 		lea.l   (BlastFrame).w,a0                         ; $0cda4
 		clr.b   (a0,d7.w)                                 ; $0cda8
 		lea.l   (ObjFlags).w,a2                           ; $0cdac
 		clr.b   (a2,d7.w)                                 ; $0cdb0
 		clr.b   $3c(a2,d7.w)                              ; $0cdb4
-		bra.w   L_0cdc2                                   ; $0cdb8
-L_0cdbc:
+		bra.w   DrawBlast_Restore                         ; $0cdb8
+DrawBlast_Draw:
 		jsr     (DrawFighterBlue).l                       ; $0cdbc
-L_0cdc2:
+DrawBlast_Restore:
 		movem.w (a7)+,d0-d3                               ; $0cdc2
 		move.w  d3,(RecordFighterMask).l                  ; $0cdc6
 		move.b  d2,(FighterFacing+2).w                    ; $0cdcc
@@ -739,25 +739,25 @@ FragmentSpeeds:
 ; 6-9 (3 when the other bomb is still in play), with random
 ; speeds from FragmentSpeeds; the bomb goes to state 5
 ;-----------------------------------------------------------------------------
-; Called from BombFuse, BombLastFuse
+; Called from BombFuse_Pause, BombLastFuse
 ExplodeBomb:
 		clr.w   d1                                        ; $0cfcc
 		move.b  (ObjectIndex).w,d1                        ; $0cfce
 		move.w  #$2,d2                                    ; $0cfd2
 		move.w  #$1,d4                                    ; $0cfd6
 		cmpi.b  #$0,d1                                    ; $0cfda
-		beq.w   L_0cff2                                   ; $0cfde
+		beq.w   ExplodeBomb_Count                         ; $0cfde
 		move.w  #$6,d2                                    ; $0cfe2
 		move.w  #$0,d4                                    ; $0cfe6
 		cmpi.b  #$1,d1                                    ; $0cfea
 		bne.w   ExplodeBomb_Exit                          ; $0cfee
-L_0cff2:
+ExplodeBomb_Count:
 		move.w  #$4,d3                                    ; $0cff2
 		lea.l   (ObjFlags).w,a0                           ; $0cff6
 		tst.b   (a0,d4.w)                                 ; $0cffa
-		beq.w   L_0d006                                   ; $0cffe
+		beq.w   ExplodeBomb_Throw                         ; $0cffe
 		move.w  #$3,d3                                    ; $0d002
-L_0d006:
+ExplodeBomb_Throw:
 		clr.w   d0                                        ; $0d006
 		move.w  #$0,d6                                    ; $0d008
 ExplodeBomb_Loop:
@@ -802,14 +802,14 @@ ExplodeBomb_Loop:
 		move.b  #$5,$3c(a0,d1.w)                          ; $0d0b0
 ExplodeBomb_Exit:
 		rts                                               ; $0d0b6
-; --- DrawBomb: called from BombFuse, BombLanded, BombLastFuse, BombPause
+; --- DrawBomb: called from BombFuse_Move, BombLanded_Move, BombLastFuse_Move, BombPause_Move
 DrawBomb:
 		clr.w   d7                                        ; $0d0b8
 		move.b  (ObjectIndex).w,d7                        ; $0d0ba
 		suba.l  a1,a1                                     ; $0d0be
 		lea.l   (ObjFlags).w,a4                           ; $0d0c0
 		tst.b   (a4,d7.w)                                 ; $0d0c4
-		beq.w   L_0d138                                   ; $0d0c8
+		beq.w   DrawBomb_Save                             ; $0d0c8
 		movea.l (VBlankScreen).w,a1                       ; $0d0cc
 		clr.w   d0                                        ; $0d0d0
 		clr.w   d1                                        ; $0d0d2
@@ -832,15 +832,15 @@ DrawBomb:
 		move.b  $46(a4,d7.w),d3                           ; $0d114
 		andi.w  #$3f,d3                                   ; $0d118
 		cmpi.w  #$23,d3                                   ; $0d11c
-		blt.w   L_0d128                                   ; $0d120
+		blt.w   DrawBomb_Sprite                           ; $0d120
 		move.w  #$23,d3                                   ; $0d124
-L_0d128:
+DrawBomb_Sprite:
 		asl.w   #$2,d3                                    ; $0d128
 		movea.l (a6,d3.w),a0                              ; $0d12a
 		suba.l  a5,a5                                     ; $0d12e
 		clr.w   d0                                        ; $0d130
 		jsr     (DrawSprite).l                            ; $0d132
-L_0d138:
+DrawBomb_Save:
 		lea.l   (ObjScreenPtr).w,a4                       ; $0d138
 		move.w  d7,d6                                     ; $0d13c
 		asl.w   #$2,d7                                    ; $0d13e
@@ -862,7 +862,7 @@ KickBomb:
 		move.b  (ObjectIndex).w,d7                        ; $0d15c
 		lea.l   (ObjFlags).w,a4                           ; $0d160
 		tst.b   (a4,d7.w)                                 ; $0d164
-		beq.w   L_0d278                                   ; $0d168
+		beq.w   KickBomb_Clear                            ; $0d168
 		lea.l   (ObjScreenPtr).w,a6                       ; $0d16c
 		move.w  d7,d5                                     ; $0d170
 		asl.w   #$2,d5                                    ; $0d172
@@ -884,11 +884,11 @@ KickBomb:
 		jsr     (EraseSpriteHit).l                        ; $0d1a6
 		movem.l (a7)+,d1-d2/d6-d7/a1                      ; $0d1ac
 		tst.l   d4                                        ; $0d1b0
-		beq.w   L_0d23c                                   ; $0d1b2
+		beq.w   KickBomb_Erase                            ; $0d1b2
 		lea.l   (ObjFlags).w,a4                           ; $0d1b6
 		move.b  (a4,d7.w),d0                              ; $0d1ba
 		andi.w  #$2,d0                                    ; $0d1be
-		bne.w   L_0d23c                                   ; $0d1c2
+		bne.w   KickBomb_Erase                            ; $0d1c2
 		movem.l d0-d7/a0-a6,-(a7)                         ; $0d1c6
 		lea.l   (ObjVX).w,a0                              ; $0d1ca
 		move.b  #$4,(a0,d7.w)                             ; $0d1ce
@@ -905,9 +905,9 @@ KickBomb:
 		move.b  #$0,-$a(a0,d1.w)                          ; $0d202
 		lea.l   (FighterFacing).w,a1                      ; $0d208
 		tst.b   (a1,d2.w)                                 ; $0d20c
-		beq.w   L_0d21a                                   ; $0d210
+		beq.w   KickBomb_Score                            ; $0d210
 		jsr     (NegateVX).l                              ; $0d214
-L_0d21a:
+KickBomb_Score:
 		move.b  #$1,(ScoreAdd).w                          ; $0d21a
 		move.b  (CurrentFighter).w,-(a7)                  ; $0d220
 		move.b  (BonusPlayer).w,(CurrentFighter).w        ; $0d224
@@ -915,7 +915,7 @@ L_0d21a:
 		move.b  (CurrentFighter).w,(BonusPlayer).w        ; $0d22e
 		move.b  (a7)+,(CurrentFighter).w                  ; $0d234
 		movem.l (a7)+,d0-d7/a0-a6                         ; $0d238
-L_0d23c:
+KickBomb_Erase:
 		clr.w   d7                                        ; $0d23c
 		move.b  (ObjectIndex).w,d7                        ; $0d23e
 		lea.l   (ObjFlags).w,a4                           ; $0d242
@@ -925,15 +925,15 @@ L_0d23c:
 		move.b  $46(a4,d7.w),d3                           ; $0d254
 		andi.w  #$3f,d3                                   ; $0d258
 		cmpi.w  #$23,d3                                   ; $0d25c
-		blt.w   L_0d268                                   ; $0d260
+		blt.w   KickBomb_Sprite                           ; $0d260
 		move.w  #$23,d3                                   ; $0d264
-L_0d268:
+KickBomb_Sprite:
 		asl.w   #$2,d3                                    ; $0d268
 		movea.l (a6,d3.w),a0                              ; $0d26a
 		suba.l  a5,a5                                     ; $0d26e
 		clr.w   d0                                        ; $0d270
 		jsr     (EraseSprite).l                           ; $0d272
-L_0d278:
+KickBomb_Clear:
 		lea.l   (ObjScreenPtr).w,a4                       ; $0d278
 		asl.w   #$2,d7                                    ; $0d27c
 		clr.l   (a4,d7.w)                                 ; $0d27e

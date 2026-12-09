@@ -17,7 +17,7 @@ ResetEraseLists:
 ; lines (from line 117: fighters, message band, shadows) on both
 ; screens
 ;-----------------------------------------------------------------------------
-; Called from GS4_HallOfFame, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, HofDemo, HofStart (+1 more)
+; Called from GS4_SetRows, GS5_RoundOver, GS6_PauseMode, GS7_RoundOver, HofDemo_Done, HofStart (+1 more)
 RestoreFightArea:
 		move.l  (ScreenBack).w,-(a7)                      ; $0adce
 		move.l  #$78000,(ScreenBack).w                    ; $0add2
@@ -173,7 +173,7 @@ ClearShadowStripAt_Loop:
 ; DrawShadow - 8-line, 80-pixel shadow for the current frame
 ; (ShadowFrames: 96 x 8 x 10 bytes)
 ;-----------------------------------------------------------------------------
-; Called from DrawFighterBlue, DrawFighterRed, DrawFighterWhite
+; Called from DrawFighterBlue_Done, DrawFighterRed_Done, DrawFighterWhite_Done
 DrawShadow:
 		cmpi.b  #$8,(GameState).w                         ; $0af7e
 		beq.w   DrawShadow_Exit                           ; $0af84
@@ -229,7 +229,7 @@ DrawShadow_Exit:
 ; shadow line sideways by a pixel, more on lower lines, so the
 ; shadows slant (see the SLAN code in docs/KEYS.md)
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BoutOverFrame, CodeMessageFrame_Shadows, CodeMessageFrame_Text, DrawPauseFighters (+4 more)
+; Called from BallsFrame, BombsFrame_Animate, BoutOverFrame, CodeMessageFrame_Shadows, CodeMessageFrame_Text, DrawPauseFighters (+5 more)
 SlantShadows:
 		movea.l (ScreenBack).w,a0                         ; $0b00a
 		lea.l   $78b2(a0),a0                              ; $0b00e

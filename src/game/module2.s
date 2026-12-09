@@ -2038,7 +2038,7 @@ BeltNamesGerman:
 ; RecordSpriteMask set, the outline goes into HitMaskSpritesNext.
 ; DrawSpriteW takes x in 2-pixel units.
 ;-----------------------------------------------------------------------------
-; Called from DrawBalls, DrawBomb, DrawShield, GagLeaf, GagPacMan
+; Called from DrawBalls, DrawBomb_Sprite, DrawShield_Draw, GagLeaf, GagPacMan
 DrawSprite:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bafe
 		andi.l  #$1ff,d1                                  ; $1bb02
@@ -2046,7 +2046,7 @@ DrawSprite:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   L_1bb24                                   ; $1bb10
-; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars_Pos, DrawFootMark, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
+; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars_Pos, DrawFootMark_Draw, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16
@@ -2194,7 +2194,7 @@ L_1bc6e:
 ; EraseSprite - put the arena picture back under a sprite's outline
 ; (EraseSpriteW: x in 2-pixel units; EraseSpriteB/BW variants)
 ;-----------------------------------------------------------------------------
-; Called from BallCollisions, KickBomb
+; Called from BallCollisions, KickBomb_Sprite
 EraseSprite:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bca8
 		andi.l  #$1ff,d1                                  ; $1bcac
@@ -2293,7 +2293,7 @@ EraseSpriteLines:
 ; (HitMaskSprites). EraseSpriteHit erases and returns them in
 ; d3/d4.
 ;-----------------------------------------------------------------------------
-; Called from BallCollisions
+; Called from BallCollisions_Test
 DrawSpriteHit:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bdba
 		andi.l  #$1ff,d1                                  ; $1bdbe

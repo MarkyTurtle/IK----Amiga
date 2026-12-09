@@ -124,7 +124,7 @@ SfxReset:
 ; SfxFromAnimation - pick sound effects from the fighters' animation
 ; frame changes using the tables at SfxEventTable ($145c, 17-entry rows).
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame, GS1_Fight_Checks, GS3_BoutOver, GS6_PauseMode
+; Called from BombsFrame_Animate, GS1_Fight_Checks, GS3_BoutOver, GS6_PauseMode
 SfxFromAnimation:
 		clr.w   d0                                        ; $013f6
 		clr.w   d1                                        ; $013f8
@@ -229,7 +229,7 @@ PickFrameSfx_Exit:
 ;-----------------------------------------------------------------------------
 ; PlaySfx - d1 = sample number (0-17): queue it for channel 3
 ;-----------------------------------------------------------------------------
-; Called from BallsVBlank, DrawBlast, FragmentHitsPlayer, MoveObject, SfxFromAnimation_Next, SoftRestart_Reset (+1 more)
+; Called from BallsVBlank_Body, BallsVBlank_Deflect, BallsVBlank_HitPlayer, DrawBlast, FragmentHitsPlayer, MoveObject (+3 more)
 PlaySfx:
 		andi.w  #$1f,d1                                   ; $0159a
 		cmpi.b  #$12,d1                                   ; $0159e

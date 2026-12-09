@@ -17,7 +17,7 @@ DrawFighterTable:
 ; DrawCurrentFighter - call the draw routine for CurrentFighter
 ; through DrawFighterTable (white, red, blue), then shadows/effects
 ;-----------------------------------------------------------------------------
-; Called from AttractSetRecord, BallsFrame, BombsFrame, BombsSetup, DrawFighters, DrawPauseFighters (+1 more)
+; Called from AttractSetRecord, BallsFrame, BombsFrame_Animate, BombsSetup, DrawFighters, DrawPauseFighters (+2 more)
 DrawCurrentFighter:
 		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (CurrentFighter).w,d0                     ; $0937c
@@ -58,9 +58,9 @@ DrawFighterWhite:
 		asl.w   #$2,d0                                    ; $093d0
 		lea.l   (FighterFrameTable).l,a0                  ; $093d2
 		tst.b   (FighterFacing).w                         ; $093d8
-		beq.w   L_093e6                                   ; $093dc
+		beq.w   DrawFighterWhite_Frame                    ; $093dc
 		lea.l   (FighterFrameTableMirrored).l,a0          ; $093e0
-L_093e6:
+DrawFighterWhite_Frame:
 		move.l  (a0,d0.w),d0                              ; $093e6
 		tst.l   d0                                        ; $093ea
 		beq.w   DrawFighterWhite_Exit                     ; $093ec
@@ -82,7 +82,7 @@ L_093e6:
 DrawFighterWhite_Loop:
 		movea.w (a0)+,a1                                  ; $0942a
 		move.w  (a0)+,d6                                  ; $0942c
-		beq.w   L_094b4                                   ; $0942e
+		beq.w   DrawFighterWhite_Done                     ; $0942e
 		adda.l  a5,a1                                     ; $09432
 		move.l  a1,(a3)+                                  ; $09434
 		move.w  d6,(a3)+                                  ; $09436
@@ -115,10 +115,10 @@ DrawFighterWhite_Loop2:
 		swap    d2                                        ; $09476
 		swap    d3                                        ; $09478
 		tst.w   d5                                        ; $0947a
-		beq.b   L_09484                                   ; $0947c
+		beq.b   DrawFighterWhite_NoMask                   ; $0947c
 		or.l    d3,(a4)                                   ; $0947e
 		lea.l   $28(a4),a4                                ; $09480
-L_09484:
+DrawFighterWhite_NoMask:
 		not.l   d3                                        ; $09484
 		and.l   d3,(a1)                                   ; $09486
 		move.l  d3,d4                                     ; $09488
@@ -135,7 +135,7 @@ L_09484:
 		adda.l  a2,a1                                     ; $094aa
 		dbra    d6,DrawFighterWhite_Loop2                 ; $094ac
 		bra.w   DrawFighterWhite_Loop                     ; $094b0
-L_094b4:
+DrawFighterWhite_Done:
 		move.l  a3,(EraseListWrite).w                     ; $094b4
 		move.b  (FighterFrame).w,d0                       ; $094b8
 		move.b  (FighterFacing).w,d1                      ; $094bc
@@ -149,9 +149,9 @@ DrawFighterRed:
 		asl.w   #$2,d0                                    ; $094d0
 		lea.l   (FighterFrameTable).l,a0                  ; $094d2
 		tst.b   (FighterFacing+1).w                       ; $094d8
-		beq.w   L_094e6                                   ; $094dc
+		beq.w   DrawFighterRed_Frame                      ; $094dc
 		lea.l   (FighterFrameTableMirrored).l,a0          ; $094e0
-L_094e6:
+DrawFighterRed_Frame:
 		move.l  (a0,d0.w),d0                              ; $094e6
 		tst.l   d0                                        ; $094ea
 		beq.w   DrawFighterRed_Exit                       ; $094ec
@@ -173,7 +173,7 @@ L_094e6:
 DrawFighterRed_Loop:
 		movea.w (a0)+,a1                                  ; $0952a
 		move.w  (a0)+,d6                                  ; $0952c
-		beq.w   L_095ba                                   ; $0952e
+		beq.w   DrawFighterRed_Done                       ; $0952e
 		adda.l  a5,a1                                     ; $09532
 		move.l  a1,(a3)+                                  ; $09534
 		move.w  d6,(a3)+                                  ; $09536
@@ -206,10 +206,10 @@ DrawFighterRed_Loop2:
 		swap    d2                                        ; $09576
 		swap    d3                                        ; $09578
 		tst.w   d5                                        ; $0957a
-		beq.b   L_09584                                   ; $0957c
+		beq.b   DrawFighterRed_NoMask                     ; $0957c
 		or.l    d3,(a4)                                   ; $0957e
 		lea.l   $28(a4),a4                                ; $09580
-L_09584:
+DrawFighterRed_NoMask:
 		not.l   d3                                        ; $09584
 		move.l  d3,d4                                     ; $09586
 		and.l   (a1),d4                                   ; $09588
@@ -229,14 +229,14 @@ L_09584:
 		adda.l  a2,a1                                     ; $095b0
 		dbra    d6,DrawFighterRed_Loop2                   ; $095b2
 		bra.w   DrawFighterRed_Loop                       ; $095b6
-L_095ba:
+DrawFighterRed_Done:
 		move.l  a3,(EraseListWrite).w                     ; $095ba
 		move.b  (FighterFrame+1).w,d0                     ; $095be
 		move.b  (FighterFacing+1).w,d1                    ; $095c2
 		jsr     (DrawShadow).l                            ; $095c6
 DrawFighterRed_Exit:
 		rts                                               ; $095cc
-; --- DrawFighterBlue: called from DrawBlast
+; --- DrawFighterBlue: called from DrawBlast_Draw
 DrawFighterBlue:
 		clr.w   d0                                        ; $095ce
 		suba.l  a1,a1                                     ; $095d0
@@ -244,9 +244,9 @@ DrawFighterBlue:
 		asl.w   #$2,d0                                    ; $095d6
 		lea.l   (FighterFrameTable).l,a0                  ; $095d8
 		tst.b   (FighterFacing+2).w                       ; $095de
-		beq.w   L_095ec                                   ; $095e2
+		beq.w   DrawFighterBlue_Frame                     ; $095e2
 		lea.l   (FighterFrameTableMirrored).l,a0          ; $095e6
-L_095ec:
+DrawFighterBlue_Frame:
 		move.l  (a0,d0.w),d0                              ; $095ec
 		tst.l   d0                                        ; $095f0
 		beq.w   DrawFighterBlue_Exit                      ; $095f2
@@ -268,7 +268,7 @@ L_095ec:
 DrawFighterBlue_Loop:
 		movea.w (a0)+,a1                                  ; $09630
 		move.w  (a0)+,d6                                  ; $09632
-		beq.w   L_096b8                                   ; $09634
+		beq.w   DrawFighterBlue_Done                      ; $09634
 		adda.l  a5,a1                                     ; $09638
 		move.l  a1,(a3)+                                  ; $0963a
 		move.w  d6,(a3)+                                  ; $0963c
@@ -301,10 +301,10 @@ DrawFighterBlue_Loop2:
 		swap    d2                                        ; $0967c
 		swap    d3                                        ; $0967e
 		tst.w   d5                                        ; $09680
-		beq.b   L_0968a                                   ; $09682
+		beq.b   DrawFighterBlue_NoMask                    ; $09682
 		or.l    d3,(a4)                                   ; $09684
 		lea.l   $28(a4),a4                                ; $09686
-L_0968a:
+DrawFighterBlue_NoMask:
 		not.l   d3                                        ; $0968a
 		move.l  d3,d4                                     ; $0968c
 		and.l   (a1),d4                                   ; $0968e
@@ -321,7 +321,7 @@ L_0968a:
 		adda.l  a2,a1                                     ; $096ae
 		dbra    d6,DrawFighterBlue_Loop2                  ; $096b0
 		bra.w   DrawFighterBlue_Loop                      ; $096b4
-L_096b8:
+DrawFighterBlue_Done:
 		move.l  a3,(EraseListWrite).w                     ; $096b8
 		move.b  (FighterFrame+2).w,d0                     ; $096bc
 		move.b  (FighterFacing+2).w,d1                    ; $096c0
@@ -347,7 +347,7 @@ RecordSpriteMask:
 ; ShowFighterMask / ShowSpriteMask (unused) copy a mask onto the
 ; screen, a debugging aid.
 ;-----------------------------------------------------------------------------
-; Called from GS5_BonusBalls, GS7_BonusBombs, ResetBout
+; Called from GS5_BonusBalls, GS5_NextPlayer, GS5_RoundOver, GS7_BonusBombs, GS7_RoundOver, ResetBout
 ClearHitMasks:
 		lea.l   $66e20.l,a0                               ; $096e0
 		move.w  #$c7,d7                                   ; $096e6
@@ -418,37 +418,37 @@ CopyMaskToScreen_Loop:
 ; there is one; otherwise count IdleCounter. Idle too long (or T
 ; pressed in early rounds) gives move 32, trousers falling down.
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter, ComputerOpponent, PlaceFighters
+; Called from AnimateFighter_Restart, ComputerOpponent, PlaceFighters
 NextMove:
 		nop                                               ; $097b0
 		lea.l   (RequestedMove).w,a0                      ; $097b2
 		clr.w   d0                                        ; $097b6
 		clr.w   d1                                        ; $097b8
 		move.b  (a0,d2.w),d0                              ; $097ba
-		bne.w   L_09832                                   ; $097be
+		bne.w   StartMove_Requested                       ; $097be
 		move.b  (CurrentFighter).w,d1                     ; $097c2
 		lea.l   (IdleCounter).w,a0                        ; $097c6
 		addq.b  #$1,(a0,d1.w)                             ; $097ca
-		bmi.w   L_097f4                                   ; $097ce
+		bmi.w   NextMove_Idle                             ; $097ce
 		move.b  (RoundNumber).w,d1                        ; $097d2
 		cmpi.w  #$5,d1                                    ; $097d6
-		bge.w   L_0983a                                   ; $097da
+		bge.w   StartMove_Set                             ; $097da
 		lea.l   (LastKey).w,a0                            ; $097de
 		cmpi.b  #$14,(a0)                                 ; $097e2
-		bne.w   L_097ec                                   ; $097e6
-		bra.b   L_0980a                                   ; $097ea
-L_097ec:
+		bne.w   NextMove_Stance                           ; $097e6
+		bra.b   NextMove_Trousers                         ; $097ea
+NextMove_Stance:
 		clr.w   d0                                        ; $097ec
-		jmp     (L_0983a).l                               ; $097ee
-L_097f4:
+		jmp     (StartMove_Set).l                         ; $097ee
+NextMove_Idle:
 		move.w  d0,-(a7)                                  ; $097f4
 		jsr     (Random).w                                ; $097f6
 		move.b  d0,d1                                     ; $097fa
 		move.w  (a7)+,d0                                  ; $097fc
 		andi.w  #$7f,d1                                   ; $097fe
 		cmpi.b  #$8,d1                                    ; $09802
-		bge.w   L_0983a                                   ; $09806
-L_0980a:
+		bge.w   StartMove_Set                             ; $09806
+NextMove_Trousers:
 		move.w  #$20,d0                                   ; $0980a
 		lea.l   (CurrentMove).w,a0                        ; $0980e
 		move.b  d0,(a0,d2.w)                              ; $09812
@@ -458,7 +458,7 @@ L_0980a:
 		addq.b  #$1,d0                                    ; $09820
 		lea.l   (IdleCounter).w,a0                        ; $09822
 		move.b  d0,(a0,d2.w)                              ; $09826
-		jmp     (L_09844).l                               ; $0982a
+		jmp     (StartMove_Steps).l                       ; $0982a
 
 ;-----------------------------------------------------------------------------
 ; StartMove - d0 = move, d2 = fighter: CurrentMove = d0,
@@ -466,17 +466,17 @@ L_0980a:
 ; flag and step-flag variables. (The entry at $9832 also sets
 ; IdleCounter to the move number.)
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract, HitCheck (+1 more)
+; Called from AnimateFighter_GetUpMove, GS5_StartTurn, GS6_PauseMode, GS7_NextPlayer, GS7_StartTurn, GS8_Attract (+2 more)
 StartMove:
 		nop                                               ; $09830
-L_09832:
+StartMove_Requested:
 		lea.l   (IdleCounter).w,a0                        ; $09832
 		move.b  d0,(a0,d2.w)                              ; $09836
-L_0983a:
+StartMove_Set:
 		lea.l   (CurrentMove).w,a0                        ; $0983a
 		move.b  d0,(a0,d2.w)                              ; $0983e
 		move.w  d0,d1                                     ; $09842
-L_09844:
+StartMove_Steps:
 		lea.l   (MoveStartStep).l,a0                      ; $09844
 		move.b  (a0,d1.w),d0                              ; $0984a
 		lea.l   (CurrentStep).w,a0                        ; $0984e
@@ -524,7 +524,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from AttractFighterLoop, BombsFrame, FighterControl, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs
+; Called from AttractFighterLoop, BombsFrame_Input, FighterControl, GS5_StartTurn, GS6_PauseMode, GS7_StartTurn
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa
@@ -532,18 +532,18 @@ AnimateFighter:
 		move.b  (CurrentFighter).w,d2                     ; $098fe
 		move.b  (GameState).w,d0                          ; $09902
 		cmpi.b  #$6,d0                                    ; $09906
-		bne.w   L_09914                                   ; $0990a
-		jmp     (L_09a2c).l                               ; $0990e
-L_09914:
+		bne.w   AnimateFighter_Down                       ; $0990a
+		jmp     (AnimateFighter_Restart).l                ; $0990e
+AnimateFighter_Down:
 		lea.l   (OnFloor).w,a0                            ; $09914
 		move.b  (a0,d2.w),d0                              ; $09918
-		beq.w   L_099b2                                   ; $0991c
+		beq.w   AnimateFighter_Standing                   ; $0991c
 		lea.l   (DownTimer).w,a0                          ; $09920
 		move.b  (a0,d2.w),d0                              ; $09924
-		bne.w   L_099ac                                   ; $09928
+		bne.w   AnimateFighter_Done                       ; $09928
 		lea.l   (HumanControlled).w,a0                    ; $0992c
 		move.b  (a0,d2.w),d0                              ; $09930
-		bne.w   L_09998                                   ; $09934
+		bne.w   AnimateFighter_Recover                    ; $09934
 		move.b  (Difficulty).w,d1                         ; $09938
 		lea.l   (RecoverTimer).w,a0                       ; $0993c
 		move.b  (a0,d2.w),d0                              ; $09940
@@ -551,36 +551,36 @@ L_09914:
 		clr.w   d3                                        ; $0994a
 		move.b  (a0,d1.w),d3                              ; $0994c
 		cmp.w   d3,d0                                     ; $09950
-		beq.w   L_0995a                                   ; $09952
-		bge.w   L_099ac                                   ; $09956
-L_0995a:
+		beq.w   AnimateFighter_GetUp                      ; $09952
+		bge.w   AnimateFighter_Done                       ; $09956
+AnimateFighter_GetUp:
 		move.b  #$23,d1                                   ; $0995a
 		lea.l   (FighterFrame).w,a0                       ; $0995e
 		move.b  (a0,d2.w),d0                              ; $09962
 		cmpi.b  #$27,d0                                   ; $09966
-		beq.w   L_0997a                                   ; $0996a
+		beq.w   AnimateFighter_GetUpMove                  ; $0996a
 		addq.b  #$1,d1                                    ; $0996e
 		cmpi.b  #$2b,d0                                   ; $09970
-		beq.w   L_0997a                                   ; $09974
+		beq.w   AnimateFighter_GetUpMove                  ; $09974
 		addq.b  #$1,d1                                    ; $09978
-L_0997a:
+AnimateFighter_GetUpMove:
 		lea.l   (RequestedMove).w,a0                      ; $0997a
 		clr.b   (a0,d2.w)                                 ; $0997e
 		lea.l   (HitTaken).w,a0                           ; $09982
 		clr.b   (a0,d2.w)                                 ; $09986
 		move.b  d1,d0                                     ; $0998a
 		jsr     (StartMove).l                             ; $0998c
-		jmp     (L_099ac).l                               ; $09992
-L_09998:
+		jmp     (AnimateFighter_Done).l                   ; $09992
+AnimateFighter_Recover:
 		lea.l   (RequestedMove).w,a0                      ; $09998
 		move.b  (a0,d2.w),d0                              ; $0999c
-		bne.b   L_0995a                                   ; $099a0
+		bne.b   AnimateFighter_GetUp                      ; $099a0
 		lea.l   (RecoverTimer).w,a0                       ; $099a2
 		move.b  (a0,d2.w),d0                              ; $099a6
-		beq.b   L_0995a                                   ; $099aa
-L_099ac:
+		beq.b   AnimateFighter_GetUp                      ; $099aa
+AnimateFighter_Done:
 		jmp     (AnimateFighter_Exit).l                   ; $099ac
-L_099b2:
+AnimateFighter_Standing:
 		lea.l   (FighterFacing).w,a0                      ; $099b2
 		move.b  (a0,d2.w),d0                              ; $099b6
 		andi.w  #$1,d0                                    ; $099ba
@@ -589,41 +589,41 @@ L_099b2:
 		move.b  (a0,d2.w),d0                              ; $099c6
 		andi.w  #$1,d0                                    ; $099ca
 		move.b  d0,(a0,d2.w)                              ; $099ce
-		beq.w   L_09a2c                                   ; $099d2
+		beq.w   AnimateFighter_Restart                    ; $099d2
 		lea.l   (RequestedMove).w,a0                      ; $099d6
 		move.b  (a0,d2.w),d0                              ; $099da
 		lea.l   (CurrentMove).w,a0                        ; $099de
 		clr.w   d3                                        ; $099e2
 		move.b  (a0,d2.w),d3                              ; $099e4
 		cmp.w   d3,d0                                     ; $099e8
-		beq.w   L_099f8                                   ; $099ea
+		beq.w   AnimateFighter_CheckHeld                  ; $099ea
 		clr.w   d0                                        ; $099ee
 		lea.l   (MoveHeld).w,a0                           ; $099f0
 		move.b  d0,(a0,d2.w)                              ; $099f4
-L_099f8:
+AnimateFighter_CheckHeld:
 		lea.l   (MoveHeld).w,a0                           ; $099f8
 		move.b  (a0,d2.w),d0                              ; $099fc
-		bne.w   L_09a1a                                   ; $09a00
+		bne.w   AnimateFighter_CheckHalted                ; $09a00
 		lea.l   (StopPoint).w,a0                          ; $09a04
 		move.b  (a0,d2.w),d0                              ; $09a08
-		beq.w   L_09a1a                                   ; $09a0c
+		beq.w   AnimateFighter_CheckHalted                ; $09a0c
 		lea.l   (MoveHalted).w,a0                         ; $09a10
 		move.b  #$1,(a0,d2.w)                             ; $09a14
-L_09a1a:
+AnimateFighter_CheckHalted:
 		lea.l   (MoveHalted).w,a0                         ; $09a1a
 		move.b  (a0,d2.w),d0                              ; $09a1e
-		beq.w   L_09a2c                                   ; $09a22
-		jmp     (L_09c62).l                               ; $09a26
-L_09a2c:
+		beq.w   AnimateFighter_Restart                    ; $09a22
+		jmp     (AnimateFighter_Halted).l                 ; $09a26
+AnimateFighter_Restart:
 		lea.l   (MoveFirstStep).w,a0                      ; $09a2c
 		lea.l   (CurrentStep).w,a1                        ; $09a30
 		move.b  (a0,d2.w),(a1,d2.w)                       ; $09a34
 		lea.l   (CurrentMove).w,a0                        ; $09a3a
 		move.b  (a0,d2.w),d0                              ; $09a3e
-		bne.w   L_09a4c                                   ; $09a42
+		bne.w   AnimateFighter_Step                       ; $09a42
 AnimateFighter_Loop:
 		jsr     (NextMove).l                              ; $09a46
-L_09a4c:
+AnimateFighter_Step:
 		lea.l   (CurrentMove).w,a0                        ; $09a4c
 		move.b  (a0,d2.w),d1                              ; $09a50
 		lea.l   (CurrentStep).w,a0                        ; $09a54
@@ -632,17 +632,17 @@ L_09a4c:
 		lea.l   (MoveStartStep+1).l,a0                    ; $09a5e
 		move.b  (a0,d1.w),d3                              ; $09a64
 		cmp.w   d3,d0                                     ; $09a68
-		blt.w   L_09a74                                   ; $09a6a
+		blt.w   AnimateFighter_Frame                      ; $09a6a
 		jmp     (AnimateFighter_Loop).l                   ; $09a6e
-L_09a74:
+AnimateFighter_Frame:
 		lea.l   (CurrentStep).w,a0                        ; $09a74
 		move.b  (a0,d2.w),d1                              ; $09a78
 		lea.l   (MoveStepFrame).l,a0                      ; $09a7c
 		move.b  (a0,d1.w),d0                              ; $09a82
 		cmpi.b  #$57,d0                                   ; $09a86
-		ble.w   L_09a92                                   ; $09a8a
+		ble.w   AnimateFighter_SetFrame                   ; $09a8a
 		move.b  #$57,d0                                   ; $09a8e
-L_09a92:
+AnimateFighter_SetFrame:
 		lea.l   (FighterFrame).w,a0                       ; $09a92
 		move.b  d0,(a0,d2.w)                              ; $09a96
 		lea.l   (StepFlags).w,a0                          ; $09a9a
@@ -660,24 +660,24 @@ L_09a92:
 		move.b  d0,(a0,d2.w)                              ; $09ace
 		lea.l   (HumanControlled).w,a0                    ; $09ad2
 		move.b  (a0,d2.w),d0                              ; $09ad6
-		beq.w   L_09be6                                   ; $09ada
+		beq.w   AnimateFighter_TurnFlag                   ; $09ada
 		move.b  (GameState).w,d0                          ; $09ade
 		cmpi.b  #$6,d0                                    ; $09ae2
-		beq.w   L_09be6                                   ; $09ae6
+		beq.w   AnimateFighter_TurnFlag                   ; $09ae6
 		lea.l   (StepFlags).w,a0                          ; $09aea
 		move.b  (a0,d2.w),d0                              ; $09aee
 		andi.w  #$8,d0                                    ; $09af2
-		beq.w   L_09b7e                                   ; $09af6
+		beq.w   AnimateFighter_Interrupt                  ; $09af6
 		lea.l   (RequestedMove).w,a0                      ; $09afa
 		move.b  (a0,d2.w),d0                              ; $09afe
 		lea.l   (CurrentMove).w,a0                        ; $09b02
 		clr.w   d3                                        ; $09b06
 		move.b  (a0,d2.w),d3                              ; $09b08
 		cmp.w   d3,d0                                     ; $09b0c
-		beq.w   L_09b4c                                   ; $09b0e
+		beq.w   AnimateFighter_Hold                       ; $09b0e
 		lea.l   (HoldCounter).w,a0                        ; $09b12
 		move.b  (a0,d2.w),d0                              ; $09b16
-		beq.w   L_09b7e                                   ; $09b1a
+		beq.w   AnimateFighter_Interrupt                  ; $09b1a
 		clr.b   (a0,d2.w)                                 ; $09b1e
 		lea.l   (MoveHalted).w,a0                         ; $09b22
 		clr.b   (a0,d2.w)                                 ; $09b26
@@ -689,78 +689,78 @@ L_09a92:
 		move.b  d1,d0                                     ; $09b3c
 		lea.l   (MoveFirstStep).w,a0                      ; $09b3e
 		move.b  d0,(a0,d2.w)                              ; $09b42
-		jmp     (L_099b2).l                               ; $09b46
-L_09b4c:
+		jmp     (AnimateFighter_Standing).l               ; $09b46
+AnimateFighter_Hold:
 		lea.l   (HoldCounter).w,a0                        ; $09b4c
 		move.b  (a0,d2.w),d0                              ; $09b50
-		bne.w   L_09b5e                                   ; $09b54
+		bne.w   AnimateFighter_HoldCount                  ; $09b54
 		jsr     (StepMoveX).l                             ; $09b58
-L_09b5e:
+AnimateFighter_HoldCount:
 		move.b  (CurrentFighter).w,d1                     ; $09b5e
 		lea.l   (HoldCounter).w,a0                        ; $09b62
 		clr.w   d7                                        ; $09b66
 		move.b  (a0,d1.w),d7                              ; $09b68
 		cmpi.w  #$78,d7                                   ; $09b6c
-		bge.w   L_09b78                                   ; $09b70
+		bge.w   AnimateFighter_Held                       ; $09b70
 		addq.b  #$1,(a0,d1.w)                             ; $09b74
-L_09b78:
+AnimateFighter_Held:
 		jmp     (AnimateFighter_Exit).l                   ; $09b78
-L_09b7e:
+AnimateFighter_Interrupt:
 		lea.l   (StepFlags).w,a0                          ; $09b7e
 		move.b  (a0,d2.w),d0                              ; $09b82
 		andi.w  #$10,d0                                   ; $09b86
-		beq.w   L_09be6                                   ; $09b8a
+		beq.w   AnimateFighter_TurnFlag                   ; $09b8a
 		lea.l   (MoveHeld).w,a0                           ; $09b8e
 		move.b  (a0,d2.w),d0                              ; $09b92
-		bne.w   L_09be6                                   ; $09b96
+		bne.w   AnimateFighter_TurnFlag                   ; $09b96
 		lea.l   (CurrentMove).w,a0                        ; $09b9a
 		move.b  (a0,d2.w),d0                              ; $09b9e
 		cmpi.b  #$3,d0                                    ; $09ba2
-		beq.w   L_09bbe                                   ; $09ba6
+		beq.w   AnimateFighter_NewMove                    ; $09ba6
 		cmpi.b  #$7,d0                                    ; $09baa
-		beq.w   L_09bc4                                   ; $09bae
+		beq.w   AnimateFighter_WalkBackStop               ; $09bae
 		lea.l   (RequestedMove).w,a0                      ; $09bb2
 		move.b  (a0,d2.w),d0                              ; $09bb6
-		beq.w   L_09be6                                   ; $09bba
-L_09bbe:
+		beq.w   AnimateFighter_TurnFlag                   ; $09bba
+AnimateFighter_NewMove:
 		jmp     (AnimateFighter_Loop).l                   ; $09bbe
-L_09bc4:
+AnimateFighter_WalkBackStop:
 		move.w  #$3,d0                                    ; $09bc4
 		lea.l   (FighterFacing).w,a0                      ; $09bc8
 		move.b  (a0,d2.w),d1                              ; $09bcc
-		bne.w   L_09bd8                                   ; $09bd0
+		bne.w   AnimateFighter_WalkBackX                  ; $09bd0
 		move.w  #$fd,d0                                   ; $09bd4
-L_09bd8:
+AnimateFighter_WalkBackX:
 		lea.l   (FighterX).w,a0                           ; $09bd8
 		add.b   d0,(a0,d2.w)                              ; $09bdc
 		jmp     (AnimateFighter_Loop).l                   ; $09be0
-L_09be6:
+AnimateFighter_TurnFlag:
 		lea.l   (StepFlags).w,a0                          ; $09be6
 		move.b  (a0,d2.w),d0                              ; $09bea
 		andi.w  #$2,d0                                    ; $09bee
-		beq.w   L_09c0a                                   ; $09bf2
+		beq.w   AnimateFighter_TopFlag                    ; $09bf2
 		lea.l   (FighterFacing).w,a0                      ; $09bf6
 		eori.b  #$1,(a0,d2.w)                             ; $09bfa
 		lea.l   (TurnedRound).w,a0                        ; $09c00
 		move.b  #$1,(a0,d2.w)                             ; $09c04
-L_09c0a:
+AnimateFighter_TopFlag:
 		lea.l   (StepFlags).w,a0                          ; $09c0a
 		move.b  (a0,d2.w),d0                              ; $09c0e
 		andi.w  #$1,d0                                    ; $09c12
-		beq.w   L_09c26                                   ; $09c16
+		beq.w   AnimateFighter_FloorFlag                  ; $09c16
 		cmpi.b  #$2,d2                                    ; $09c1a
-		bge.w   L_09c26                                   ; $09c1e
+		bge.w   AnimateFighter_FloorFlag                  ; $09c1e
 		move.b  d2,(TopFighter).w                         ; $09c22
-L_09c26:
+AnimateFighter_FloorFlag:
 		lea.l   (StepFlags).w,a0                          ; $09c26
 		move.b  (a0,d2.w),d0                              ; $09c2a
 		andi.w  #$20,d0                                   ; $09c2e
-		beq.w   L_09c48                                   ; $09c32
+		beq.w   AnimateFighter_NextStep                   ; $09c32
 		lea.l   (OnFloor).w,a0                            ; $09c36
 		move.b  #$1,(a0,d2.w)                             ; $09c3a
 		lea.l   (ImpactFlash).w,a0                        ; $09c40
 		clr.b   (a0,d2.w)                                 ; $09c44
-L_09c48:
+AnimateFighter_NextStep:
 		jsr     (StepMoveX).l                             ; $09c48
 		lea.l   (CurrentStep).w,a0                        ; $09c4e
 		move.b  (a0,d2.w),d1                              ; $09c52
@@ -769,7 +769,7 @@ L_09c48:
 		move.b  d1,(a0,d2.w)                              ; $09c5c
 AnimateFighter_Exit:
 		rts                                               ; $09c60
-L_09c62:
+AnimateFighter_Halted:
 		lea.l   (CurrentStep).w,a0                        ; $09c62
 		move.b  (a0,d2.w),d1                              ; $09c66
 		subq.b  #$1,d1                                    ; $09c6a
@@ -781,9 +781,9 @@ L_09c62:
 		lea.l   (MoveStartStep).l,a0                      ; $09c7c
 		move.b  (a0,d1.w),d3                              ; $09c82
 		cmp.w   d3,d0                                     ; $09c86
-		bge.w   L_09c92                                   ; $09c88
+		bge.w   AnimateFighter_HaltedFrame                ; $09c88
 		jmp     (AnimateFighter_Loop).l                   ; $09c8c
-L_09c92:
+AnimateFighter_HaltedFrame:
 		lea.l   (CurrentStep).w,a0                        ; $09c92
 		move.b  (a0,d2.w),d1                              ; $09c96
 		lea.l   (MoveStepFrame).l,a0                      ; $09c9a
@@ -797,16 +797,16 @@ L_09c92:
 		eor.b   d3,d0                                     ; $09cbc
 		jsr     (StepMoveXFacing).l                       ; $09cbe
 		rts                                               ; $09cc4
-; --- StepMoveX: called from AnimateFighter
+; --- StepMoveX: called from AnimateFighter_Hold, AnimateFighter_NextStep
 StepMoveX:
 		lea.l   (CurrentStep).w,a0                        ; $09cc6
 		clr.w   d1                                        ; $09cca
 		move.b  (a0,d2.w),d1                              ; $09ccc
 		lea.l   (FighterFacing).w,a0                      ; $09cd0
 		move.b  (a0,d2.w),d0                              ; $09cd4
-; --- StepMoveXFacing: called from AnimateFighter
+; --- StepMoveXFacing: called from AnimateFighter_HaltedFrame
 StepMoveXFacing:
-		beq.w   L_09d18                                   ; $09cd8
+		beq.w   StepMoveX_Forward                         ; $09cd8
 		lea.l   (FighterX).w,a0                           ; $09cdc
 		move.b  (a0,d2.w),d0                              ; $09ce0
 		lea.l   (MoveStepDX).l,a1                         ; $09ce4
@@ -820,8 +820,8 @@ StepMoveXFacing:
 		lea.l   (FrameWidths).l,a0                        ; $09d04
 		sub.b   (a0,d1.w),d0                              ; $09d0a
 		move.b  d0,(AiRowOffset).w                        ; $09d0e
-		jmp     (L_09d48).l                               ; $09d12
-L_09d18:
+		jmp     (StepMoveX_Clamp).l                       ; $09d12
+StepMoveX_Forward:
 		lea.l   (FighterX).w,a0                           ; $09d18
 		move.b  (a0,d2.w),d0                              ; $09d1c
 		lea.l   (MoveStepDX).l,a1                         ; $09d20
@@ -833,7 +833,7 @@ L_09d18:
 		lea.l   (FrameWidths).l,a0                        ; $09d3a
 		add.b   (a0,d1.w),d0                              ; $09d40
 		move.b  d0,(AiPick).w                             ; $09d44
-L_09d48:
+StepMoveX_Clamp:
 		move.w  #$11,d0                                   ; $09d48
 		move.b  d0,(HofRowNumber).w                       ; $09d4c
 		clr.w   d0                                        ; $09d50
@@ -841,46 +841,46 @@ L_09d48:
 		move.b  (HofRowNumber).w,d0                       ; $09d54
 		move.b  (AiRowOffset).w,d3                        ; $09d58
 		cmp.w   d3,d0                                     ; $09d5c
-		blt.w   L_09da8                                   ; $09d5e
+		blt.w   StepMoveX_Right                           ; $09d5e
 		lea.l   (FighterFacing).w,a0                      ; $09d62
 		move.b  (a0,d2.w),d0                              ; $09d66
-		bne.w   L_09d80                                   ; $09d6a
+		bne.w   StepMoveX_Left                            ; $09d6a
 		move.b  (HofRowNumber).w,d0                       ; $09d6e
 		lea.l   (FighterX).w,a0                           ; $09d72
 		move.b  d0,(a0,d2.w)                              ; $09d76
-		jmp     (L_09dec).l                               ; $09d7a
-L_09d80:
+		jmp     (StepMoveX_Check).l                       ; $09d7a
+StepMoveX_Left:
 		clr.w   d0                                        ; $09d80
 		move.b  (HofRowNumber).w,d0                       ; $09d82
 		lea.l   (FrameWidths).l,a0                        ; $09d86
 		add.b   (a0,d1.w),d0                              ; $09d8c
 		subi.w  #$28,d0                                   ; $09d90
-		bpl.w   L_09d9a                                   ; $09d94
+		bpl.w   StepMoveX_SetLeft                         ; $09d94
 		clr.w   d0                                        ; $09d98
-L_09d9a:
+StepMoveX_SetLeft:
 		lea.l   (FighterX).w,a0                           ; $09d9a
 		move.b  d0,(a0,d2.w)                              ; $09d9e
-		jmp     (L_09dec).l                               ; $09da2
-L_09da8:
+		jmp     (StepMoveX_Check).l                       ; $09da2
+StepMoveX_Right:
 		move.w  #$ae,d0                                   ; $09da8
 		clr.w   d3                                        ; $09dac
 		move.b  (AiPick).w,d3                             ; $09dae
 		cmp.w   d3,d0                                     ; $09db2
-		bge.w   L_09dec                                   ; $09db4
+		bge.w   StepMoveX_Check                           ; $09db4
 		lea.l   (FighterFacing).w,a0                      ; $09db8
 		move.b  (a0,d2.w),d0                              ; $09dbc
-		bne.w   L_09de0                                   ; $09dc0
+		bne.w   StepMoveX_SetRight                        ; $09dc0
 		move.w  #$ae,d0                                   ; $09dc4
 		lea.l   (FrameWidths).l,a0                        ; $09dc8
 		sub.b   (a0,d1.w),d0                              ; $09dce
 		lea.l   (FighterX).w,a0                           ; $09dd2
 		move.b  d0,(a0,d2.w)                              ; $09dd6
-		jmp     (L_09dec).l                               ; $09dda
-L_09de0:
+		jmp     (StepMoveX_Check).l                       ; $09dda
+StepMoveX_SetRight:
 		move.w  #$86,d0                                   ; $09de0
 		lea.l   (FighterX).w,a0                           ; $09de4
 		move.b  d0,(a0,d2.w)                              ; $09de8
-L_09dec:
+StepMoveX_Check:
 		lea.l   (FighterX).w,a0                           ; $09dec
 		clr.w   d0                                        ; $09df0
 		move.b  (a0,d2.w),d0                              ; $09df2

@@ -730,7 +730,7 @@ L_06564:
 ;-----------------------------------------------------------------------------
 ; WaitMessage - keep drawing frames until MessageTimer runs out
 ;-----------------------------------------------------------------------------
-; Called from CheckPauseKey, GS3_BoutOver, GS4_HallOfFame
+; Called from CheckPauseKey, GS3_BoutOver, GS4_ClearPlayers, GS4_NotQualified, GS4_SetRows
 WaitMessage:
 		tst.w   (CodeMsgTimer).w                          ; $0656c
 		beq.w   L_0657c                                   ; $06570
@@ -754,7 +754,7 @@ GameSpeedTable:
 ; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
 ; F6-F10 speed keys change.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, BoutOverFrame, CodeMessageFrame_Wait, DrawPauseFighters (+5 more)
+; Called from BallsFrame_Wait, BombsFrame_Animate, BombsSetup, BoutOverFrame, CodeMessageFrame_Wait, DrawPauseFighters (+6 more)
 WaitFrame:
 		clr.w   d2                                        ; $065a6
 		move.b  (GameSpeed).w,d2                          ; $065a8

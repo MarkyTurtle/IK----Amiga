@@ -21,12 +21,12 @@ GS4_HallOfFame:
 		clr.w   d2                                        ; $0a114
 		clr.w   d3                                        ; $0a116
 		move.b  (HofPlayer).w,d0                          ; $0a118
-		bpl.w   L_0a132                                   ; $0a11c
-L_0a120:
+		bpl.w   GS4_CheckPlayers                          ; $0a11c
+GS4_SortAndShow:
 		jsr     (SortHof).l                               ; $0a120
 		jsr     (HofDemo).l                               ; $0a126
-		jmp     (L_0a304).l                               ; $0a12c
-L_0a132:
+		jmp     (GS4_Done).l                              ; $0a12c
+GS4_CheckPlayers:
 		move.b  #$1e,(PlayerIconFlash).w                  ; $0a132
 		move.b  #$1e,(PlayerIconFlash+1).w                ; $0a138
 		clr.w   d2                                        ; $0a13e
@@ -38,16 +38,16 @@ GS4_HallOfFame_Loop:
 		cmpi.b  #$32,d2                                   ; $0a14c
 		blt.b   GS4_HallOfFame_Loop                       ; $0a150
 		move.b  (ThirdPlace).w,d2                         ; $0a152
-		beq.w   L_0a15e                                   ; $0a156
+		beq.w   GS4_AddPlayer                             ; $0a156
 		move.w  #$3,d2                                    ; $0a15a
-L_0a15e:
+GS4_AddPlayer:
 		move.b  #$1,(HofNewFlag+50).w                     ; $0a15e
 		lea.l   (PlayerScores).w,a0                       ; $0a164
 		move.b  $1(a0,d2.w),(HofScoreLow+50).w            ; $0a168
 		move.b  (a0,d2.w),(HofScoreHigh+50).w             ; $0a16e
 		move.b  (a0,d2.w),d0                              ; $0a174
 		add.b   $1(a0,d2.w),d0                            ; $0a178
-		beq.w   L_0a1b2                                   ; $0a17c
+		beq.w   GS4_ClearPlayers                          ; $0a17c
 		move.b  #$c,d0                                    ; $0a180
 		move.b  d0,(HofInitial1+50).w                     ; $0a184
 		move.b  d0,(HofInitial2+50).w                     ; $0a188
@@ -55,12 +55,12 @@ L_0a15e:
 		move.w  #$31,d1                                   ; $0a190
 		move.w  #$32,d2                                   ; $0a194
 		jsr     (CompareHof).l                            ; $0a198
-		blt.w   L_0a1de                                   ; $0a19e
-L_0a1a2:
+		blt.w   GS4_Qualified                             ; $0a19e
+GS4_NotQualified:
 		move.b  #$13,(RequestedMessage).w                 ; $0a1a2
 		move.b  #$c8,(MessageTimer).w                     ; $0a1a8
 		jsr     (WaitMessage).w                           ; $0a1ae
-L_0a1b2:
+GS4_ClearPlayers:
 		clr.b   (HumanControlled).w                       ; $0a1b2
 		clr.b   (HumanControlled+1).w                     ; $0a1b6
 		move.w  #$1,d2                                    ; $0a1ba
@@ -70,33 +70,33 @@ L_0a1b2:
 		move.b  #$14,(RequestedMessage).w                 ; $0a1c8
 		move.b  #$96,(MessageTimer).w                     ; $0a1ce
 		jsr     (WaitMessage).w                           ; $0a1d4
-		jmp     (L_0a120).l                               ; $0a1d8
-L_0a1de:
+		jmp     (GS4_SortAndShow).l                       ; $0a1d8
+GS4_Qualified:
 		jsr     (SortHof).l                               ; $0a1de
 		clr.w   d2                                        ; $0a1e4
 GS4_HallOfFame_Loop2:
 		lea.l   (HofNewFlag).w,a0                         ; $0a1e6
 		clr.w   d0                                        ; $0a1ea
 		move.b  (a0,d2.w),d0                              ; $0a1ec
-		bne.w   L_0a202                                   ; $0a1f0
+		bne.w   GS4_FoundEntry                            ; $0a1f0
 		addq.b  #$1,d2                                    ; $0a1f4
 		cmpi.b  #$32,d2                                   ; $0a1f6
 		blt.b   GS4_HallOfFame_Loop2                      ; $0a1fa
-		jmp     (L_0a1a2).l                               ; $0a1fc
-L_0a202:
+		jmp     (GS4_NotQualified).l                      ; $0a1fc
+GS4_FoundEntry:
 		move.b  d2,(HofNewPos).w                          ; $0a202
 		clr.w   d1                                        ; $0a206
 		move.b  d2,d0                                     ; $0a208
 		cmpi.b  #$6,d0                                    ; $0a20a
-		blt.w   L_0a22c                                   ; $0a20e
+		blt.w   GS4_SetRows                               ; $0a20e
 		clr.w   d0                                        ; $0a212
 		move.b  (HofNewPos).w,d1                          ; $0a214
 		cmpi.b  #$2d,d2                                   ; $0a218
-		blt.w   L_0a22c                                   ; $0a21c
+		blt.w   GS4_SetRows                               ; $0a21c
 		move.b  (HofNewPos).w,d0                          ; $0a220
 		subi.b  #$2d,d0                                   ; $0a224
 		move.w  #$2d,d1                                   ; $0a228
-L_0a22c:
+GS4_SetRows:
 		move.b  d0,(HofEntryRow).w                        ; $0a22c
 		move.b  d1,(HofTopRow).w                          ; $0a230
 		move.b  #$12,(RequestedMessage).w                 ; $0a234
@@ -150,7 +150,7 @@ GS4_HallOfFame_Loop3:
 		clr.w   (BorderOn).w                              ; $0a2f4
 		jsr     (RestoreFightArea).l                      ; $0a2f8
 		jsr     (RestoreMessageBand).l                    ; $0a2fe
-L_0a304:
+GS4_Done:
 		move.b  #$8,(GameState).w                         ; $0a304
 		clr.w   d0                                        ; $0a30a
 		move.b  d0,(HumanControlled).w                    ; $0a30c
@@ -168,7 +168,7 @@ L_0a304:
 ; scrolls up from row 49 by itself; then keys $48/$50 (LastKey)
 ; scroll it by hand, until SlowTimer reaches 5
 ;-----------------------------------------------------------------------------
-; Called from GS4_HallOfFame
+; Called from GS4_SortAndShow
 HofDemo:
 		move.w  #$2,d2                                    ; $0a32c
 		clr.w   d0                                        ; $0a330
@@ -207,15 +207,15 @@ HofDemo_Loop2:
 		jsr     (FighterControlNoInput).w                 ; $0a3ba
 		jsr     (HofFrame).l                              ; $0a3be
 		tst.b   (HofTopRow).w                             ; $0a3c4
-		beq.w   L_0a436                                   ; $0a3c8
+		beq.w   HofDemo_Wait                              ; $0a3c8
 		cmpi.b  #$48,(LastKey).w                          ; $0a3cc
-		beq.w   L_0a436                                   ; $0a3d2
+		beq.w   HofDemo_Wait                              ; $0a3d2
 		cmpi.b  #$50,(LastKey).w                          ; $0a3d6
-		beq.w   L_0a436                                   ; $0a3dc
+		beq.w   HofDemo_Wait                              ; $0a3dc
 		subq.b  #$1,(HofTopRow).w                         ; $0a3e0
 		cmpi.b  #$4,(SlowTimer).w                         ; $0a3e4
 		blt.b   HofDemo_Loop2                             ; $0a3ea
-L_0a3ec:
+HofDemo_Done:
 		clr.b   (AiInAttract).w                           ; $0a3ec
 		jsr     (RestoreFightArea).l                      ; $0a3f0
 		jsr     (RestoreMessageBand).l                    ; $0a3f6
@@ -224,33 +224,33 @@ HofDemo_Loop3:
 		jsr     (FighterControlNoInput).w                 ; $0a3fe
 		jsr     (HofFrame).l                              ; $0a402
 		cmpi.b  #$48,(LastKey).w                          ; $0a408
-		bne.w   L_0a41e                                   ; $0a40e
+		bne.w   HofDemo_KeyDown                           ; $0a40e
 		tst.b   (HofTopRow).w                             ; $0a412
-		beq.w   L_0a436                                   ; $0a416
+		beq.w   HofDemo_Wait                              ; $0a416
 		subq.b  #$1,(HofTopRow).w                         ; $0a41a
-L_0a41e:
+HofDemo_KeyDown:
 		cmpi.b  #$50,(LastKey).w                          ; $0a41e
-		bne.w   L_0a436                                   ; $0a424
+		bne.w   HofDemo_Wait                              ; $0a424
 		cmpi.b  #$31,(HofTopRow).w                        ; $0a428
-		bge.w   L_0a436                                   ; $0a42e
+		bge.w   HofDemo_Wait                              ; $0a42e
 		addq.b  #$1,(HofTopRow).w                         ; $0a432
-L_0a436:
+HofDemo_Wait:
 		cmpi.b  #$5,(SlowTimer).w                         ; $0a436
 		blt.b   HofDemo_Loop3                             ; $0a43c
-		bra.b   L_0a3ec                                   ; $0a43e
-; --- HofStart: called from GS4_HallOfFame, HofDemo
+		bra.b   HofDemo_Done                              ; $0a43e
+; --- HofStart: called from GS4_SetRows, HofDemo
 HofStart:
 		move.b  #$ff,(RequestedMessage).w                 ; $0a440
 		jsr     (UpdateJudge).w                           ; $0a446
 		jsr     (RestoreFightArea).l                      ; $0a44a
-; --- HofShow: called from GS4_HallOfFame
+; --- HofShow: called from GS4_SetRows
 HofShow:
 		move.b  #$1,(AiInAttract).w                       ; $0a450
 		clr.b   (SlowTimer).w                             ; $0a456
 		andi.b  #$f,(FrameCounter).w                      ; $0a45a
 		jsr     (HofFrame).l                              ; $0a460
 		rts                                               ; $0a466
-; --- HofFrame: called from HofDemo, HofShow
+; --- HofFrame: called from HofDemo, HofDemo_Done, HofShow
 HofFrame:
 		jsr     (ClearEraseList).l                        ; $0a468
 		jsr     (RestoreFightAreaBack).l                  ; $0a46e
@@ -259,14 +259,14 @@ HofFrame:
 		move.b  #$0,(CurrentFighter).w                    ; $0a480
 		jsr     (DrawCurrentFighter).l                    ; $0a486
 		tst.b   (HofDrawOrder).w                          ; $0a48c
-		bne.w   L_0a4b2                                   ; $0a490
+		bne.w   HofFrame_Draw                             ; $0a490
 		move.b  #$2,(CurrentFighter).w                    ; $0a494
 		jsr     (DrawCurrentFighter).l                    ; $0a49a
 		jsr     (SlantShadows).l                          ; $0a4a0
 		jsr     (DrawHofTable).l                          ; $0a4a6
 		jsr     (WaitFrame).w                             ; $0a4ac
 		rts                                               ; $0a4b0
-L_0a4b2:
+HofFrame_Draw:
 		jsr     (DrawHofTable).l                          ; $0a4b2
 		move.b  #$2,(CurrentFighter).w                    ; $0a4b8
 		jsr     (DrawCurrentFighter).l                    ; $0a4be
@@ -294,16 +294,16 @@ DrawEntryBorder:
 		jsr     (BorderSprites).l                         ; $0a4fe
 		addq.w  #$2,(BorderShift).w                       ; $0a504
 		andi.w  #$3f,(BorderShift).w                      ; $0a508
-		bne.w   L_0a516                                   ; $0a50e
+		bne.w   DrawEntryBorder_Draw                      ; $0a50e
 		subq.w  #$1,(BorderPhase).w                       ; $0a512
-L_0a516:
+DrawEntryBorder_Draw:
 		andi.w  #$7,(BorderPhase).w                       ; $0a516
 		lea.l   (DrawSprite).l,a6                         ; $0a51c
 		clr.w   (BorderOffset).l                          ; $0a522
 		jsr     (BorderSprites).l                         ; $0a528
 DrawEntryBorder_Exit:
 		rts                                               ; $0a52e
-; --- BorderSprites: called from DrawEntryBorder
+; --- BorderSprites: called from DrawEntryBorder, DrawEntryBorder_Draw
 BorderSprites:
 		move.w  #$50,d1                                   ; $0a530
 		add.w   (BorderShift).w,d1                        ; $0a534
@@ -355,24 +355,24 @@ BorderSprite:
 		jsr     (a6)                                      ; $0a5cc
 		addq.w  #$1,(BorderOffset).l                      ; $0a5ce
 		rts                                               ; $0a5d4
-; --- DrawCharBoth: called from EnterName
+; --- DrawCharBoth: called from EnterName_Accept, EnterName_Colour, EnterName_Fire, EnterName_Joystick, EnterName_Show
 DrawCharBoth:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $0a5d6
 		movea.l #$78000,a0                                ; $0a5da
 		movea.l #$70000,a1                                ; $0a5e0
-		bra.b   L_0a5f4                                   ; $0a5e6
+		bra.b   DrawCharAt_Go                             ; $0a5e6
 
 ;-----------------------------------------------------------------------------
 ; DrawCharAt - d0 = font code (ASCII - $30), d2 = column, at
 ; CharBase on the back screen in CharColour, with a dark outline
 ; (masked by $62E). DrawCharBoth writes both screens.
 ;-----------------------------------------------------------------------------
-; Called from DrawHofHeader, DrawHofTable, PrintBCD, PrintBeltName, ShowCodeMessage_Letter
+; Called from DrawHofHeader_Char, DrawHofTable_Row, PrintBCD_HighDigit, PrintBCD_LowDigit, PrintBeltName_Chars, ShowCodeMessage_Letter
 DrawCharAt:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $0a5e8
 		movea.l (ScreenBack).w,a0                         ; $0a5ec
 		movea.l (ScreenBack).w,a1                         ; $0a5f0
-L_0a5f4:
+DrawCharAt_Go:
 		andi.w  #$ff,d2                                   ; $0a5f4
 		add.w   (CharBase).w,d2                           ; $0a5f8
 		move.w  d2,d1                                     ; $0a5fc
@@ -466,7 +466,7 @@ EntryRowPos:
 ; when SlowTimer reaches 10 (about 51 s); EntryName goes into
 ; HofInitial1-3 of entry HofNewPos.
 ;-----------------------------------------------------------------------------
-; Called from GS4_HallOfFame
+; Called from GS4_SetRows
 EnterName:
 		clr.w   d0                                        ; $0a6ea
 		clr.w   d1                                        ; $0a6ec
@@ -485,25 +485,25 @@ EnterName:
 		move.w  d0,d2                                     ; $0a726
 		lea.l   (EntryRowPos).l,a0                        ; $0a728
 		move.w  (a0,d2.w),(CharBase).w                    ; $0a72e
-L_0a734:
+EnterName_Frame:
 		move.b  (SlowTimer).w,d0                          ; $0a734
 		cmpi.b  #$a,d0                                    ; $0a738
-		bge.w   L_0a880                                   ; $0a73c
+		bge.w   EnterName_Show                            ; $0a73c
 		jsr     (ReadEntryJoystick).l                     ; $0a740
 		move.b  (EntryFire).w,d0                          ; $0a746
-		bne.w   L_0a75c                                   ; $0a74a
+		bne.w   EnterName_Fire                            ; $0a74a
 		move.b  (EntryFireWas).w,d0                       ; $0a74e
-		bne.w   L_0a826                                   ; $0a752
-		jmp     (L_0a7ec).l                               ; $0a756
-L_0a75c:
+		bne.w   EnterName_Accept                          ; $0a752
+		jmp     (EnterName_Blink).l                       ; $0a756
+EnterName_Fire:
 		move.b  #$1,(EntryFireWas).w                      ; $0a75c
 		move.b  (EntryRepeat).w,d0                        ; $0a762
 		cmpi.b  #$5,d0                                    ; $0a766
-		blt.w   L_0a7ec                                   ; $0a76a
+		blt.w   EnterName_Blink                           ; $0a76a
 		clr.b   (EntryRepeat).w                           ; $0a76e
 		move.b  (EntryJoy).w,d0                           ; $0a772
 		andi.w  #$4,d0                                    ; $0a776
-		bne.w   L_0a7b0                                   ; $0a77a
+		bne.w   EnterName_Joystick                        ; $0a77a
 		move.b  #$f,(CharColour).w                        ; $0a77e
 		clr.w   d2                                        ; $0a784
 		move.b  (EntryLetter).w,d2                        ; $0a786
@@ -513,13 +513,13 @@ L_0a75c:
 		clr.w   d0                                        ; $0a798
 		move.b  (EntryChar).w,d0                          ; $0a79a
 		cmpi.w  #$10,d0                                   ; $0a79e
-		bge.w   L_0a7e8                                   ; $0a7a2
+		bge.w   EnterName_SetChar                         ; $0a7a2
 		move.w  #$2a,d0                                   ; $0a7a6
-		jmp     (L_0a7e8).l                               ; $0a7aa
-L_0a7b0:
+		jmp     (EnterName_SetChar).l                     ; $0a7aa
+EnterName_Joystick:
 		move.b  (EntryJoy).w,d0                           ; $0a7b0
 		andi.w  #$8,d0                                    ; $0a7b4
-		bne.w   L_0a7ec                                   ; $0a7b8
+		bne.w   EnterName_Blink                           ; $0a7b8
 		move.b  #$f,(CharColour).w                        ; $0a7bc
 		clr.w   d2                                        ; $0a7c2
 		move.b  (EntryLetter).w,d2                        ; $0a7c4
@@ -529,18 +529,18 @@ L_0a7b0:
 		clr.w   d0                                        ; $0a7d6
 		move.b  (EntryChar).w,d0                          ; $0a7d8
 		cmpi.w  #$2b,d0                                   ; $0a7dc
-		blt.w   L_0a7e8                                   ; $0a7e0
+		blt.w   EnterName_SetChar                         ; $0a7e0
 		move.b  #$10,d0                                   ; $0a7e4
-L_0a7e8:
+EnterName_SetChar:
 		move.b  d0,(EntryChar).w                          ; $0a7e8
-L_0a7ec:
+EnterName_Blink:
 		move.b  #$4,d1                                    ; $0a7ec
 		move.b  (FrameCounter).w,d0                       ; $0a7f0
 		andi.w  #$1f,d0                                   ; $0a7f4
 		cmpi.w  #$18,d0                                   ; $0a7f8
-		blt.w   L_0a804                                   ; $0a7fc
+		blt.w   EnterName_Colour                          ; $0a7fc
 		move.b  #$8,d1                                    ; $0a800
-L_0a804:
+EnterName_Colour:
 		move.b  d1,(CharColour).w                         ; $0a804
 		move.b  (EntryChar).w,d0                          ; $0a808
 		clr.w   d2                                        ; $0a80c
@@ -548,8 +548,8 @@ L_0a804:
 		jsr     (DrawCharBoth).l                          ; $0a812
 		move.w  #$1,d1                                    ; $0a818
 		jsr     (WaitFrames).w                            ; $0a81c
-		jmp     (L_0a734).l                               ; $0a820
-L_0a826:
+		jmp     (EnterName_Frame).l                       ; $0a820
+EnterName_Accept:
 		move.b  #$4,(CharColour).w                        ; $0a826
 		clr.b   (EntryFireWas).w                          ; $0a82c
 		move.b  (EntryLetter).w,d2                        ; $0a830
@@ -566,11 +566,11 @@ L_0a826:
 		move.b  d0,(FrameCounter).w                       ; $0a860
 		move.b  (EntryLetter).w,d0                        ; $0a864
 		cmpi.b  #$2,d0                                    ; $0a868
-		bge.w   L_0a880                                   ; $0a86c
+		bge.w   EnterName_Show                            ; $0a86c
 		addq.b  #$1,(EntryLetter).w                       ; $0a870
 		andi.b  #$3,(SlowTimer).w                         ; $0a874
-		jmp     (L_0a7ec).l                               ; $0a87a
-L_0a880:
+		jmp     (EnterName_Blink).l                       ; $0a87a
+EnterName_Show:
 		move.b  #$9,(CharColour).w                        ; $0a880
 		move.b  (EntryLetter).w,d2                        ; $0a886
 		move.b  (EntryChar).w,d0                          ; $0a88a
@@ -585,7 +585,7 @@ L_0a880:
 		lea.l   (HofInitial3).w,a1                        ; $0a8b0
 		move.b  $2(a0),(a1,d1.w)                          ; $0a8b4
 		rts                                               ; $0a8ba
-; --- ReadEntryJoystick: called from EnterName
+; --- ReadEntryJoystick: called from EnterName, EnterName_Frame
 ReadEntryJoystick:
 		lea.l   (Joy1State).w,a0                          ; $0a8bc
 		clr.w   d2                                        ; $0a8c0
@@ -602,27 +602,27 @@ ReadEntryJoystick:
 ; --- PrintBeltNameAt: called from ShowCodeMessage_Belt, ShowCodeMessage_RedBelt
 PrintBeltNameAt:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8e4
-		bra.w   L_0a8fa                                   ; $0a8e8
+		bra.w   PrintBeltName_Go                          ; $0a8e8
 
 ;-----------------------------------------------------------------------------
 ; PrintBeltName - d7 = score (BCD hundreds): the 8-character belt
 ; name from BeltNames (German: BeltNamesGerman) by BeltFromScore
 ;-----------------------------------------------------------------------------
-; Called from DrawHofTable
+; Called from DrawHofTable_Row
 PrintBeltName:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8ec
 		move.w  #$c,d2                                    ; $0a8f0
 		move.w  #$0,(TextLineBytes).w                     ; $0a8f4
-L_0a8fa:
+PrintBeltName_Go:
 		jsr     (BeltFromScore).l                         ; $0a8fa
 		mulu.w  #$8,d1                                    ; $0a900
 		move.w  #$7,d4                                    ; $0a904
 PrintBeltName_Loop:
 		lea.l   (BeltNames).l,a0                          ; $0a908
 		tst.w   (Language).w                              ; $0a90e
-		beq.w   L_0a91c                                   ; $0a912
+		beq.w   PrintBeltName_Chars                       ; $0a912
 		lea.l   (BeltNamesGerman).l,a0                    ; $0a916
-L_0a91c:
+PrintBeltName_Chars:
 		move.b  (a0,d1.w),d0                              ; $0a91c
 		subi.b  #$30,d0                                   ; $0a920
 		jsr     (DrawCharAt).l                            ; $0a924
@@ -641,16 +641,16 @@ L_0a91c:
 SetBeltColours:
 		move.w  #$cc0,(BeltColourBlue).w                  ; $0a938
 		cmpi.b  #$6,(GameState).w                         ; $0a93e
-		bne.w   L_0a958                                   ; $0a944
+		bne.w   SetBeltColours_White                      ; $0a944
 		move.w  #$c00,(BeltColourWhite).w                 ; $0a948
 		move.w  #$e6e,(BeltColourRed).w                   ; $0a94e
 		bra.w   SetBeltColours_Exit                       ; $0a954
-L_0a958:
+SetBeltColours_White:
 		tst.b   (HumanControlled).w                       ; $0a958
-		bne.w   L_0a96a                                   ; $0a95c
+		bne.w   SetBeltColours_WhiteScore                 ; $0a95c
 		move.w  #$c00,(BeltColourWhite).w                 ; $0a960
-		bra.w   L_0a98a                                   ; $0a966
-L_0a96a:
+		bra.w   SetBeltColours_Red                        ; $0a966
+SetBeltColours_WhiteScore:
 		clr.l   d7                                        ; $0a96a
 		move.b  (PlayerScores).w,d7                       ; $0a96c
 		lsl.w   #$8,d7                                    ; $0a970
@@ -659,12 +659,12 @@ L_0a96a:
 		lsl.w   #$1,d1                                    ; $0a97c
 		lea.l   (BeltColoursP1).l,a0                      ; $0a97e
 		move.w  (a0,d1.w),(BeltColourWhite).w             ; $0a984
-L_0a98a:
+SetBeltColours_Red:
 		tst.b   (HumanControlled+1).w                     ; $0a98a
-		bne.w   L_0a99c                                   ; $0a98e
+		bne.w   SetBeltColours_RedScore                   ; $0a98e
 		move.w  #$e6e,(BeltColourRed).w                   ; $0a992
 		bra.w   SetBeltColours_Exit                       ; $0a998
-L_0a99c:
+SetBeltColours_RedScore:
 		move.b  (PlayerScores+3).w,d7                     ; $0a99c
 		lsl.w   #$8,d7                                    ; $0a9a0
 		move.b  (PlayerScores+4).w,d7                     ; $0a9a2
@@ -679,7 +679,7 @@ SetBeltColours_Exit:
 ; BeltFromScore - d7 = score in BCD hundreds; d1 = number of
 ; BeltThresholds it reaches (0 = WHITE 1 ... 23 = MEGAHERO)
 ;-----------------------------------------------------------------------------
-; Called from PrintBeltName, SetBeltColours
+; Called from PrintBeltName_Go, SetBeltColours_RedScore, SetBeltColours_WhiteScore
 BeltFromScore:
 		movem.l d0/a0,-(a7)                               ; $0a9bc
 		clr.w   d0                                        ; $0a9c0
@@ -688,11 +688,11 @@ BeltFromScore:
 BeltFromScore_Loop:
 		move.w  (a0,d1.w),d0                              ; $0a9ca
 		cmp.w   d0,d7                                     ; $0a9ce
-		blt.w   L_0a9dc                                   ; $0a9d0
+		blt.w   BeltFromScore_Found                       ; $0a9d0
 		addq.w  #$2,d1                                    ; $0a9d4
 		cmpi.w  #$2e,d1                                   ; $0a9d6
 		blt.b   BeltFromScore_Loop                        ; $0a9da
-L_0a9dc:
+BeltFromScore_Found:
 		lsr.w   #$1,d1                                    ; $0a9dc
 		movem.l (a7)+,d0/a0                               ; $0a9de
 		rts                                               ; $0a9e2
@@ -738,15 +738,15 @@ DrawHofHeader:
 DrawHofHeader_Loop:
 		lea.l   (HofHeader).l,a0                          ; $0ab60
 		tst.w   (Language).w                              ; $0ab66
-		beq.w   L_0ab74                                   ; $0ab6a
+		beq.w   DrawHofHeader_Char                        ; $0ab6a
 		lea.l   (HofHeaderGerman).l,a0                    ; $0ab6e
-L_0ab74:
+DrawHofHeader_Char:
 		move.b  (a0,d2.w),d0                              ; $0ab74
 		cmpi.b  #$40,d0                                   ; $0ab78
-		beq.w   L_0ab8a                                   ; $0ab7c
+		beq.w   DrawHofHeader_Next                        ; $0ab7c
 		subi.b  #$30,d0                                   ; $0ab80
 		jsr     (DrawCharAt).l                            ; $0ab84
-L_0ab8a:
+DrawHofHeader_Next:
 		addq.b  #$1,d2                                    ; $0ab8a
 		cmpi.b  #$1b,d2                                   ; $0ab8c
 		blt.b   DrawHofHeader_Loop                        ; $0ab90
@@ -756,7 +756,7 @@ L_0ab8a:
 ; DrawHofTable - header, then 6 rows from HofTopRow: position
 ; (BCD), initials, belt name, score + "00"
 ;-----------------------------------------------------------------------------
-; Called from HofFrame
+; Called from HofFrame, HofFrame_Draw
 DrawHofTable:
 		move.w  #$ffff,(TextPlaneMask).w                  ; $0ab94
 		clr.w   d0                                        ; $0ab9a
@@ -772,12 +772,12 @@ DrawHofTable:
 		clr.w   d0                                        ; $0abc2
 		move.b  (HofTopRow).w,d2                          ; $0abc4
 DrawHofTable_Loop:
-		beq.w   L_0abda                                   ; $0abc8
+		beq.w   DrawHofTable_Row                          ; $0abc8
 		move.w  #$1,d3                                    ; $0abcc
 		abcd.b  d3,d0                                     ; $0abd0
 		subq.b  #$1,d2                                    ; $0abd2
 		jmp     (DrawHofTable_Loop).l                     ; $0abd4
-L_0abda:
+DrawHofTable_Row:
 		move.b  d0,(HofRowNumber).w                       ; $0abda
 DrawHofTable_Loop2:
 		move.b  (HofRowNumber).w,d0                       ; $0abde
@@ -841,31 +841,31 @@ DrawHofTable_Exit:
 ; PrintBCD - two BCD digits at column d2; a leading 0 prints as
 ; AiRowOffset (the pad character) until a non-zero digit
 ;-----------------------------------------------------------------------------
-; Called from DrawHofTable
+; Called from DrawHofTable_Row
 PrintBCD:
 		move.b  d0,(AiPick).w                             ; $0acba
 		andi.w  #$f0,d0                                   ; $0acbe
-		bne.w   L_0acd0                                   ; $0acc2
+		bne.w   PrintBCD_High                             ; $0acc2
 		move.b  (AiRowOffset).w,d0                        ; $0acc6
-		jmp     (L_0ace0).l                               ; $0acca
-L_0acd0:
+		jmp     (PrintBCD_HighDigit).l                    ; $0acca
+PrintBCD_High:
 		move.b  #$0,(AiRowOffset).w                       ; $0acd0
 		move.b  (AiPick).w,d0                             ; $0acd6
 		andi.w  #$f0,d0                                   ; $0acda
 		lsr.b   #$4,d0                                    ; $0acde
-L_0ace0:
+PrintBCD_HighDigit:
 		jsr     (DrawCharAt).l                            ; $0ace0
 		addq.b  #$1,d2                                    ; $0ace6
 		move.b  (AiPick).w,d0                             ; $0ace8
 		andi.w  #$f,d0                                    ; $0acec
-		bne.w   L_0acfe                                   ; $0acf0
+		bne.w   PrintBCD_Low                              ; $0acf0
 		move.b  (AiRowOffset).w,d0                        ; $0acf4
-		jmp     (L_0ad0c).l                               ; $0acf8
-L_0acfe:
+		jmp     (PrintBCD_LowDigit).l                     ; $0acf8
+PrintBCD_Low:
 		move.b  #$0,(AiRowOffset).w                       ; $0acfe
 		move.b  (AiPick).w,d0                             ; $0ad04
 		andi.w  #$f,d0                                    ; $0ad08
-L_0ad0c:
+PrintBCD_LowDigit:
 		jsr     (DrawCharAt).l                            ; $0ad0c
 		addq.b  #$1,d2                                    ; $0ad12
 		rts                                               ; $0ad14
@@ -875,7 +875,7 @@ L_0ad0c:
 ; CompareHof compares two entries (high then low byte), SwapHof
 ; swaps all six arrays (stride $33)
 ;-----------------------------------------------------------------------------
-; Called from GS4_HallOfFame
+; Called from GS4_Qualified, GS4_SortAndShow
 SortHof:
 		move.b  #$32,(SortPasses).w                       ; $0ad16
 		clr.w   d1                                        ; $0ad1c
@@ -888,9 +888,9 @@ SortHof_Loop2:
 		move.w  d1,d2                                     ; $0ad2a
 		addq.w  #$1,d2                                    ; $0ad2c
 		jsr     (CompareHof).l                            ; $0ad2e
-		bge.w   L_0ad3e                                   ; $0ad34
+		bge.w   SortHof_NoSwap                            ; $0ad34
 		jsr     (SwapHof).l                               ; $0ad38
-L_0ad3e:
+SortHof_NoSwap:
 		addq.b  #$1,(HitBand).w                           ; $0ad3e
 		move.b  (HitBand).w,d0                            ; $0ad42
 		cmp.b   (SortPasses).w,d0                         ; $0ad46
@@ -898,7 +898,7 @@ L_0ad3e:
 		subq.b  #$1,(SortPasses).w                        ; $0ad4c
 		bne.b   SortHof_Loop                              ; $0ad50
 		rts                                               ; $0ad52
-; --- CompareHof: called from GS4_HallOfFame, SortHof
+; --- CompareHof: called from GS4_AddPlayer, SortHof
 CompareHof:
 		lea.l   (HofScoreHigh).w,a0                       ; $0ad54
 		clr.w   d0                                        ; $0ad58

@@ -542,7 +542,7 @@ PlotBubbleByte_Loop:
 		dbra    d3,PlotBubbleByte_Loop                    ; $08dbe
 		movem.w (a7)+,d0-d3                               ; $08dc2
 		rts                                               ; $08dc6
-; --- RestoreMessageBand: called from GS4_HallOfFame, HofDemo
+; --- RestoreMessageBand: called from GS4_SetRows, HofDemo_Done
 RestoreMessageBand:
 		jsr     (RestoreMessageBandBack).l                ; $08dc8
 		rts                                               ; $08dce
