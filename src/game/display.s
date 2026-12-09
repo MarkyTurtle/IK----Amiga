@@ -79,7 +79,7 @@ CopperTitle:
 ;-----------------------------------------------------------------------------
 RippleColours:
 		dc.b	$0c,$68,$02,$6e,$0e,$86,$04,$ae	; $00ebc
-; --- UpdateCopperList: called from VBlank_Common
+; --- UpdateCopperList: called from VBlank
 UpdateCopperList:
 		lea.l   (RippleColours).w,a0                      ; $00ec4
 		clr.w   d0                                        ; $00ec8
@@ -96,7 +96,7 @@ UpdateCopperList:
 ; SetBitplanePointers - BPL1-4PT from ScreenFront, planes 40 bytes apart
 ; (interleaved: 4 x 40 bytes per line, modulo 120)
 ;-----------------------------------------------------------------------------
-; Called from InitDisplay, StartDisplay, VBlank_Common
+; Called from InitDisplay, StartDisplay, VBlank
 SetBitplanePointers:
 		move.l  (ScreenFront).w,d0                        ; $00ef4
 		move.l  d0,$dff0e0.l                              ; $00ef8
@@ -304,7 +304,7 @@ VBlank_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $01200
 		move.b  #$0,(InVBlank).w                          ; $01204
 		rte                                               ; $0120a
-; --- VBlankTitle: called from VBlank_State
+; --- VBlankTitle: called from VBlank
 VBlankTitle:
 		nop                                               ; $0120c
 		movem.l (Palette).l,d0-d7                         ; $0120e

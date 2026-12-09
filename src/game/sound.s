@@ -77,7 +77,7 @@ AudioInterrupt_Done:
 ;-----------------------------------------------------------------------------
 ; MusicTick - called every VBlank; MusicSlowFlag skips 1 frame in 6
 ;-----------------------------------------------------------------------------
-; Called from KeyCommands_TryFast, VBlank_Common
+; Called from KeyCommands, VBlank
 MusicTick:
 		tst.b   (MusicSlowFlag).w                         ; $0133c
 		beq.w   MusicTick_Play                            ; $01340
@@ -92,7 +92,7 @@ MusicTick_Play:
 		jsr     (MusicPlayer).l                           ; $01360
 MusicTick_Exit:
 		rts                                               ; $01366
-; --- StopAllAudio: called from KeyCommands_TryMusic
+; --- StopAllAudio: called from KeyCommands
 StopAllAudio:
 		move.w  #$0,$dff0a8.l                             ; $01368
 		move.w  #$0,$dff0b8.l                             ; $01370
@@ -106,7 +106,7 @@ StopAllAudio:
 		move.w  #$f,$dff096.l                             ; $013b0
 		clr.b   (MusicEnabled).w                          ; $013b8
 		rts                                               ; $013bc
-; --- MusicOn: called from Init_WarmStart, KeyCommands_MusicOn
+; --- MusicOn: called from Init, KeyCommands
 MusicOn:
 		move.b  #$1,(MusicEnabled).w                      ; $013be
 		move.w  #$f,(MusicVolume).w                       ; $013c4
@@ -124,7 +124,7 @@ SfxReset:
 ; SfxFromAnimation - pick sound effects from the fighters' animation
 ; frame changes using the tables at SfxEventTable ($145c, 17-entry rows).
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame_Animate, GS1_Fight_Checks, GS3_SfxOk, GS6_PauseMode_Next
+; Called from BombsFrame, GS1_Fight, GS3_BoutOver, GS6_PauseMode
 SfxFromAnimation:
 		clr.w   d0                                        ; $013f6
 		clr.w   d1                                        ; $013f8
@@ -229,7 +229,7 @@ PickFrameSfx_Exit:
 ;-----------------------------------------------------------------------------
 ; PlaySfx - d1 = sample number (0-17): queue it for channel 3
 ;-----------------------------------------------------------------------------
-; Called from BallsVBlank_Body, BallsVBlank_Deflect, BallsVBlank_HitPlayer, DrawBlast, FragmentHitsPlayer, MoveObject (+3 more)
+; Called from BallsVBlank, DrawBlast, FragmentHitsPlayer, MoveObject, SfxFromAnimation, Start (+1 more)
 PlaySfx:
 		andi.w  #$1f,d1                                   ; $0159a
 		cmpi.b  #$12,d1                                   ; $0159e
@@ -260,7 +260,7 @@ SfxQueuedNum2:
 		dc.b	$00,$00	; $015e2
 SfxQueued2:
 		dc.b	$00,$00	; $015e4
-; --- SfxStartQueued: called from VBlank_Common
+; --- SfxStartQueued: called from VBlank
 SfxStartQueued:
 		move.w  (SfxQueued).w,(SfxPending).w              ; $015e6
 		beq.w   SfxStartQueued_Second                     ; $015ec
@@ -285,7 +285,7 @@ SfxStartQueued_Exit:
 ; SfxEndTable), period $166 (~9.9 kHz) or randomised for grunts, volume 64,
 ; AUD3 interrupt enabled.
 ;-----------------------------------------------------------------------------
-; Called from CopperInterrupt_First, CopperInterrupt_Later
+; Called from CopperInterrupt
 SfxStartSample:
 		move.w  (SfxPendingNum).w,d1                      ; $0162c
 		andi.w  #$1f,d1                                   ; $01630

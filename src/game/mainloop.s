@@ -31,7 +31,7 @@ SoftRestart_Reset:
 SoftRestart_Go:
 		nop                                               ; $00b0e
 		jmp     (MainLoop).l                              ; $00b10
-; --- InstallExceptionVectors: called from InitSupervisor
+; --- InstallExceptionVectors: called from Init
 InstallExceptionVectors:
 		movem.l d7/a0-a1,-(a7)                            ; $00b16
 		move.w  #$d,d7                                    ; $00b1a

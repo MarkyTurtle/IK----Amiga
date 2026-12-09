@@ -164,7 +164,7 @@ DL_Special:	dc.b	'Ripped from the game by the IK----Amiga disassembly',0
 ; to MusicDummyRegs and d1/d5 touch no DMA bits, so the music keeps time
 ; silently and picks up again when the effect ends.
 ;-----------------------------------------------------------------------------
-; Called from MusicTick_Play
+; Called from MusicTick
 MusicPlayer:
 		lea.l   (MusicChannel0).l,a0                      ; $0d284  voice 0: block, AUD0, start/stop bits
 		lea.l   $dff0a0.l,a2                              ; $0d28a
@@ -210,7 +210,7 @@ MP_Ch3Play:
 ; otherwise         -> count down, then effects
 ; Effects = pitch slide, vibrato, then one step of the volume envelope.
 ;-----------------------------------------------------------------------------
-; Called from MP_Ch3Play, MusicPlayer
+; Called from MusicPlayer
 MusicChannel:
 		cmpi.w  #$0,(a0)                                  ; $0d308  +$00 = 0: voice active
 		beq.w   MC_Playing                                ; $0d30c

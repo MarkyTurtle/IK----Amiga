@@ -17,7 +17,7 @@ DrawFighterTable:
 ; DrawCurrentFighter - call the draw routine for CurrentFighter
 ; through DrawFighterTable (white, red, blue), then shadows/effects
 ;-----------------------------------------------------------------------------
-; Called from AttractSetRecord, BallsFrame, BombsFrame_Animate, BombsSetup, DrawFighters, DrawPauseFighters (+2 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, DrawFighters, DrawPauseFighters, GS8_Attract (+1 more)
 DrawCurrentFighter:
 		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (CurrentFighter).w,d0                     ; $0937c
@@ -50,7 +50,7 @@ DrawCurrentFighter_Exit:
 ; nothing to plane2 - one set of frames, three colour schemes.
 ; If shadows are on, the mask is also OR-ed into a 1-plane buffer.
 ;-----------------------------------------------------------------------------
-; Called from DrawJudge_Draw
+; Called from DrawJudge
 DrawFighterWhite:
 		clr.w   d0                                        ; $093c8
 		suba.l  a1,a1                                     ; $093ca
@@ -236,7 +236,7 @@ DrawFighterRed_Done:
 		jsr     (DrawShadow).l                            ; $095c6
 DrawFighterRed_Exit:
 		rts                                               ; $095cc
-; --- DrawFighterBlue: called from DrawBlast_Draw
+; --- DrawFighterBlue: called from DrawBlast
 DrawFighterBlue:
 		clr.w   d0                                        ; $095ce
 		suba.l  a1,a1                                     ; $095d0
@@ -347,7 +347,7 @@ RecordSpriteMask:
 ; ShowFighterMask / ShowSpriteMask (unused) copy a mask onto the
 ; screen, a debugging aid.
 ;-----------------------------------------------------------------------------
-; Called from GS5_BonusBalls, GS5_NextPlayer, GS5_RoundOver, GS7_BonusBombs, GS7_RoundOver, ResetBout_Place
+; Called from GS5_BonusBalls, GS7_BonusBombs, ResetBout_Clock
 ClearHitMasks:
 		lea.l   $66e20.l,a0                               ; $096e0
 		move.w  #$c7,d7                                   ; $096e6
@@ -398,7 +398,7 @@ ShowSpriteMask:
 		jsr     (CopyMaskToScreen).l                      ; $09782
 ClearMaskBuffer_Exit2:
 		rts                                               ; $09788
-; --- CopyMaskToScreen: called from ShowFighterMask, ShowSpriteMask
+; --- CopyMaskToScreen: called from ClearMaskBuffer
 CopyMaskToScreen:
 		move.w  #$13,d6                                   ; $0978a
 CopyMaskToScreen_Loop:
@@ -418,7 +418,7 @@ CopyMaskToScreen_Loop:
 ; there is one; otherwise count IdleCounter. Idle too long (or T
 ; pressed in early rounds) gives move 32, trousers falling down.
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter_Restart, ComputerOpponent_Request, PlaceFighters_Pick
+; Called from AnimateFighter, ComputerOpponent, PlaceFighters
 NextMove:
 		nop                                               ; $097b0
 		lea.l   (RequestedMove).w,a0                      ; $097b2
@@ -466,7 +466,7 @@ NextMove_Trousers:
 ; flag and step-flag variables. (The entry at $9832 also sets
 ; IdleCounter to the move number.)
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter_GetUpMove, GS5_StartTurn, GS6_PauseMode, GS6_PauseMode_CheckKey, GS7_NextPlayer, GS7_StartTurn (+3 more)
+; Called from AnimateFighter, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract, HitCheck (+1 more)
 StartMove:
 		nop                                               ; $09830
 StartMove_Requested:
@@ -524,7 +524,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from AttractFighterLoop, BombsFrame_Input, FighterControl_Next, GS5_StartTurn, GS6_PauseMode, GS6_PauseMode_Next (+1 more)
+; Called from BombsFrame, FighterControl, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa
@@ -797,14 +797,14 @@ AnimateFighter_HaltedFrame:
 		eor.b   d3,d0                                     ; $09cbc
 		jsr     (StepMoveXFacing).l                       ; $09cbe
 		rts                                               ; $09cc4
-; --- StepMoveX: called from AnimateFighter_Hold, AnimateFighter_NextStep
+; --- StepMoveX: called from AnimateFighter
 StepMoveX:
 		lea.l   (CurrentStep).w,a0                        ; $09cc6
 		clr.w   d1                                        ; $09cca
 		move.b  (a0,d2.w),d1                              ; $09ccc
 		lea.l   (FighterFacing).w,a0                      ; $09cd0
 		move.b  (a0,d2.w),d0                              ; $09cd4
-; --- StepMoveXFacing: called from AnimateFighter_HaltedFrame
+; --- StepMoveXFacing: called from AnimateFighter
 StepMoveXFacing:
 		beq.w   StepMoveX_Forward                         ; $09cd8
 		lea.l   (FighterX).w,a0                           ; $09cdc

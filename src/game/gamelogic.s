@@ -82,7 +82,7 @@ DrawTimeLabel_Loop:
 		rts                                               ; $06bb6
 ClockWarnColours:
 		dc.b	$01,$07	; $06bb8
-; --- DrawClock: called from DrawStatusLine, GS3_TimeBonusWait
+; --- DrawClock: called from DrawStatusLine, GS3_BoutOver
 DrawClock:
 		move.b  #$6,(PanelColour).w                       ; $06bba
 		cmpi.b  #$1,(GameState).w                         ; $06bc0
@@ -116,7 +116,7 @@ SpeedNameSprites:
 ; DrawSpeedName - "BORING" ... "TURBO" for GameSpeed (SpeedNameSprites);
 ; DrawSpeedLabel draws "SPEED =" in front of it
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, KeyCommands_CodeFound, KeyCommands_SetSpeed
+; Called from ClearGameVariables, KeyCommands
 DrawSpeedName:
 		clr.w   d0                                        ; $06c22
 		move.b  (GameSpeed).w,d0                          ; $06c24
@@ -153,7 +153,7 @@ DrawSpeedLabel_Draw:
 ; frames from the start of a bout) each player's fist icon in the
 ; panel flashes (DrawIconLit / DrawIconPlain)
 ;-----------------------------------------------------------------------------
-; Called from VBlank_AfterCopyCheck
+; Called from VBlank
 FlashPlayerIcons:
 		moveq   #1,d2                                     ; $06c8c
 FlashPlayerIcons_Next:
@@ -180,14 +180,14 @@ PlayerIconTable:
 		dc.l	SpriteSheetPicture+$5f14		; $06cd4
 		dc.l	SpriteSheetPicture+$5f16		; $06cd8
 		dc.l	SpriteSheetPicture+$5f16		; $06cdc
-; --- DrawIconLit: called from FlashPlayerIcons_Next
+; --- DrawIconLit: called from FlashPlayerIcons
 DrawIconLit:
 		move.l  d2,-(a7)                                  ; $06ce0
 		lea.l   (PlayerIconTable).w,a1                    ; $06ce2
 		lsl.w   #$2,d2                                    ; $06ce6
 		movea.l $8(a1,d2.w),a0                            ; $06ce8
 		bra.b   DrawIconPlain_Draw                        ; $06cec
-; --- DrawIconPlain: called from FlashPlayerIcons_Plain, GS3_CheckLoss, GS3_CheckRed, GS3_GameOver, GS4_ClearPlayers, GS4_Done (+3 more)
+; --- DrawIconPlain: called from FlashPlayerIcons, GS3_BoutOver, GS4_HallOfFame, ResetBout
 DrawIconPlain:
 		move.l  d2,-(a7)                                  ; $06cee
 		lea.l   (PlayerIconTable).w,a1                    ; $06cf0
@@ -216,7 +216,7 @@ DrawIconPlain_Draw:
 ;     within range 8: back and up-back become move 20 (Block).
 ; The move goes to RequestedMove (and LastPlayerMove). See docs/FIGHT.md.
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame_Input, FighterControl
+; Called from BombsFrame, FighterControl
 ReadPlayerInput:
 		clr.w   d0                                        ; $06d24
 		clr.w   d1                                        ; $06d26
@@ -340,7 +340,7 @@ RoundSkillTable:
 ; override them (+0 react, +8 aggression; $80 = always react / never
 ; start an attack) and sets AiTargetMode (+16).
 ;-----------------------------------------------------------------------------
-; Called from ResetBout_Skill
+; Called from ResetBout_Clock
 SetRoundSkill:
 		clr.w   d0                                        ; $06f04
 		clr.w   d1                                        ; $06f06
@@ -369,7 +369,7 @@ SetRoundSkill_Exit:
 ; fighter, which player is human and AiTargetMode) - normally the human;
 ; in some rounds the two computer fighters go for each other.
 ;-----------------------------------------------------------------------------
-; Called from ComputerOpponent_Think
+; Called from ComputerOpponent
 ChooseTarget:
 		clr.w   d0                                        ; $06f42
 		clr.w   d1                                        ; $06f44
@@ -442,7 +442,7 @@ TargetFallback:
 ;       higher levels).
 ; The move is started straight away with NextMove.
 ;-----------------------------------------------------------------------------
-; Called from AttractFighterLoop, FighterControl_Next
+; Called from FighterControl, GS8_Attract
 ComputerOpponent:
 		clr.w   d0                                        ; $06ff0
 		clr.w   d1                                        ; $06ff2
@@ -682,7 +682,7 @@ AiRangeRow:
 ;-----------------------------------------------------------------------------
 ; RandomBelow - d1 = random number 0..d1-1 (d1 up to 32)
 ;-----------------------------------------------------------------------------
-; Called from ComputerOpponent_Attack, ComputerOpponent_ByRange, ComputerOpponent_Facing, ComputerOpponent_Position
+; Called from ComputerOpponent
 RandomBelow:
 		move.l  d0,-(a7)                                  ; $073de
 RandomBelow_Loop:
@@ -707,7 +707,7 @@ RandomBelow_Done:
 ; bit 1: this fighter faces left, bit 0: the other faces left.
 ; So 1 and 6 = face to face, 2-5 = this fighter has its back turned.
 ;-----------------------------------------------------------------------------
-; Called from ComputerOpponent_Think, HitCheck_Shape, ReadPlayerInput_Joystick
+; Called from ComputerOpponent, HitCheck, ReadPlayerInput
 MeasureRange:
 		move.b  d2,(RangeFighter).w                       ; $07402
 		move.b  d1,(RangeTarget).w                        ; $07406
@@ -833,7 +833,7 @@ BodyEdge:
 ; HitPairSkip jumps past the attacker's other pair: one hit per
 ; attacker per frame.
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight_Checks
+; Called from GS1_Fight
 CheckHits:
 		move.w  #$2,d2                                    ; $07666
 		lea.l   (HoldCounter).w,a0                        ; $0766a
@@ -904,7 +904,7 @@ CheckHits_Exit:
 ; WaitFrames - d1 = number of frames to wait (not in state 0).
 ; WaitRaster - wait until the beam is between lines d0 and d1.
 ;-----------------------------------------------------------------------------
-; Called from AttractEchoes, EnterName_Colour, GS4_SetRows, GS5_RoundOver, GS7_Landing, GS7_RoundOver (+1 more)
+; Called from EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
 WaitFrames:
 		cmpi.b  #$0,(GameState).w                         ; $0773c
 		beq.w   WaitFrames_Exit                           ; $07742
@@ -928,7 +928,7 @@ WaitRaster:
 		cmp.w   d1,d3                                     ; $0776c
 		bgt.b   WaitRaster                                ; $0776e
 		rts                                               ; $07770
-; --- FighterControlNoInput: called from HofDemo, HofDemo_Done
+; --- FighterControlNoInput: called from HofDemo
 FighterControlNoInput:
 		move.b  #$3,(FighterLoop).w                       ; $07772
 		move.w  #$1,d0                                    ; $07778
@@ -938,7 +938,7 @@ FighterControlNoInput:
 ; FighterControl - per frame: ReadPlayerInput, then for each fighter
 ; ComputerOpponent and AnimateFighter.
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight_Frame, GS3_NextFighter
+; Called from GS1_Fight, GS3_BoutOver
 FighterControl:
 		jsr     (ReadPlayerInput).w                       ; $0777e
 		move.b  #$3,(FighterLoop).w                       ; $07782
@@ -959,7 +959,7 @@ FighterControl_Loop:
 ; StartGame - silence sound effects, clear the game variables, and
 ; start the fight (state 1).
 ;-----------------------------------------------------------------------------
-; Called from AttractStartDemo, SoftRestart_Reset
+; Called from GS8_Attract, Start
 StartGame:
 		move.b  #$0,(GameState).w                         ; $077aa
 		jsr     (SfxReset).w                              ; $077b0
@@ -967,7 +967,7 @@ StartGame:
 		move.b  #$1,(GameState).w                         ; $077ba
 		jsr     (SwapScreens).w                           ; $077c0
 		rts                                               ; $077c4
-; --- ClearGameVariables: called from Init_WarmStart, StartGame
+; --- ClearGameVariables: called from Init, StartGame
 ClearGameVariables:
 		move.w  #$33b,d0                                  ; $077c6
 		lea.l   (GameVariables).w,a0                      ; $077ca
@@ -1001,7 +1001,7 @@ RandomSeed2:
 		dc.b	$00,$00	; $07858
 RandomSeed3:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent_Aggression, ComputerOpponent_Block, ComputerOpponent_CounterChance, DrawJudgeDust_Puff, DropBomb_Start, ExplodeBomb_Throw (+21 more)
+; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode (+13 more)
 Random:
 		jsr     (RandomWord).l                            ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -1064,7 +1064,7 @@ RecoverTime:
 ; starts HitReaction[type*4 + facings] (bit 7: impact flash), and
 ; the attacker gets AddScore and AwardPoints.
 ;-----------------------------------------------------------------------------
-; Called from CheckHits_Hold
+; Called from CheckHits
 HitCheck:
 		clr.w   d0                                        ; $078d2
 		clr.w   d1                                        ; $078d4
@@ -1310,7 +1310,7 @@ HitCheck_Exit:
 ; DrawPanelChar - d0 = font code, d1 = position (40 per row of 8
 ; lines), drawn on both screens in PanelColour (TextColourTable)
 ;-----------------------------------------------------------------------------
-; Called from AddScore_Draw, AddScore_Draw2, AwardPoints_Draw, DrawClock_Digits, DrawLevel, DrawTimeLabel_Draw (+2 more)
+; Called from AddScore, AwardPoints, DrawClock, DrawLevel, DrawTimeLabel, PrintHexByte
 DrawPanelChar:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $07c32
 		clr.l   d2                                        ; $07c36
@@ -1366,7 +1366,7 @@ PointsIconPos:
 ; AwardPoints - FighterPoints[CurrentFighter] += points (max 7, six
 ; markers = a win), then redraw the point markers.
 ;-----------------------------------------------------------------------------
-; Called from HitCheck_Scorer, ResetBout
+; Called from HitCheck, ResetBout
 AwardPoints:
 		nop                                               ; $07ccc
 		movem.l d0-d5/a0-a1,-(a7)                         ; $07cce
@@ -1412,7 +1412,7 @@ ScoreSlot:
 ; (ScoreLow, carry into ScoreHigh) and to the table at $7D6, then
 ; redraw the score.
 ;-----------------------------------------------------------------------------
-; Called from AddScoreKeep, GS3_TimeBonusWait, GS5_NextPlayer, GS7_NextPlayer, HitCheck_Scorer, ResetBout
+; Called from AddScoreKeep, GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, HitCheck, ResetBout
 AddScore:
 		nop                                               ; $07d44
 		tst.b   (ScoreLock).w                             ; $07d46
@@ -1483,7 +1483,7 @@ AddScore_Draw2:
 		movem.l (a7)+,d0-d4/a0-a2                         ; $07e12
 AddScore_Exit:
 		rts                                               ; $07e16
-; --- AddScoreKeep: called from BallsVBlank_Deflect, KickBomb_Score
+; --- AddScoreKeep: called from BallsVBlank, KickBomb
 AddScoreKeep:
 		move.b  (ScoreAdd).w,-(a7)                        ; $07e18
 		move.b  (ScoreLock).w,-(a7)                       ; $07e1c
@@ -1501,7 +1501,7 @@ AddScoreKeep:
 ; (BubbleWidth from the message length), ShowMessage writes the text
 ; and DrawJudge draws him (DrawJudgeDust: the puffs as he appears).
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame_Judge, GS3_SetState, GS3_TimeBonus (+3 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame, GS3_BoutOver, HofStart (+2 more)
 UpdateJudge:
 		clr.w   d0                                        ; $07e32
 		clr.w   d1                                        ; $07e34
@@ -1589,7 +1589,7 @@ DrawBubbleTail:
 ; (JudgeColumn) in the widest gap of 6 or more, else the best he can;
 ; in pause mode he stands at column $22
 ;-----------------------------------------------------------------------------
-; Called from UpdateJudge_Place
+; Called from UpdateJudge
 PlaceJudge:
 		clr.w   d0                                        ; $07f44
 		clr.w   d1                                        ; $07f46
@@ -1757,7 +1757,7 @@ PlaceJudge_Column:
 		move.b  d0,(JudgeColumn).w                        ; $08142
 PlaceJudge_Done:
 		nop                                               ; $08146
-; --- PlaceBubble: called from UpdateJudge_Width
+; --- PlaceBubble: called from UpdateJudge
 PlaceBubble:
 		move.b  (JudgeColumn).w,d0                        ; $08148
 		cmpi.b  #$a,d0                                    ; $0814c
@@ -1789,7 +1789,7 @@ JudgeTalkFrames:
 ; frame $46 (+JudgeRobe for the checked robe), and for messages with
 ; speech (MessageTalks) JudgeTalkFrames for the first 10 frames
 ;-----------------------------------------------------------------------------
-; Called from UpdateJudge_Draw
+; Called from UpdateJudge
 DrawJudge:
 		move.b  (FighterFrame).w,d0                       ; $08194
 		move.b  (FighterFacing).w,d1                      ; $08198
@@ -1834,7 +1834,7 @@ DustOffsets:
 ; DrawJudgeDust - 8 little puffs (sprites at $22DC0) round the
 ; judge's feet at random spots, for JudgeDustCount frames
 ;-----------------------------------------------------------------------------
-; Called from DrawJudge_Draw
+; Called from DrawJudge
 DrawJudgeDust:
 		move.b  #$7,(DustIndex).w                         ; $0825a
 		move.w  #$5,d6                                    ; $08260
@@ -1882,7 +1882,7 @@ DrawJudgeDust_Next:
 		subq.b  #$1,(DustIndex).w                         ; $082f2
 		bpl.b   DrawJudgeDust_Puff                        ; $082f6
 		rts                                               ; $082f8
-; --- ClearMessage: called from ResetBout, ShowMessage, UpdateJudge_Clear, UpdateJudge_Show
+; --- ClearMessage: called from ResetBout, ShowMessage, UpdateJudge
 ClearMessage:
 		move.l  (ScreenBack).w,-(a7)                      ; $082fa
 		move.l  #$78000,(ScreenBack).w                    ; $082fe

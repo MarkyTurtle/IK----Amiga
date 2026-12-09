@@ -14,7 +14,7 @@
 ; HofNewPos = where it landed, and EnterName takes 3 initials.
 ; Then the table is shown and the game goes to state 8.
 ;-----------------------------------------------------------------------------
-; Called from MainLoop_State4
+; Called from MainLoop
 GS4_HallOfFame:
 		clr.w   d0                                        ; $0a110
 		clr.w   d1                                        ; $0a112
@@ -168,7 +168,7 @@ GS4_Done:
 ; scrolls up from row 49 by itself; then keys $48/$50 (LastKey)
 ; scroll it by hand, until SlowTimer reaches 5
 ;-----------------------------------------------------------------------------
-; Called from GS4_SortAndShow
+; Called from GS4_HallOfFame
 HofDemo:
 		move.w  #$2,d2                                    ; $0a32c
 		clr.w   d0                                        ; $0a330
@@ -238,19 +238,19 @@ HofDemo_Wait:
 		cmpi.b  #$5,(SlowTimer).w                         ; $0a436
 		blt.b   HofDemo_Loop3                             ; $0a43c
 		bra.b   HofDemo_Done                              ; $0a43e
-; --- HofStart: called from GS4_SetRows, HofDemo
+; --- HofStart: called from GS4_HallOfFame, HofDemo
 HofStart:
 		move.b  #$ff,(RequestedMessage).w                 ; $0a440
 		jsr     (UpdateJudge).w                           ; $0a446
 		jsr     (RestoreFightArea).l                      ; $0a44a
-; --- HofShow: called from GS4_SetRows
+; --- HofShow: called from GS4_HallOfFame
 HofShow:
 		move.b  #$1,(AiInAttract).w                       ; $0a450
 		clr.b   (SlowTimer).w                             ; $0a456
 		andi.b  #$f,(FrameCounter).w                      ; $0a45a
 		jsr     (HofFrame).l                              ; $0a460
 		rts                                               ; $0a466
-; --- HofFrame: called from HofDemo, HofDemo_Done, HofShow
+; --- HofFrame: called from HofDemo, HofShow
 HofFrame:
 		jsr     (ClearEraseList).l                        ; $0a468
 		jsr     (RestoreFightAreaBack).l                  ; $0a46e
@@ -278,7 +278,7 @@ HofFrame_Draw:
 ; DrawEntryBorder - from VBlank while BorderOn: a ring of 8-frame
 ; animated sprites marching round the name-entry box
 ;-----------------------------------------------------------------------------
-; Called from VBlank_Scenery
+; Called from VBlank
 DrawEntryBorder:
 		tst.w   (BorderOn).w                              ; $0a4d0
 		beq.w   DrawEntryBorder_Exit                      ; $0a4d4
@@ -303,7 +303,7 @@ DrawEntryBorder_Draw:
 		jsr     (BorderSprites).l                         ; $0a528
 DrawEntryBorder_Exit:
 		rts                                               ; $0a52e
-; --- BorderSprites: called from DrawEntryBorder, DrawEntryBorder_Draw
+; --- BorderSprites: called from DrawEntryBorder
 BorderSprites:
 		move.w  #$50,d1                                   ; $0a530
 		add.w   (BorderShift).w,d1                        ; $0a534
@@ -355,7 +355,7 @@ BorderSprite:
 		jsr     (a6)                                      ; $0a5cc
 		addq.w  #$1,(BorderOffset).l                      ; $0a5ce
 		rts                                               ; $0a5d4
-; --- DrawCharBoth: called from EnterName_Accept, EnterName_Colour, EnterName_Fire, EnterName_Joystick, EnterName_Show
+; --- DrawCharBoth: called from EnterName
 DrawCharBoth:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $0a5d6
 		movea.l #$78000,a0                                ; $0a5da
@@ -367,7 +367,7 @@ DrawCharBoth:
 ; CharBase on the back screen in CharColour, with a dark outline
 ; (masked by $62E). DrawCharBoth writes both screens.
 ;-----------------------------------------------------------------------------
-; Called from DrawHofHeader_Char, DrawHofTable_Row, PrintBCD_HighDigit, PrintBCD_LowDigit, PrintBeltName_Chars, ShowCodeMessage_Letter
+; Called from BumCopyTrap, DrawHofHeader, DrawHofTable, PrintBCD, PrintBeltName
 DrawCharAt:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $0a5e8
 		movea.l (ScreenBack).w,a0                         ; $0a5ec
@@ -466,7 +466,7 @@ EntryRowPos:
 ; when SlowTimer reaches 10 (about 51 s); EntryName goes into
 ; HofInitial1-3 of entry HofNewPos.
 ;-----------------------------------------------------------------------------
-; Called from GS4_SetRows
+; Called from GS4_HallOfFame
 EnterName:
 		clr.w   d0                                        ; $0a6ea
 		clr.w   d1                                        ; $0a6ec
@@ -585,7 +585,7 @@ EnterName_Show:
 		lea.l   (HofInitial3).w,a1                        ; $0a8b0
 		move.b  $2(a0),(a1,d1.w)                          ; $0a8b4
 		rts                                               ; $0a8ba
-; --- ReadEntryJoystick: called from EnterName, EnterName_Frame
+; --- ReadEntryJoystick: called from EnterName
 ReadEntryJoystick:
 		lea.l   (Joy1State).w,a0                          ; $0a8bc
 		clr.w   d2                                        ; $0a8c0
@@ -599,7 +599,7 @@ ReadEntryJoystick:
 		eori.w  #$1,d0                                    ; $0a8da
 		move.b  d0,(EntryFire).w                          ; $0a8de
 		rts                                               ; $0a8e2
-; --- PrintBeltNameAt: called from ShowCodeMessage_Belt, ShowCodeMessage_RedBelt
+; --- PrintBeltNameAt: called from BumCopyTrap
 PrintBeltNameAt:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8e4
 		bra.w   PrintBeltName_Go                          ; $0a8e8
@@ -608,7 +608,7 @@ PrintBeltNameAt:
 ; PrintBeltName - d7 = score (BCD hundreds): the 8-character belt
 ; name from BeltNames (German: BeltNamesGerman) by BeltFromScore
 ;-----------------------------------------------------------------------------
-; Called from DrawHofTable_Row
+; Called from DrawHofTable
 PrintBeltName:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8ec
 		move.w  #$c,d2                                    ; $0a8f0
@@ -637,7 +637,7 @@ PrintBeltName_Chars:
 ; score: BeltColoursP1/P2[BeltFromScore]; red ($C00) for a
 ; computer fighter, default colours in state 6
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, GS3_TimeBonusWait, SwapScreens
+; Called from ClearGameVariables, GS3_BoutOver, SwapScreens
 SetBeltColours:
 		move.w  #$cc0,(BeltColourBlue).w                  ; $0a938
 		cmpi.b  #$6,(GameState).w                         ; $0a93e
@@ -679,7 +679,7 @@ SetBeltColours_Exit:
 ; BeltFromScore - d7 = score in BCD hundreds; d1 = number of
 ; BeltThresholds it reaches (0 = WHITE 1 ... 23 = MEGAHERO)
 ;-----------------------------------------------------------------------------
-; Called from PrintBeltName_Go, SetBeltColours_RedScore, SetBeltColours_WhiteScore
+; Called from PrintBeltName, SetBeltColours
 BeltFromScore:
 		movem.l d0/a0,-(a7)                               ; $0a9bc
 		clr.w   d0                                        ; $0a9c0
@@ -756,7 +756,7 @@ DrawHofHeader_Next:
 ; DrawHofTable - header, then 6 rows from HofTopRow: position
 ; (BCD), initials, belt name, score + "00"
 ;-----------------------------------------------------------------------------
-; Called from HofFrame, HofFrame_Draw
+; Called from HofFrame
 DrawHofTable:
 		move.w  #$ffff,(TextPlaneMask).w                  ; $0ab94
 		clr.w   d0                                        ; $0ab9a
@@ -841,7 +841,7 @@ DrawHofTable_Exit:
 ; PrintBCD - two BCD digits at column d2; a leading 0 prints as
 ; ScratchA (the pad character) until a non-zero digit
 ;-----------------------------------------------------------------------------
-; Called from DrawHofTable_Row
+; Called from DrawHofTable
 PrintBCD:
 		move.b  d0,(ScratchB).w                           ; $0acba
 		andi.w  #$f0,d0                                   ; $0acbe
@@ -875,7 +875,7 @@ PrintBCD_LowDigit:
 ; CompareHof compares two entries (high then low byte), SwapHof
 ; swaps all six arrays (stride $33)
 ;-----------------------------------------------------------------------------
-; Called from GS4_Qualified, GS4_SortAndShow
+; Called from GS4_HallOfFame
 SortHof:
 		move.b  #$32,(SortPasses).w                       ; $0ad16
 		clr.w   d1                                        ; $0ad1c
@@ -898,7 +898,7 @@ SortHof_NoSwap:
 		subq.b  #$1,(SortPasses).w                        ; $0ad4c
 		bne.b   SortHof_Loop                              ; $0ad50
 		rts                                               ; $0ad52
-; --- CompareHof: called from GS4_AddPlayer, SortHof
+; --- CompareHof: called from GS4_HallOfFame, SortHof
 CompareHof:
 		lea.l   (HofScoreHigh).w,a0                       ; $0ad54
 		clr.w   d0                                        ; $0ad58

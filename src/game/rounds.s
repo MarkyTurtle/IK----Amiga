@@ -13,7 +13,7 @@
 ; toggles their sound effects (PauseSfx). Space or fire restores
 ; the saved positions and goes back to the fight (state 1).
 ;-----------------------------------------------------------------------------
-; Called from MainLoop_State6
+; Called from MainLoop
 GS6_PauseMode:
 		jsr     (RestoreFightArea).l                      ; $05b42
 		clr.w   (PauseSfx).w                              ; $05b48
@@ -131,7 +131,7 @@ ResultMessageTime:
 ; the tables at $5cca/$5ccd), decide the placings, then go on to the
 ; next bout, a bonus round, the hall of fame or the title (state 8).
 ;-----------------------------------------------------------------------------
-; Called from MainLoop_State3
+; Called from MainLoop
 GS3_BoutOver:
 		clr.w   d0                                        ; $05d12
 		clr.b   (FirstPlace).w                            ; $05d14
@@ -414,7 +414,7 @@ GS3_BoutOver_Loop5:
 ; CheckPauseKey - d0 = 0 (and PauseKeyDelay set) when the space bar
 ; is pressed, or in pause mode when either fire button is pressed
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight_Checks, GS6_PauseMode_CheckKey
+; Called from GS1_Fight, GS6_PauseMode
 CheckPauseKey:
 		tst.b   (PauseKeyDelay).w                         ; $0615a
 		bne.w   CheckPauseKey_Exit                        ; $0615e
@@ -447,7 +447,7 @@ GS3_HallOfFame:
 		jsr     (WaitMessage).l                           ; $061cc
 GS3_Done:
 		rts                                               ; $061d2
-; --- ComparePlacing: called from GS3_BoutOver, GS3_CaseCompare, GS3_NoSwap
+; --- ComparePlacing: called from GS3_BoutOver
 ComparePlacing:
 		clr.w   d3                                        ; $061d4
 		clr.w   d4                                        ; $061d6
@@ -493,7 +493,7 @@ BoutContinues_Exit:
 ;-----------------------------------------------------------------------------
 ; ResetBout - clear every fighter's points and per-bout state
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, GS3_SetState, MainLoop_State4, MainLoop_State5, MainLoop_State7
+; Called from ClearGameVariables, GS3_BoutOver, MainLoop
 ResetBout:
 		nop                                               ; $0623c
 		lea.l   (ScoreHigh).w,a0                          ; $0623e
@@ -610,7 +610,7 @@ StartPositions:
 ; chosen at random, and start them on a bow (move $1C); clear the
 ; judge's message
 ;-----------------------------------------------------------------------------
-; Called from ResetBout_Place
+; Called from ResetBout_Clock
 PlaceFighters:
 		move.w  #$2,d2                                    ; $063b8
 		lea.l   (HumanControlled).w,a0                    ; $063bc
@@ -668,7 +668,7 @@ PlaceFighters_Pick:
 		move.b  #$ff,(RequestedMessage).w                 ; $0647e
 		jsr     (UpdateJudge).l                           ; $06484
 		rts                                               ; $0648a
-; --- EraseAndDrawFighters: called from GS1_Fight_Draw
+; --- EraseAndDrawFighters: called from GS1_Fight
 EraseAndDrawFighters:
 		jsr     (EraseSprites).l                          ; $0648c
 
@@ -676,7 +676,7 @@ EraseAndDrawFighters:
 ; DrawFighters - fighter 2 first, then the other two, swapping which
 ; of them is on top each time TopFighter changes
 ;-----------------------------------------------------------------------------
-; Called from BoutOverFrame, CodeMessageFrame, DrawPauseFighters, GS3_TimeBonus, WaitMessage_Draw
+; Called from BoutOverFrame, CodeMessageFrame, DrawPauseFighters, GS3_BoutOver, WaitMessage
 DrawFighters:
 		move.b  #$2,(CurrentFighter).w                    ; $06492
 		jsr     (DrawCurrentFighter).l                    ; $06498
@@ -690,7 +690,7 @@ DrawFighters:
 		move.b  d0,(CurrentFighter).w                     ; $064bc
 		jsr     (DrawCurrentFighter).l                    ; $064c0
 		rts                                               ; $064c6
-; --- DrawPauseFighters: called from GS6_PauseMode_Next
+; --- DrawPauseFighters: called from GS6_PauseMode
 DrawPauseFighters:
 		jsr     (EraseSprites).l                          ; $064c8
 		move.b  #$2,(CurrentFighter).w                    ; $064ce
@@ -715,7 +715,7 @@ DrawPauseFighters:
 		jsr     (SlantShadows).l                          ; $0653a
 		jsr     (WaitFrame).l                             ; $06540
 		rts                                               ; $06546
-; --- BoutOverFrame: called from GS3_Frame
+; --- BoutOverFrame: called from GS3_BoutOver
 BoutOverFrame:
 		jsr     (EraseSprites).l                          ; $06548
 		jsr     (DrawFighters).w                          ; $0654e
@@ -730,7 +730,7 @@ BoutOverFrame_Wait:
 ;-----------------------------------------------------------------------------
 ; WaitMessage - keep drawing frames until MessageTimer runs out
 ;-----------------------------------------------------------------------------
-; Called from GS3_CheckLoss, GS3_CheckRed, GS3_Frame, GS3_GameOver, GS3_HallOfFame, GS3_NextState (+5 more)
+; Called from CheckPauseKey, GS3_BoutOver, GS4_HallOfFame
 WaitMessage:
 		tst.w   (CodeMsgTimer).w                          ; $0656c
 		beq.w   WaitMessage_Draw                          ; $06570
@@ -754,7 +754,7 @@ GameSpeedTable:
 ; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
 ; F6-F10 speed keys change.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame_Wait, BombsFrame_Animate, BombsSetup, BoutOverFrame_Wait, CodeMessageFrame_Wait, DrawPauseFighters (+6 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, BoutOverFrame, CodeMessageFrame, DrawPauseFighters (+5 more)
 WaitFrame:
 		clr.w   d2                                        ; $065a6
 		move.b  (GameSpeed).w,d2                          ; $065a8
@@ -830,7 +830,7 @@ SpeedKeys:
 ; J judge's robe, B shield (balls round), P pause-mode sounds, HELP
 ; belt status.
 ;-----------------------------------------------------------------------------
-; Called from VBlank_Keys, VBlank_NotPaused
+; Called from VBlank
 KeyCommands:
 		cmpi.b  #$5,(GameState).w                         ; $0667a
 		beq.w   KeyCommands_Bombs                         ; $06680
@@ -1092,7 +1092,7 @@ KeyCommands_Fire:
 		bne.b   KeyCommands_F2                            ; $06a48
 KeyCommands_Exit:
 		rts                                               ; $06a4a
-; --- PackLastKeys: called from KeyCommands_Read
+; --- PackLastKeys: called from KeyCommands
 PackLastKeys:
 		clr.l   d0                                        ; $06a4c
 		move.b  $3(a1),d0                                 ; $06a4e

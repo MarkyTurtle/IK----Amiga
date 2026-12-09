@@ -135,7 +135,7 @@ DiskCheckInterrupt:
 ; DriveMotorOff - deselect drive 0 with the motor bit set, which
 ; latches the motor off.
 ;-----------------------------------------------------------------------------
-; Called from DiskCheck_Fail, DiskCheck_Found
+; Called from DiskCheck
 DriveMotorOff:
 		lea.l   $bfd100.l,a5                              ; $24878
 		bset.b  #$3,(a5)                                  ; $2487e

@@ -13,7 +13,7 @@
 ; knocks him down and ends the turn. 32 bombs survived: bonus
 ; 5000. Runs at GameSpeed 1 with colour 1 red ($E00).
 ;-----------------------------------------------------------------------------
-; Called from MainLoop_State7
+; Called from MainLoop
 GS7_BonusBombs:
 		clr.w   d0                                        ; $0c5ac
 		clr.w   d1                                        ; $0c5ae
@@ -144,7 +144,7 @@ GS7_RoundOver:
 		jsr     (WaitFrames).w                            ; $0c7b8
 		move.b  #$1,(GameState).w                         ; $0c7bc
 		rts                                               ; $0c7c2
-; --- BombsSetup: called from GS7_BonusBombs, GS7_RoundOver
+; --- BombsSetup: called from GS7_BonusBombs
 BombsSetup:
 		move.w  #$57,d0                                   ; $0c7c4
 		move.b  d0,(FighterFrame).w                       ; $0c7c8
@@ -167,7 +167,7 @@ BombsSetup:
 		jsr     (DrawCurrentFighter).l                    ; $0c822
 		jsr     (WaitFrame).w                             ; $0c828
 		rts                                               ; $0c82c
-; --- BombsFrame: called from GS7_Landing, GS7_NextPlayer
+; --- BombsFrame: called from GS7_BonusBombs
 BombsFrame:
 		jsr     (EraseSprites).l                          ; $0c82e
 		jsr     (UpdateJudge).w                           ; $0c834
@@ -197,7 +197,7 @@ BombsFrame_Animate:
 ; DrawFootMark - mark at the foot during a low kick or sweep frame
 ; (frame $15 or $20, first 3 hold frames): what the bombs test
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame_Animate
+; Called from BombsFrame
 DrawFootMark:
 		clr.w   d7                                        ; $0c88a
 		clr.w   d3                                        ; $0c88c
@@ -259,7 +259,7 @@ BombNoState:
 ;-----------------------------------------------------------------------------
 ; BombsVBlank - run every object's state routine, then DropBomb
 ;-----------------------------------------------------------------------------
-; Called from VBlank_Bonus
+; Called from VBlank
 BombsVBlank:
 		tst.b   (BombsRunning).w                          ; $0c930
 		beq.w   BombsVBlank_Exit                          ; $0c934
@@ -302,7 +302,7 @@ BombDropX:
 ; delay is FuseLength ($30, -2 a bomb; none after 27 bombs).
 ; After 32 bombs, BonusAllLaunched.
 ;-----------------------------------------------------------------------------
-; Called from BombsVBlank_Next
+; Called from BombsVBlank
 DropBomb:
 		cmpi.b  #$20,(BonusLaunched).w                    ; $0c99e
 		blt.w   DropBomb_Timer                            ; $0c9a4
@@ -535,7 +535,7 @@ BombLastFuse_Exit:
 		rts                                               ; $0ccf0
 BlastFrames:
 		dc.b	$49,$4a,$4b,$4c,$4d,$4e,$4f,$50,$51,$ff	; $0ccf2
-; --- DrawBlasts: called from BombsFrame_Animate
+; --- DrawBlasts: called from BombsFrame
 DrawBlasts:
 		tst.b   (ObjFlags).w                              ; $0ccfc
 		beq.w   DrawBlasts_Bomb1                          ; $0cd00
@@ -552,7 +552,7 @@ DrawBlasts_Bomb1:
 		jsr     (DrawBlast).l                             ; $0cd2e
 DrawBlasts_Exit:
 		rts                                               ; $0cd34
-; --- DrawBlast: called from DrawBlasts, DrawBlasts_Bomb1
+; --- DrawBlast: called from DrawBlasts
 DrawBlast:
 		move.w  d1,d7                                     ; $0cd36
 		move.b  (FighterFrame+2).w,d0                     ; $0cd38
@@ -739,7 +739,7 @@ FragmentSpeeds:
 ; 6-9 (3 when the other bomb is still in play), with random
 ; speeds from FragmentSpeeds; the bomb goes to state 5
 ;-----------------------------------------------------------------------------
-; Called from BombFuse_Pause, BombLastFuse
+; Called from BombFuse, BombLastFuse
 ExplodeBomb:
 		clr.w   d1                                        ; $0cfcc
 		move.b  (ObjectIndex).w,d1                        ; $0cfce
@@ -802,7 +802,7 @@ ExplodeBomb_Loop:
 		move.b  #$5,$3c(a0,d1.w)                          ; $0d0b0
 ExplodeBomb_Exit:
 		rts                                               ; $0d0b6
-; --- DrawBomb: called from BombFuse_Move, BombLanded_Move, BombLastFuse_Move, BombPause_Move
+; --- DrawBomb: called from BombFuse, BombLanded, BombLastFuse, BombPause
 DrawBomb:
 		clr.w   d7                                        ; $0d0b8
 		move.b  (ObjectIndex).w,d7                        ; $0d0ba

@@ -13,7 +13,7 @@
 ; fighter falls and his turn ends. After 64 balls with no hit:
 ; bonus 5000 (ScoreAdd $50 = BCD hundreds) and message $15.
 ;-----------------------------------------------------------------------------
-; Called from MainLoop_State5
+; Called from MainLoop
 GS5_BonusBalls:
 		clr.w   d0                                        ; $0b706
 		clr.w   d1                                        ; $0b708
@@ -138,7 +138,7 @@ GS5_RoundOver:
 ;-----------------------------------------------------------------------------
 ; HideFighters - all three fighters on the blank frame $57, X = $88
 ;-----------------------------------------------------------------------------
-; Called from GS5_BonusBalls, GS5_RoundOver
+; Called from GS5_BonusBalls
 HideFighters:
 		move.w  #$57,d0                                   ; $0b8fe
 		move.b  d0,(FighterFrame).w                       ; $0b902
@@ -159,7 +159,7 @@ HideFighters:
 ; score, shield, fighter; then WaitFrame. Repeats while $7D1 (a
 ; frame count) is non-zero.
 ;-----------------------------------------------------------------------------
-; Called from GS5_Landing, GS5_NextPlayer, HideFighters
+; Called from GS5_BonusBalls, HideFighters
 BallsFrame:
 		jsr     (EraseSprites).l                          ; $0b93e
 		jsr     (UpdateJudge).w                           ; $0b944
@@ -217,7 +217,7 @@ DrawShield_Exit:
 ; ClearObjects - d1 = last object: clear flags, speed, position
 ; and type of objects 0..d1
 ;-----------------------------------------------------------------------------
-; Called from GS5_NextPlayer, GS7_NextPlayer
+; Called from GS5_BonusBalls, GS7_BonusBombs
 ClearObjects:
 		clr.l   d0                                        ; $0ba02
 ClearObjects_Loop:
@@ -248,7 +248,7 @@ ClearObjects_Loop:
 ; ThudOnLanding - when the fallen fighter reaches frame $2E or $2A,
 ; play sound $0D/$0E three frames later (DelayedSfx)
 ;-----------------------------------------------------------------------------
-; Called from GS5_Landing, GS7_Landing
+; Called from GS5_BonusBalls, GS7_BonusBombs
 ThudOnLanding:
 		clr.w   d1                                        ; $0ba5a
 		clr.w   d2                                        ; $0ba5c
@@ -273,7 +273,7 @@ ThudOnLanding_Exit:
 ; the ball was going (BonusFallMoves). Then MoveObject and SpinBall,
 ; and finally shadows, balls and LaunchBall.
 ;-----------------------------------------------------------------------------
-; Called from VBlank_Bonus
+; Called from VBlank
 BallsVBlank:
 		cmpi.b  #$5,(GameState).w                         ; $0ba8e
 		bne.w   BallsVBlank_Exit                          ; $0ba94
@@ -401,7 +401,7 @@ ShieldFlyVX:
 		dc.b	$00,$ff	; $0bc60
 ShieldFlyVXFrac:
 		dc.b	$40,$c0	; $0bc62
-; --- SpinBall: called from BallsVBlank_Move
+; --- SpinBall: called from BallsVBlank
 SpinBall:
 		clr.w   d1                                        ; $0bc64
 		clr.w   d0                                        ; $0bc66
@@ -445,7 +445,7 @@ BallTypeCycle:
 ; $04 halve VX. X += VX; gone when X leaves 3..$B6 (2-pixel units)
 ; or drops below the floor past Y $68.
 ;-----------------------------------------------------------------------------
-; Called from BallsVBlank_Move, BombFuse_Move, BombLanded_Move, BombLastFuse_Move, BombPause_Move, FragmentFly
+; Called from BallsVBlank, BombFuse, BombLanded, BombLastFuse, BombPause, FragmentFly
 MoveObject:
 		clr.w   d0                                        ; $0bcdc
 		clr.w   d1                                        ; $0bcde
@@ -578,7 +578,7 @@ MoveObject_MoveX:
 		blt.b   MoveObject_Remove                         ; $0beae
 MoveObject_Exit:
 		rts                                               ; $0beb0
-; --- NegateVY: called from BallsVBlank_Body, FragmentHitsPlayer, MoveObject
+; --- NegateVY: called from BallsVBlank, FragmentHitsPlayer, MoveObject
 NegateVY:
 		lea.l   (ObjVYFrac).w,a0                          ; $0beb2
 		move.b  (a0,d1.w),d0                              ; $0beb6
@@ -592,7 +592,7 @@ NegateVY:
 		addx.b  d3,d0                                     ; $0bed2
 		move.b  d0,(a0,d1.w)                              ; $0bed4
 		rts                                               ; $0bed8
-; --- NegateVX: called from BallsVBlank_Deflect, FragmentHitsPlayer, KickBomb, LaunchBall_Count
+; --- NegateVX: called from BallsVBlank, FragmentHitsPlayer, KickBomb, LaunchBall
 NegateVX:
 		lea.l   (ObjVXFrac).w,a0                          ; $0beda
 		move.b  (a0,d1.w),d0                              ; $0bede
@@ -606,7 +606,7 @@ NegateVX:
 		addx.b  d3,d0                                     ; $0befa
 		move.b  d0,(a0,d1.w)                              ; $0befc
 		rts                                               ; $0bf00
-; --- HalveVY: called from MoveObject_Bounced, MoveObject_HalveNext, MoveObject_Skip
+; --- HalveVY: called from MoveObject
 HalveVY:
 		lea.l   (ObjVY).w,a0                              ; $0bf02
 		move.b  (a0,d1.w),d0                              ; $0bf06
@@ -617,7 +617,7 @@ HalveVY:
 		roxr.b  #$1,d0                                    ; $0bf18
 		move.b  d0,(a0,d1.w)                              ; $0bf1a
 		rts                                               ; $0bf1e
-; --- HalveVX: called from MoveObject_HalveX
+; --- HalveVX: called from MoveObject
 HalveVX:
 		lea.l   (ObjVX).w,a0                              ; $0bf20
 		move.b  (a0,d1.w),d0                              ; $0bf24
@@ -639,7 +639,7 @@ HalveVX:
 ; BallPlainSlots[BallsRoundCount] up get the flashing, skipping ball
 ; (flags $31, type 1); others a random type 0-7.
 ;-----------------------------------------------------------------------------
-; Called from BallsVBlank_Next
+; Called from BallsVBlank
 LaunchBall:
 		clr.w   d0                                        ; $0bf3e
 		clr.w   d1                                        ; $0bf40
@@ -787,7 +787,7 @@ ShadowShape:
 ;-----------------------------------------------------------------------------
 ; DrawBallShadows - a shadow under each ball, smaller the higher it is
 ;-----------------------------------------------------------------------------
-; Called from BallsVBlank_Next
+; Called from BallsVBlank
 DrawBallShadows:
 		clr.w   d0                                        ; $0c164
 		move.b  #$3,(ObjectIndex).w                       ; $0c166
@@ -800,7 +800,7 @@ DrawBallShadows_Loop:
 		subq.b  #$1,(ObjectIndex).w                       ; $0c180
 		bpl.b   DrawBallShadows_Loop                      ; $0c184
 		rts                                               ; $0c186
-; --- DrawBombShadow: called from DrawBomb_Save
+; --- DrawBombShadow: called from DrawBomb
 DrawBombShadow:
 		clr.w   d7                                        ; $0c188
 		move.b  (ObjectIndex).w,d7                        ; $0c18a
@@ -901,7 +901,7 @@ DrawObjShadow_Loop:
 		dbra    d6,DrawObjShadow_Loop                     ; $0c2c0
 DrawObjShadow_Exit:
 		rts                                               ; $0c2c4
-; --- DrawBalls: called from BallsVBlank_Next
+; --- DrawBalls: called from BallsVBlank
 DrawBalls:
 		clr.w   d1                                        ; $0c2c6
 		clr.w   d2                                        ; $0c2c8
@@ -941,7 +941,7 @@ DrawBalls_Loop:
 ; (ObjHitBody) and the shield (ObjHitShield), only near the middle
 ; of the screen unless the fighter is already hit
 ;-----------------------------------------------------------------------------
-; Called from BallsVBlank_Go
+; Called from BallsVBlank
 BallCollisions:
 		lea.l   (ObjHitBody).w,a0                         ; $0c32c
 		lea.l   (ObjHitShield).w,a1                       ; $0c330
@@ -1010,7 +1010,7 @@ BallCollisions_Next:
 ; facing one way, 4-6 the other ($80+n = turn round). Each position
 ; sets shield X/Y and sprite, facing, fighter frame and X.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, GS5_NextPlayer
+; Called from BallsFrame, GS5_BonusBalls
 ShieldControl:
 		clr.w   d0                                        ; $0c3ec
 		clr.w   d1                                        ; $0c3ee

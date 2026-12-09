@@ -17,7 +17,7 @@ ResetEraseLists:
 ; lines (from line 117: fighters, message band, shadows) on both
 ; screens
 ;-----------------------------------------------------------------------------
-; Called from GS4_SetRows, GS5_RoundOver, GS6_PauseMode, GS6_PauseMode_CheckKey, GS7_RoundOver, HofDemo_Done (+2 more)
+; Called from GS4_HallOfFame, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, HofDemo, HofStart (+1 more)
 RestoreFightArea:
 		move.l  (ScreenBack).w,-(a7)                      ; $0adce
 		move.l  #$78000,(ScreenBack).w                    ; $0add2
@@ -112,7 +112,7 @@ EraseListed_NextLine:
 EraseListed_Done:
 		jsr     (ClearEraseList).l                        ; $0aef8
 		rts                                               ; $0aefe
-; --- ClearEraseList: called from AttractFrame, CodeMessageFrame, EraseListed_Done, HofFrame
+; --- ClearEraseList: called from CodeMessageFrame, EraseListed, GS8_Attract, HofFrame
 ClearEraseList:
 		movea.l (EraseList).w,a3                          ; $0af00
 		lea.l   $168(a3),a3                               ; $0af04
@@ -136,7 +136,7 @@ ClearEraseList:
 		movem.l d0-d7/a0,-(a3)                            ; $0af3a
 		movem.l d0-d7/a0,-(a3)                            ; $0af3e
 		rts                                               ; $0af42
-; --- ClearShadowStripPicture: called from InitSupervisor
+; --- ClearShadowStripPicture: called from Init
 ClearShadowStripPicture:
 		movea.l #ArenaPicture,a0                          ; $0af44
 		jsr     (ClearShadowStripAt).l                    ; $0af4a
@@ -173,7 +173,7 @@ ClearShadowStripAt_Loop:
 ; DrawShadow - 8-line, 80-pixel shadow for the current frame
 ; (ShadowFrames: 96 x 8 x 10 bytes)
 ;-----------------------------------------------------------------------------
-; Called from DrawFighterBlue_Done, DrawFighterRed_Done, DrawFighterWhite_Done
+; Called from DrawFighterBlue, DrawFighterRed, DrawFighterWhite
 DrawShadow:
 		cmpi.b  #$8,(GameState).w                         ; $0af7e
 		beq.w   DrawShadow_Exit                           ; $0af84
@@ -229,7 +229,7 @@ DrawShadow_Exit:
 ; shadow line sideways by a pixel, more on lower lines, so the
 ; shadows slant (see the SLAN code in docs/KEYS.md)
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame_Animate, BoutOverFrame, CodeMessageFrame_Shadows, CodeMessageFrame_Text, DrawPauseFighters (+5 more)
+; Called from BallsFrame, BombsFrame, BoutOverFrame, CodeMessageFrame, DrawPauseFighters, GS1_Fight (+3 more)
 SlantShadows:
 		movea.l (ScreenBack).w,a0                         ; $0b00a
 		lea.l   $78b2(a0),a0                              ; $0b00e

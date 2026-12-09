@@ -120,7 +120,10 @@ for a, (sz, m, ops) in code.items():
         q = re.search(r'\$([0-9a-f]+)(\.[wl])?$', ops)
         if q and '(' not in ops: callers.setdefault(int(q.group(1), 16), set()).add(a)
 import bisect
-entries = sorted((set(callers) | set(NAMES)) & set(code))
+# routine entry points: called, in a table, or with a comment block. Names of
+# places inside a routine (loops, exits, sub-steps) don't count.
+_tab_entries = {e for ents in LONGTABLES.values() for e in ents}
+entries = sorted((set(callers) | _tab_entries | (set(BLOCK) & set(NAMES))) & set(code))
 def owner_name(x):
     k = bisect.bisect_right(entries, x) - 1
     best = entries[k] if k >= 0 else None

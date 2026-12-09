@@ -261,7 +261,7 @@ MessageTalks:
 ; MessageTableGerman (the German text lives in the second code block).
 ; Characters go through DrawChar.
 ;-----------------------------------------------------------------------------
-; Called from UpdateJudge_Draw
+; Called from UpdateJudge
 ShowMessage:
 		clr.w   d0                                        ; $08a2e
 		clr.w   d1                                        ; $08a30
@@ -410,7 +410,7 @@ ShowMessage_Exit:
 ; on by one) in TextColour (plane masks from TextColourTable), twice as
 ; tall when TextDoubleHeight is set.
 ;-----------------------------------------------------------------------------
-; Called from ShowMessage_Char, ShowMessage_Digits, ShowMessage_Letter, ShowMessage_NameText
+; Called from ShowMessage
 DrawChar:
 		subi.b  #$30,d0                                   ; $08c2a
 		move.b  d0,(LastChar).w                           ; $08c2e
@@ -453,7 +453,7 @@ DrawChar_NextByte:
 ; rounded ends, BubbleWidth columns from BubbleColumn, in TextColour,
 ; then its tail towards the judge (DrawBubbleTail)
 ;-----------------------------------------------------------------------------
-; Called from UpdateJudge_Draw
+; Called from UpdateJudge
 DrawBubble:
 		move.b  (BubbleWidth).w,d0                        ; $08ca8
 		subq.b  #$2,d0                                    ; $08cac
@@ -542,7 +542,7 @@ PlotBubbleByte_Loop:
 		dbra    d3,PlotBubbleByte_Loop                    ; $08dbe
 		movem.w (a7)+,d0-d3                               ; $08dc2
 		rts                                               ; $08dc6
-; --- RestoreMessageBand: called from GS4_SetRows, HofDemo_Done
+; --- RestoreMessageBand: called from GS4_HallOfFame, HofDemo
 RestoreMessageBand:
 		jsr     (RestoreMessageBandBack).l                ; $08dc8
 		rts                                               ; $08dce

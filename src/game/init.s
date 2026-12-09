@@ -117,7 +117,7 @@ Init_WarmStart:
 		move.b  #$8,(GameState).w                         ; $01926
 		jsr     (StartDisplay).l                          ; $0192c
 		jmp     (StartAttract).w                          ; $01932
-; --- InstallInterrupts: called from InitSupervisor
+; --- InstallInterrupts: called from Init
 InstallInterrupts:
 		move.w  #$7fff,$dff09a.l                          ; $01936
 		move.w  #$7fff,$dff09c.l                          ; $0193e
@@ -156,7 +156,7 @@ AckInterrupt:
 ; bitplanes and copper list (InitDisplay) and switch on DMA and the
 ; interrupts
 ;-----------------------------------------------------------------------------
-; Called from Init_WarmStart
+; Called from Init
 StartDisplay:
 		move.w  #$2700,sr                                 ; $019c4
 		jsr     (SfxReset).w                              ; $019c8
@@ -182,7 +182,7 @@ StartDisplay:
 ;-----------------------------------------------------------------------------
 ; HardwareOff - disable all interrupts, clear requests, stop all DMA
 ;-----------------------------------------------------------------------------
-; Called from InitSupervisor
+; Called from Init
 HardwareOff:
 		nop                                               ; $01a2c
 		move.w  #$7fff,$dff09a.l                          ; $01a2e

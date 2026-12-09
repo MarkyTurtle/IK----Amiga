@@ -106,10 +106,10 @@ LastSpritePos:
 ; picture and the background gags, plus the sprite routines the
 ; rest of the game borrows. Its variables live at $187c8-$18934.
 ;-----------------------------------------------------------------------------
-; Called from InitSupervisor
+; Called from Init
 SceneryInit:
 		jmp     (SceneryInitBody).l                       ; $1894c
-; --- SceneryTick: called from VBlank_Scenery
+; --- SceneryTick: called from VBlank
 SceneryTick:
 		jmp     (SceneryTickBody).l                       ; $18952
 SceneryInitBody:
@@ -147,7 +147,7 @@ SceneryTick_Loop:
 WaveStartPhase:
 		dc.b	$00,$09,$14,$1e,$06,$0f,$16,$1d,$04,$0a,$10,$16,$1b,$00,$04,$09	; $18a04
 		dc.b	$0d,$11,$15,$19,$1c,$1f,$1f,$1f,$1f,$00	; $18a14
-; --- InitWaves: called from SceneryInitBody
+; --- InitWaves: called from SceneryTick
 InitWaves:
 		move.w  #$14,d1                                   ; $18a1e
 		lea.l   (WaveStartPhase).l,a0                     ; $18a22
@@ -255,7 +255,7 @@ AnimateWaves_Loop:
 ; 78): plane 1 set, planes 2/3 from a pattern picked by each line's
 ; wave phase, so the reflection shimmers
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody_Waves
+; Called from SceneryTickBody
 DrawSunReflection:
 		lea.l   (WaveReflect).l,a0                        ; $18ce2
 		lea.l   (ReflectPatterns).l,a1                    ; $18ce8
@@ -303,7 +303,7 @@ ShoreWaves:
 ; patterns from the wave phases (0 = no water edge there). Front
 ; screen only.
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody_Waves
+; Called from SceneryTickBody
 DrawWaterLights:
 		movea.l (ScreenFront).w,a3                        ; $18dc2
 		lea.l   (WavePattern).l,a4                        ; $18dc6
@@ -355,7 +355,7 @@ GlintSpotsC:
 ; the wave phases; when it reaches 0 the glint moves to a new spot
 ; from a table of 64 (FrameCounter + a wave phase).
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody_Waves
+; Called from SceneryTickBody
 DrawGlints:
 		lea.l   $7b2ba.l,a0                               ; $18f44
 		lea.l   $732ba.l,a1                               ; $18f4a
@@ -545,7 +545,7 @@ GagStates:
 ; picks the next), 1 bird, 2 spider on a thread, 3 caterpillar, 4 fish
 ; jumping, 5 falling leaves, 6 Pac-Man, 7 periscope
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody_Waves
+; Called from SceneryTickBody
 GagTick:
 		addq.b  #$1,(GagFrame).l                          ; $19214
 		move.b  (GagState).l,d0                           ; $1921a
@@ -677,7 +677,7 @@ BirdFrames:
 		dc.b	$fc,$00,$00,$00,$03,$f0,$00,$00,$00,$00,$00,$0c,$cc,$33,$30,$00	; $194ba
 		dc.b	$00,$00,$00,$00,$00,$3f,$00,$00,$fc,$00,$00,$00,$00,$33,$00,$0c	; $194ca
 		dc.b	$00,$00,$30,$00,$cc,$00,$00,$00,$00,$3f,$00,$00,$fc,$00,$00,$00	; $194da
-; --- RestoreUnderBird: called from DrawBird, GagBirdFly_Check
+; --- RestoreUnderBird: called from DrawBird, GagBirdFly
 RestoreUnderBird:
 		move.l  (BirdErasePos).l,d0                       ; $194ea
 		beq.w   RestoreUnderBird_Exit                     ; $194f0
@@ -704,7 +704,7 @@ RestoreUnderBird_Loop:
 		dbra    d6,RestoreUnderBird_Loop                  ; $19548
 RestoreUnderBird_Exit:
 		rts                                               ; $1954c
-; --- DrawBird: called from GagBirdFly_Draw
+; --- DrawBird: called from GagBirdFly
 DrawBird:
 		jsr     (RestoreUnderBird).l                      ; $1954e
 		clr.l   d7                                        ; $19554
@@ -1078,7 +1078,7 @@ EraseFish:
 		clr.l   (FishErasePos).l                          ; $19b8a
 EraseFish_Exit:
 		rts                                               ; $19b90
-; --- RestoreBackground: called from EraseCaterpillar, EraseFish, ErasePeriscope, GagLeaf_Draw, GagLeaf_Erase, GagPacMan_Erase
+; --- RestoreBackground: called from EraseCaterpillar, EraseFish, ErasePeriscope, GagLeaf, GagPacMan
 RestoreBackground:
 		movem.l d0-d3/d6/a0-a1,-(a7)                      ; $19b92
 		movea.l d1,a1                                     ; $19b96
@@ -2038,7 +2038,7 @@ BeltNamesGerman:
 ; RecordSpriteMask set, the outline goes into HitMaskSpritesNext.
 ; DrawSpriteW takes x in 2-pixel units.
 ;-----------------------------------------------------------------------------
-; Called from DrawBalls, DrawBomb_Sprite, DrawShield_Draw, GagLeaf_Draw, GagLeaf_DrawNew, GagPacMan_Plot
+; Called from DrawBalls, DrawBomb, DrawShield, GagLeaf, GagPacMan
 DrawSprite:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bafe
 		andi.l  #$1ff,d1                                  ; $1bb02
@@ -2046,7 +2046,7 @@ DrawSprite:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   DrawSpriteW_Clip                          ; $1bb10
-; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars_Pos, DrawFootMark_Draw, DrawIconPlain_Draw, DrawImpactFlash, DrawJudgeDust_Draw (+5 more)
+; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars, DrawFootMark, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16
@@ -2129,14 +2129,14 @@ DrawSpriteW_Off:
 DrawSpriteW_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bc10
 		rts                                               ; $1bc14
-; --- DrawSpriteList: called from DrawSpriteW_Draw
+; --- DrawSpriteList: called from DrawSpriteW
 DrawSpriteList:
 		movea.l (EraseListWrite).w,a3                     ; $1bc16
 		move.l  a1,(a3)+                                  ; $1bc1a
 		move.w  d6,(a3)+                                  ; $1bc1c
 		addq.w  #$1,-$2(a3)                               ; $1bc1e
 		move.l  a3,(EraseListWrite).w                     ; $1bc22
-; --- DrawSpriteLines: called from DrawSpriteW_Lines2
+; --- DrawSpriteLines: called from DrawSpriteW
 DrawSpriteLines:
 		moveq   #0,d0                                     ; $1bc26
 		moveq   #0,d1                                     ; $1bc28
@@ -2194,7 +2194,7 @@ DrawSpriteLines_NoMask:
 ; EraseSprite - put the arena picture back under a sprite's outline
 ; (EraseSpriteW: x in 2-pixel units; EraseSpriteB/BW variants)
 ;-----------------------------------------------------------------------------
-; Called from BallCollisions, KickBomb_Sprite
+; Called from BallCollisions, KickBomb
 EraseSprite:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bca8
 		andi.l  #$1ff,d1                                  ; $1bcac
@@ -2252,7 +2252,7 @@ EraseSpriteW_Go:
 EraseSpriteW_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bd56
 		rts                                               ; $1bd5a
-; --- EraseSpriteLines: called from EraseSpriteW_Go
+; --- EraseSpriteLines: called from EraseSpriteW
 EraseSpriteLines:
 		moveq   #0,d0                                     ; $1bd5c
 		move.w  (a0),d0                                   ; $1bd5e
@@ -2293,7 +2293,7 @@ EraseSpriteLines:
 ; (HitMaskSprites). EraseSpriteHit erases and returns them in
 ; d3/d4.
 ;-----------------------------------------------------------------------------
-; Called from BallCollisions_Test
+; Called from BallCollisions
 DrawSpriteHit:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bdba
 		andi.l  #$1ff,d1                                  ; $1bdbe

@@ -35,7 +35,7 @@ GS1_Fight_Checks:
 		move.b  #$6,(GameState).w                         ; $01e9a  space bar -> GS6_PauseMode
 GS1_Fight_Exit:
 		rts                                               ; $01ea0
-; --- CodeMessageFrame: called from GS1_Fight_Frame, WaitMessage
+; --- CodeMessageFrame: called from GS1_Fight, WaitMessage
 CodeMessageFrame:
 		jsr     (ClearEraseList).l                        ; $01ea2
 		jsr     (RestoreFightAreaBack).l                  ; $01ea8
@@ -70,7 +70,7 @@ CodeMessageFrame_Wait:
 ; ShowCodeMessage - print CodeMessages[CodeMsgNumber] (German:
 ; CodeMessagesGerman) in CodeMsgColours[n] while CodeMsgTimer runs
 ;-----------------------------------------------------------------------------
-; Called from BoutOverFrame, CodeMessageFrame_Show, CodeMessageFrame_Text, GS3_TimeBonus
+; Called from BoutOverFrame, CodeMessageFrame, GS3_BoutOver
 ShowCodeMessage:
 		move.w  (CodeMsgNumber).w,d0                      ; $01f1c
 		andi.w  #$1f,d0                                   ; $01f20

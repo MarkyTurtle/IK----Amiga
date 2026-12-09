@@ -16,7 +16,7 @@
 ; In the first 64 frames the fighters join one at a time. 18 frames
 ; after the last step (TitleFinished) it starts the demo game.
 ;-----------------------------------------------------------------------------
-; Called from MainLoop_Attract, StartAttract
+; Called from MainLoop, Start
 GS8_Attract:
 		jsr     (ResetTitle).l                            ; $024ac
 		clr.w   (DemoCountdown).w                         ; $024b2
@@ -189,7 +189,7 @@ EchoScreenPos:
 ; EchoDelay[n]) & 15], EchoSize $28 (big, 40 lines) or $14 (small,
 ; 20 lines), EchoMirror bit 7 = mirrored copy, at EchoScreenPos[n]
 ;-----------------------------------------------------------------------------
-; Called from AttractEchoes
+; Called from GS8_Attract
 DrawEchoes:
 		moveq   #0,d5                                     ; $0280a
 		moveq   #0,d6                                     ; $0280c
@@ -242,7 +242,7 @@ DrawOneEchoUnused:
 ; SetDemoSkill - demo fighters at Difficulty 5; target mode and
 ; reaction skill chosen from FrameCounter bits
 ;-----------------------------------------------------------------------------
-; Called from AttractFrame
+; Called from GS8_Attract
 SetDemoSkill:
 		move.b  #$5,(Difficulty).w                        ; $02890
 		move.w  #$6,d0                                    ; $02896
@@ -264,7 +264,7 @@ SetDemoSkill_React:
 ; MakeBigEcho - shrink the recorded outlines to half width into a1,
 ; and a mirrored copy (ReverseWord) after it
 ;-----------------------------------------------------------------------------
-; Called from AttractEchoes
+; Called from GS8_Attract
 MakeBigEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $028c8
 		movea.l a1,a2                                     ; $028cc
@@ -290,7 +290,7 @@ MakeBigEcho_Loop2:
 ;-----------------------------------------------------------------------------
 ; MakeSmallEcho - shrink a big echo to half again (small echo)
 ;-----------------------------------------------------------------------------
-; Called from AttractEchoes
+; Called from GS8_Attract
 MakeSmallEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $0290c
 		movea.l a1,a2                                     ; $02910
@@ -393,7 +393,7 @@ ReverseWord:
 		roxl.w  #$1,d1                                    ; $029da
 		move.w  d1,d0                                     ; $029dc
 		rts                                               ; $029de
-; --- CopyEchoBlock: called from DrawEchoes_Place, DrawOneEchoUnused
+; --- CopyEchoBlock: called from DrawEchoes, DrawOneEchoUnused
 CopyEchoBlock:
 		movem.l d0-d7/a0-a1,-(a7)                         ; $029e0
 		move.w  d4,d7                                     ; $029e4
@@ -638,7 +638,7 @@ OldSeed2:
 ; SparkleRandom - RandomWord. SparkleRandomOld (unused) is an older
 ; generator that mixed bytes of the sound samples
 ;-----------------------------------------------------------------------------
-; Called from InitSparkles_Speed, InitSparkles_SpeedY
+; Called from InitSparkles
 SparkleRandom:
 		jsr     (RandomWord).l                            ; $02e94
 		rts                                               ; $02e9a
@@ -747,7 +747,7 @@ SparkleAimsB:
 SparkleAims:
 		dc.l	SparkleAimsA		; $02fda
 		dc.l	SparkleAimsB		; $02fde
-; --- ShuffleSparkles: called from RevealLogo_Shimmer
+; --- ShuffleSparkles: called from TStep02_RevealLogo
 ShuffleSparkles:
 		jsr     (Random).l                                ; $02fe2
 		tst.b   d0                                        ; $02fe8
@@ -1107,7 +1107,7 @@ TileReveal_Save:
 		move.w  d7,(TilesDone).w                          ; $05296
 		move.w  d6,(TileNext).w                           ; $0529a
 		rts                                               ; $0529e
-; --- TileAddress: called from TileReveal_Copy
+; --- TileAddress: called from TStep23_TileReveal
 TileAddress:
 		clr.l   d1                                        ; $052a0
 		clr.l   d2                                        ; $052a2
