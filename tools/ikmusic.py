@@ -78,6 +78,42 @@ def pointer_fields(m):
         a += 8 if m.w(a) == 0 else 14
     return out
 
+ENVELOPES = (0xfa06, 0xfaf4)     # envelope lists: words ending in $ff
+SILENCE = (0xf9d6, 0xfa06)       # SilentLoop: zeros
+
+def music_names(m):
+    """{address: name} for the song's patterns, instruments, envelopes and
+    samples - the names src/music/ik_music.s uses (gen_music.py) and that
+    src/main.s uses too (main_ann.py)."""
+    pats = sorted({p for ch in CHANNELS for p in order_list(m, ch)} | {m.l(ch + 0x16) for ch in CHANNELS})
+    out = {p: f'Pat_{i:02d}' for i, p in enumerate(pats)}
+    used = instruments(m); recs = []; a = INSTR_TABLE[0]
+    while a < INSTR_TABLE[1]:
+        recs.append(a); a += 8 if m.w(a) == 0 else 14
+    nu = nn = 0; smps = set()
+    for a in recs:
+        if a in used: out[a] = f'Instr_{nu:02d}'; nu += 1
+        else: out[a] = f'Instr_Unused{nn}'; nn += 1
+        smps.add(m.l(a + 2))
+        if m.w(a): smps.add(m.l(a + 8))
+    k = 0
+    for sm in sorted(smps):
+        if SILENCE[0] <= sm < SILENCE[1]: out[sm] = 'SilentLoop'
+        else: out[sm] = f'Smp_{k:02d}'; k += 1
+    envs = set()
+    for p in pats:
+        for _, kind, args in walk_pattern(m, p):
+            if kind == 'env': envs.add(args[0])
+    for ch in CHANNELS: envs |= {m.l(ch + 0x12), m.l(ch + 0x22)}
+    a = ENVELOPES[0]
+    while a < ENVELOPES[1]:
+        envs.add(a)
+        while m.w(a) != 0xff: a += 2
+        a += 2
+    envs.discard(0)
+    for e in envs: out.setdefault(e, f'Env_{e:05x}')
+    return out
+
 def instruments(m):
     found = {}
     for ch in CHANNELS:

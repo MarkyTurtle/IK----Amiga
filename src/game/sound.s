@@ -11,6 +11,7 @@
 CopperInterrupt:
 		move.w  #$10,$dff09c.l                            ; $01228
 		move.w  #$2000,sr                                 ; $01230
+L_01234:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $01234
 		cmpi.w  #$1,(D_015d8).l                           ; $01238
 		bgt.w   L_01292                                   ; $01240

@@ -101,8 +101,13 @@ four planes `$28` bytes apart and lines `$A0` apart. Colour 0 is transparent.
 `DrawSprite` has two options:
 
 * **Clipping.** With a5 = 0 the sprite is clipped at the screen edges
-  (`EdgeMaskLeft`/`Mid`/`Right`). With a5 = `$28` it is also masked by a
-  1-plane scenery mask, so it passes behind the gate and the tree.
+  (`EdgeMaskLeft`/`Mid`/`Right`). With a5 = `$28` it is ANDed instead with
+  `SceneryMask` (`$1A328`): 1 bit per pixel, 40 bytes a line, for screen
+  lines 16-118, set where sky or sea shows and clear where the gate, the
+  tree or the land is in front. So the bird, the fish and the periscope pass
+  behind the scenery. The code points 4 bytes before the mask, into the end
+  of `ErasePeriscope`; those bytes are line 16's left 32 pixels, never drawn
+  over.
 * **Erase list.** With d0 non-zero the sprite is listed for erasing
   (`DrawSpriteList`).
 

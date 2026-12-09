@@ -1219,9 +1219,31 @@ BLOCK.update({
 # Data tables that hold addresses: written as dc.l Label so the source can be
 # moved and edited. {start: number of longwords}
 NAMES.update({
+    0x2475c: 'DiskCodeUnused',
+    0x1a328: 'SceneryMask',
+    0x1c18e: 'FixFrameTable',
     0x0d6cc: 'MusicStartup',        # an empty order list: the channels start here, so the first nextpat wraps
-    0x0d6d4: 'MusicStartPattern',   # the pattern every channel starts on (just a nextpat)
 })
+
+BLOCK[0x1c18e] = _box('FixFrameTable - never called: a one-off development fix-up left in.',
+                      'Subtracts $20 from both words of 96 longwords from FighterFrameTable',
+                      'and from the word $4000 past each, resets the stack, clears',
+                      'its own first 40 bytes and restarts the game at $600.')
+
+BLOCK[0x1a328] = _box('SceneryMask - 1 bit per pixel, 40 bytes a line, screen lines 16-118:',
+                      'set where sky or sea shows, clear where the gate, the tree or the',
+                      'land is in front. DrawSpriteW with a5 = 40 ANDs a sprite with it,',
+                      'so gags pass behind the scenery. The code points at SceneryMask-4:',
+                      'the first 4 bytes of line 16 are the end of the instruction before',
+                      '(those 32 pixels are never drawn over).')
+# DrawSpriteW's base for the mask lies 4 bytes before it, inside code
+REFEXPR = {0x1a324: 'SceneryMask-4'}
+
+BLOCK[0x2475c] = _box('DiskCodeUnused ($2475C-$248C9, 366 bytes) - not reached from the game.',
+                      'It drives the floppy directly (its own level-1 disk-block interrupt,',
+                      'DSKLEN, a sync word), so it is most likely part of the disk',
+                      'protection. Left as bytes on purpose: the protection is out of',
+                      'scope for this project.')
 
 PTRTABLES = {
     0x0200e: 25,    # CodeMessages: the messages shown for typed codes
@@ -1248,3 +1270,53 @@ PTRTABLES = {
 # ...and every pointer in the music data (order lists, channels, instruments,
 # pattern commands), found by tools/ikmusic.py walking the song.
 MUSIC_POINTERS = True
+
+# ---- message text: a name and the decoded text above every message --------
+# Read from the game image, so the comments always match the bytes. Font codes
+# (see FORMATS.md): ':' comma, ';' !, '<' full stop, '=' +, '>' (C), '@' space,
+# '[' =, '\' -, ']' apostrophe, '^' /, '_' U-umlaut. $9C ends a line, $9B the
+# message. Bubble messages (ShowMessage): 0-9 = that many spaces, $0A-$0C =
+# the name of the player placed 1st/2nd/3rd, $9A/$9E = double height on/off,
+# $9D = a two-digit number. Code messages (ShowCodeMessage): up to $14 = skip
+# that many columns, $9F/$A0 = white's/red's belt.
+import os as _os, struct as _st, re as _re
+_IMG = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'data',
+                          'main_0600.bin'), 'rb').read()
+_FONT = {':': ',', ';': '!', '<': '.', '=': '+', '>': '(C)', '@': ' ', '[': '=',
+         '\\': '-', ']': "'", '^': '/', '_': 'UE'}
+def _text(a, bubble):
+    out, i = '', a - 0x600
+    while _IMG[i] != 0x9b:
+        c = _IMG[i]; i += 1
+        if c == 0x9c: out += ' / '
+        elif bubble and 0x0a <= c <= 0x0c: out += ('<1st>', '<2nd>', '<3rd>')[c - 0x0a]
+        elif c <= 0x14: out += ' '
+        elif bubble and c in (0x9a, 0x9e): pass
+        elif bubble and c == 0x9d: out += '<nn>'
+        elif not bubble and c == 0x9f: out += "<white's belt>"
+        elif not bubble and c == 0xa0: out += "<red's belt>"
+        elif 0x20 <= c < 0x60: out += _FONT.get(chr(c), chr(c))
+        else: out += f'<${c:02x}>'
+    return _re.sub(r' *(/ *)+', ' / ', _re.sub(r'\s+', ' ', out)).strip(' /')
+def _messages(table, count, fmt, what, bubble):
+    seen = set()
+    for i in range(count):
+        a = _st.unpack_from('>I', _IMG, table - 0x600 + 4 * i)[0]
+        if a in seen or a in NAMES: continue
+        seen.add(a); NAMES[a] = fmt % i
+        BLOCK[a] = f'; {what} {i}: "{_text(a, bubble)}"'
+_messages(0x08926, 42, 'Msg%02d', 'message', True)
+_messages(0x1b86e, 42, 'MsgDE%02d', 'German message', True)
+_messages(0x0200e, 25, 'CodeMsg%02d', 'code message', False)
+_messages(0x1b9a4, 24, 'CodeMsgDE%02d', 'German code message', False)
+
+# ---- the song's patterns, instruments, envelopes and samples ---------------
+# Named the way src/music/ik_music.s names them (tools/ikmusic.py).
+import sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import ikmusic as _ikm
+for _a, _n in _ikm.music_names(_ikm.Img(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                                                     '..', 'data', 'main_0600.bin'))).items():
+    NAMES.setdefault(_a, _n)
+BLOCK[0x0fb74] = _box('Music samples - 8-bit signed, played by the music player through',
+                      'MusicInstruments (see docs/MUSIC.md).')

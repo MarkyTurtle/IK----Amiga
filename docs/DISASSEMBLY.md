@@ -21,8 +21,8 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,919 instructions, 2,409 labels |
-| Named so far | 714 labels, 180 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,927 instructions, 2,246 labels |
+| Named so far | 953 labels, 288 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Not yet | local branch targets keep `L_xxxxx` labels and many data tables keep `D_xxxxx`; a few guesses are marked in the docs |
@@ -466,7 +466,10 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
   - "A.S. PRODUCTION VERSION 20TH DEC 1988" and other notes from Archer Maclean in the
     variables area;
   - a random-number routine at `$2E9C` and a few other dead routines (listed in
-    `trace_main.py`).
+    `trace_main.py`);
+  - `FixFrameTable` (`$1C18E`), never called: it subtracts `$20` from entries of
+    `FighterFrameTable`, wipes itself and restarts the game, which looks like a one-off
+    fix-up run once during development.
 - **ST heritage.** The game was written on the Atari ST:
   - its pictures are still in ST layout and are converted at start-up;
   - the keyboard is mapped to ST/PC scan codes (`KeyMap`);
@@ -474,4 +477,9 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
 - **Disk mastering.** The DOS file system is a decoy that reserves space for the raw data
   (see the README).
 - **Copy protection.** The Copylock string is in the boot block, but there's no key track
-  and no disk check after loading.
+  and no disk check after loading. 366 bytes of disk code (`DiskCodeUnused`, `$2475C`,
+  after the sprite sheet) drive the floppy directly but are never reached; they are left
+  as bytes, as the protection is out of scope.
+- **Messages in the source.** Every message has a name (`Msg00`-`Msg41`,
+  `CodeMsg00`-`CodeMsg24`, and `MsgDE..`/`CodeMsgDE..` for German), with its decoded text
+  in a comment above it. The comments are generated from the bytes by `main_ann.py`.

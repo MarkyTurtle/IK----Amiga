@@ -55,19 +55,23 @@ for a, (s, m, ops) in code.items():
             if in_img(v) and m.startswith(('move.l', 'movea.l', 'cmpa.l', 'adda.l', 'suba.l')) and v >= 0x608:
                 targets.add(v)
 for t, ents in LONGTABLES.items():
-    targets.add(t); targets.update(e for e in ents if in_img(e))
+    if t not in _ptab: targets.add(t)     # a data pointer table needs no label of its own
+    targets.update(e for e in ents if in_img(e))
 targets = {t for t in targets if in_img(t)}
 
 def lab(v):
     if v in NAMES: return NAMES[v]
     return ('L_' if v in inst_start else 'D_') + f'{v:05x}'
 # a target inside an instruction is expressed relative to that instruction
+REFEXPR = ann.get('REFEXPR', {})    # address -> expression, for bases that lie inside code
 def ref(v):
+    if v in REFEXPR: return REFEXPR[v]
     if v in owner and owner[v] != v:
         targets.add(owner[v]); return f'{lab(owner[v])}+{v-owner[v]}'
     return lab(v)
 for t in list(targets):
-    if t in owner and owner[t] != t: targets.discard(t); targets.add(owner[t])
+    if t in ann.get('REFEXPR', {}): targets.discard(t)
+    elif t in owner and owner[t] != t: targets.discard(t); targets.add(owner[t])
 
 # ---- emit -------------------------------------------------------------------
 def fix_ops(m, ops, a, size):

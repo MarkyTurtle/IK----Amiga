@@ -761,7 +761,7 @@ DrawBird:
 		mulu.w  #$28,d0                                   ; $195a8
 		lsr.w   #$2,d1                                    ; $195ac
 		add.w   d0,d1                                     ; $195ae
-		lea.l   (L_1a320+4).l,a4                          ; $195b0
+		lea.l   (SceneryMask-4).l,a4                      ; $195b0
 		adda.l  d1,a4                                     ; $195b6
 		clr.l   d0                                        ; $195b8
 		move.b  (GagX).l,d0                               ; $195ba
@@ -1506,10 +1506,19 @@ ErasePeriscope:
 		beq.w   L_1a326                                   ; $1a312
 		move.w  #$b,d6                                    ; $1a316
 		jsr     (RestoreBackground).l                     ; $1a31a
-L_1a320:
 		clr.l   (D_19bcc).l                               ; $1a320
 L_1a326:
 		rts                                               ; $1a326
+
+;-----------------------------------------------------------------------------
+; SceneryMask - 1 bit per pixel, 40 bytes a line, screen lines 16-118:
+; set where sky or sea shows, clear where the gate, the tree or the
+; land is in front. DrawSpriteW with a5 = 40 ANDs a sprite with it,
+; so gags pass behind the scenery. The code points at SceneryMask-4:
+; the first 4 bytes of line 16 are the end of the instruction before
+; (those 32 pixels are never drawn over).
+;-----------------------------------------------------------------------------
+SceneryMask:
 		dc.b	$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $1a328
 		dc.b	$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$fd	; $1a338
 		dc.b	$37,$26,$bf,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $1a348
@@ -1758,141 +1767,179 @@ L_1a326:
 		dc.b	$ff,$ff,$00,$3f,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $1b28e
 		dc.b	$f0,$80,$ff,$ff,$ff,$ff,$ff,$ff,$00,$00,$00,$00,$00,$00,$00,$00	; $1b29e
 		dcb.b	146,0			; $1b2ae-$1b33f
-D_1b340:
+; German message 0: "<1st>GEWINNT / <2nd>BLEIBT DRIN / <3rd>IST RAUS"
+MsgDE00:
 		dc.b	$0a,$47,$45,$57,$49,$4e,$4e,$54,$9c,$0b,$42,$4c,$45,$49,$42,$54	; $1b340
 		dc.b	$40,$44,$52,$49,$4e,$9c,$0c,$49,$53,$54,$40,$52,$41,$55,$53,$9b	; $1b350
-D_1b360:
+; German message 1: "<1st>GEWINNT / <2nd>BLEIBT DRIN / <3rd>GIB DIR MUEHE"
+MsgDE01:
 		dc.b	$0a,$47,$45,$57,$49,$4e,$4e,$54,$9c,$0b,$42,$4c,$45,$49,$42,$54	; $1b360
 		dc.b	$40,$44,$52,$49,$4e,$9c,$0c,$47,$49,$42,$40,$44,$49,$52,$40,$4d	; $1b370
 		dc.b	$5f,$48,$45,$9b	; $1b380
-D_1b384:
+; German message 2: "<1st>IST ERSTER / <2nd>BLEIBT DRIN / <3rd>IST RAUS"
+MsgDE02:
 		dc.b	$0a,$49,$53,$54,$40,$45,$52,$53,$54,$45,$52,$9c,$0b,$42,$4c,$45	; $1b384
 		dc.b	$49,$42,$54,$40,$44,$52,$49,$4e,$9c,$0c,$49,$53,$54,$40,$52,$41	; $1b394
 		dc.b	$55,$53,$9b	; $1b3a4
-D_1b3a7:
+; German message 3: "<1st>GEWINNT / <2nd>UND <3rd> / KONNTEN BESSER"
+MsgDE03:
 		dc.b	$0a,$47,$45,$57,$49,$4e,$4e,$54,$9c,$0b,$55,$4e,$44,$40,$0c,$9c	; $1b3a7
 		dc.b	$4b,$4f,$4e,$4e,$54,$45,$4e,$40,$42,$45,$53,$53,$45,$52,$9b	; $1b3b7
-D_1b3c6:
+; German message 4: "<1st>GEWINNT / <2nd>IST ZWEITER / <3rd>IST RAUS"
+MsgDE04:
 		dc.b	$0a,$47,$45,$57,$49,$4e,$4e,$54,$9c,$0b,$49,$53,$54,$40,$5a,$57	; $1b3c6
 		dc.b	$45,$49,$54,$45,$52,$9c,$0c,$49,$53,$54,$40,$52,$41,$55,$53,$9b	; $1b3d6
-D_1b3e6:
+; German message 5: "<1st>GEWINNT / <2nd>BLEIBT DRIN / GIB DIR MUEHE <3rd>"
+MsgDE05:
 		dc.b	$0a,$47,$45,$57,$49,$4e,$4e,$54,$9c,$0b,$42,$4c,$45,$49,$42,$54	; $1b3e6
 		dc.b	$40,$44,$52,$49,$4e,$9c,$47,$49,$42,$40,$44,$49,$52,$40,$4d,$5f	; $1b3f6
 		dc.b	$48,$45,$40,$0c,$9b	; $1b406
-D_1b40b:
+; German message 6: "<1st>GEWINNT / <2nd>UND <3rd>SIND / BEIDE ZWEITE"
+MsgDE06:
 		dc.b	$0a,$47,$45,$57,$49,$4e,$4e,$54,$9c,$0b,$55,$4e,$44,$40,$0c,$53	; $1b40b
 		dc.b	$49,$4e,$44,$9c,$42,$45,$49,$44,$45,$40,$5a,$57,$45,$49,$54,$45	; $1b41b
 		dc.b	$9b	; $1b42b
-D_1b42c:
+; German message 7: "<1st>UND <2nd> / SIND GLEICH GUT. / <3rd>IST RAUS"
+MsgDE07:
 		dc.b	$0a,$55,$4e,$44,$40,$0b,$9c,$53,$49,$4e,$44,$40,$47,$4c,$45,$49	; $1b42c
 		dc.b	$43,$48,$40,$47,$55,$54,$3c,$9c,$0c,$49,$53,$54,$40,$52,$41,$55	; $1b43c
 		dc.b	$53,$9b	; $1b44c
-D_1b44e:
+; German message 8: "<1st>UND <2nd> / SIND BEIDE ERSTE. / GIB DIR MUEHE,<3rd>"
+MsgDE08:
 		dc.b	$0a,$55,$4e,$44,$40,$0b,$9c,$53,$49,$4e,$44,$40,$42,$45,$49,$44	; $1b44e
 		dc.b	$45,$40,$45,$52,$53,$54,$45,$3c,$9c,$47,$49,$42,$40,$44,$49,$52	; $1b45e
 		dc.b	$40,$4d,$5f,$48,$45,$3a,$0c,$9b	; $1b46e
-D_1b476:
+; German message 9: "IHR SEID ALLE / GLEICH GUT, / WEITERSPIELEN !"
+MsgDE09:
 		dc.b	$49,$48,$52,$40,$53,$45,$49,$44,$40,$41,$4c,$4c,$45,$9c,$47,$4c	; $1b476
 		dc.b	$45,$49,$43,$48,$40,$47,$55,$54,$3a,$9c,$57,$45,$49,$54,$45,$52	; $1b486
 		dc.b	$53,$50,$49,$45,$4c,$45,$4e,$40,$3b,$9b	; $1b496
-D_1b4a0:
+; German message 10: "<1st>IST BESTER / <2nd>IST ZWEITER / <3rd>IST LETZTER"
+MsgDE10:
 		dc.b	$0a,$49,$53,$54,$40,$42,$45,$53,$54,$45,$52,$9c,$0b,$49,$53,$54	; $1b4a0
 		dc.b	$40,$5a,$57,$45,$49,$54,$45,$52,$9c,$0c,$49,$53,$54,$40,$4c,$45	; $1b4b0
 		dc.b	$54,$5a,$54,$45,$52,$9b	; $1b4c0
-D_1b4c6:
+; German message 11: "DRUECKE F3 FUER / MUSIK AN ODER AUS, / F4 FUER EFFEKTE"
+MsgDE11:
 		dc.b	$44,$52,$5f,$43,$4b,$45,$40,$46,$33,$40,$46,$5f,$52,$40,$9c,$4d	; $1b4c6
 		dc.b	$55,$53,$49,$4b,$40,$41,$4e,$40,$4f,$44,$45,$52,$40,$41,$55,$53	; $1b4d6
 		dc.b	$3a,$9c,$46,$34,$40,$46,$5f,$52,$40,$45,$46,$46,$45,$4b,$54,$45	; $1b4e6
 		dc.b	$40,$9b	; $1b4f6
-D_1b4f8:
+; German message 12: "ES WERDEN / SPIELER GESUCHT..!"
+MsgDE12:
 		dc.b	$45,$53,$40,$57,$45,$52,$44,$45,$4e,$9c,$53,$50,$49,$45,$4c,$45	; $1b4f8
 		dc.b	$52,$40,$47,$45,$53,$55,$43,$48,$54,$3c,$3c,$21,$9b	; $1b508
-D_1b515:
+; German message 13: "IK+ / COPYRIGHT 1987 / 8 / ARCHER MACLEAN"
+MsgDE13:
 		dc.b	$06,$40,$49,$4b,$3d,$9c,$40,$43,$4f,$50,$59,$52,$49,$47,$48,$54	; $1b515
 		dc.b	$40,$31,$39,$38,$37,$5e,$38,$9c,$40,$40,$41,$52,$43,$48,$45,$52	; $1b525
 		dc.b	$40,$4d,$41,$43,$4c,$45,$41,$4e,$9b	; $1b535
-D_1b53e:
+; German message 14: "WARUM SPIELT / NIEMAND....."
+MsgDE14:
 		dc.b	$57,$41,$52,$55,$4d,$40,$53,$50,$49,$45,$4c,$54,$9c,$4e,$49,$45	; $1b53e
 		dc.b	$4d,$41,$4e,$44,$3c,$3c,$3c,$3c,$3c,$9b	; $1b54e
-D_1b558:
+; German message 15: "UM ANZUFANGEN / DRUECKE TASTE F1 / ODER F2"
+MsgDE15:
 		dc.b	$55,$4d,$40,$41,$4e,$5a,$55,$46,$41,$4e,$47,$45,$4e,$9c,$44,$52	; $1b558
 		dc.b	$5f,$43,$4b,$45,$40,$54,$41,$53,$54,$45,$40,$46,$31,$9c,$4f,$44	; $1b568
 		dc.b	$45,$52,$40,$46,$32,$40,$9b	; $1b578
-D_1b57f:
+; German message 16: "<1st>KRIEGT <nn>00 / PUNKTE ALS / ZEITBONUS"
+MsgDE16:
 		dc.b	$0a,$4b,$52,$49,$45,$47,$54,$40,$9d,$30,$30,$9c,$50,$55,$4e,$4b	; $1b57f
 		dc.b	$54,$45,$40,$41,$4c,$53,$40,$9c,$5a,$45,$49,$54,$42,$4f,$4e,$55	; $1b58f
 		dc.b	$53,$9b	; $1b59f
-D_1b5a1:
+; German message 17: "SPIELENDE"
+MsgDE17:
 		dc.b	$9a,$40,$40,$53,$50,$49,$45,$4c,$45,$4e,$44,$45,$40,$9b	; $1b5a1
-D_1b5af:
+; German message 18: "<3rd>KOMNT IN / DIE EHRENHALLE"
+MsgDE18:
 		dc.b	$0c,$4b,$4f,$4d,$4e,$54,$40,$49,$4e,$9c,$44,$49,$45,$40,$45,$48	; $1b5af
 		dc.b	$52,$45,$4e,$48,$41,$4c,$4c,$45,$9c,$9b	; $1b5bf
-D_1b5c9:
+; German message 19: "<3rd>WAR NICHT / GUT GENUG FUER DIE / EHRENHALLE"
+MsgDE19:
 		dc.b	$0c,$57,$41,$52,$40,$4e,$49,$43,$48,$54,$9c,$47,$55,$54,$40,$47	; $1b5c9
 		dc.b	$45,$4e,$55,$47,$40,$46,$5f,$52,$40,$44,$49,$45,$9c,$45,$48,$52	; $1b5d9
 		dc.b	$45,$4e,$48,$41,$4c,$4c,$45,$9b	; $1b5e9
-D_1b5f1:
+; German message 20: "SPIELER MUSS / UNBEDINGT UEBEN"
+MsgDE20:
 		dc.b	$01,$53,$50,$49,$45,$4c,$45,$52,$40,$4d,$55,$53,$53,$9c,$01,$55	; $1b5f1
 		dc.b	$4e,$42,$45,$44,$49,$4e,$47,$54,$40,$5f,$42,$45,$4e,$9c,$9b	; $1b601
-D_1b610:
+; German message 21: "UEBERLEBENSBONUS / VON <nn>00 PUNKTEN"
+MsgDE21:
 		dc.b	$5f,$42,$45,$52,$4c,$45,$42,$45,$4e,$53,$42,$4f,$4e,$55,$53,$9c	; $1b610
 		dc.b	$56,$4f,$4e,$40,$9a,$9d,$30,$30,$40,$40,$40,$50,$55,$4e,$4b,$54	; $1b620
 		dc.b	$45,$4e,$9b	; $1b630
-D_1b633:
+; German message 22: "100 PUNKTE FUER / ABGEWEHRTEN BALL"
+MsgDE22:
 		dc.b	$31,$30,$30,$40,$50,$55,$4e,$4b,$54,$45,$40,$40,$46,$5f,$52,$9c	; $1b633
 		dc.b	$41,$42,$47,$45,$57,$45,$48,$52,$54,$45,$4e,$40,$42,$41,$4c,$4c	; $1b643
 		dc.b	$9c,$9b	; $1b653
-D_1b655:
+; German message 23: "DRUECKE MAL DIE / B TASTE IN DER / BALL BONUS RUNDE"
+MsgDE23:
 		dc.b	$44,$52,$5f,$43,$4b,$45,$40,$4d,$41,$4c,$40,$44,$49,$45,$9c,$42	; $1b655
 		dc.b	$40,$54,$41,$53,$54,$45,$40,$49,$4e,$40,$44,$45,$52,$9c,$42,$41	; $1b665
 		dc.b	$4c,$4c,$40,$42,$4f,$4e,$55,$53,$40,$52,$55,$4e,$44,$45,$9b	; $1b675
-D_1b684:
+; German message 24: "DRUECKE MAL / DIE P TASTE IN / DER PAUSE"
+MsgDE24:
 		dc.b	$44,$52,$5f,$43,$4b,$45,$40,$4d,$41,$4c,$9c,$44,$49,$45,$40,$50	; $1b684
 		dc.b	$40,$54,$41,$53,$54,$45,$40,$49,$4e,$9c,$44,$45,$52,$40,$50,$41	; $1b694
 		dc.b	$55,$53,$45,$9b	; $1b6a4
-D_1b6a8:
+; German message 25: "F6 BIS F10 FUER / TEMPO. / F8 IST NORMAL"
+MsgDE25:
 		dc.b	$40,$46,$36,$40,$42,$49,$53,$40,$46,$31,$30,$40,$46,$5f,$52,$9c	; $1b6a8
 		dc.b	$40,$40,$40,$40,$40,$54,$45,$4d,$50,$4f,$3c,$9c,$40,$46,$38,$40	; $1b6b8
 		dc.b	$49,$53,$54,$40,$4e,$4f,$52,$4d,$41,$4c,$9b	; $1b6c8
-D_1b6d3:
+; German message 26: "DRUECKE LEERTSATE / UM SPIEL ZU / UNTERBRECHEN"
+MsgDE26:
 		dc.b	$44,$52,$5f,$43,$4b,$45,$40,$4c,$45,$45,$52,$54,$53,$41,$54,$45	; $1b6d3
 		dc.b	$9c,$55,$4d,$40,$53,$50,$49,$45,$4c,$40,$5a,$55,$9c,$55,$4e,$54	; $1b6e3
 		dc.b	$45,$52,$42,$52,$45,$43,$48,$45,$4e,$9b	; $1b6f3
-D_1b6fd:
+; German message 27: "BIST DU EIN / VERLORENER NINJA.. / SPIELE IK+"
+MsgDE27:
 		dc.b	$42,$49,$53,$54,$40,$44,$55,$40,$45,$49,$4e,$9c,$56,$45,$52,$4c	; $1b6fd
 		dc.b	$4f,$52,$45,$4e,$45,$52,$40,$4e,$49,$4e,$4a,$41,$3c,$3c,$9c,$53	; $1b70d
 		dc.b	$50,$49,$45,$4c,$45,$40,$49,$4b,$3d,$9b	; $1b71d
-D_1b727:
+; German message 28: "DRUECKE S TASTE / FUER DIE SCHATTEN"
+MsgDE28:
 		dc.b	$44,$52,$5f,$43,$4b,$45,$40,$53,$40,$54,$41,$53,$54,$45,$9c,$46	; $1b727
 		dc.b	$5f,$52,$40,$44,$49,$45,$40,$53,$43,$48,$41,$54,$54,$45,$4e,$9b	; $1b737
-D_1b747:
+; German message 29: "DRUECKE STERN / TASTE FUER / SONNENUNTERGANG"
+MsgDE29:
 		dc.b	$44,$52,$5f,$43,$4b,$45,$40,$53,$54,$45,$52,$4e,$40,$9c,$54,$41	; $1b747
 		dc.b	$53,$54,$45,$40,$46,$5f,$52,$40,$9c,$53,$4f,$4e,$4e,$45,$4e,$55	; $1b757
 		dc.b	$4e,$54,$45,$52,$47,$41,$4e,$47,$9b	; $1b767
-D_1b770:
+; German message 30: "ZUM SPASS, DRUECKE / T TASTE WENN / SPIELER IN RUHE"
+MsgDE30:
 		dc.b	$5a,$55,$4d,$40,$53,$50,$41,$53,$53,$3a,$40,$44,$52,$5f,$43,$4b	; $1b770
 		dc.b	$45,$9c,$54,$40,$54,$41,$53,$54,$45,$40,$57,$45,$4e,$4e,$9c,$53	; $1b780
 		dc.b	$50,$49,$45,$4c,$45,$52,$40,$49,$4e,$40,$52,$55,$48,$45,$9b	; $1b790
-D_1b79f:
+; German message 31: "SITZ NICHT NUR / DA.. VERSUCHS MAL"
+MsgDE31:
 		dc.b	$53,$49,$54,$5a,$40,$4e,$49,$43,$48,$54,$40,$4e,$55,$52,$9c,$44	; $1b79f
 		dc.b	$41,$3c,$3c,$40,$9a,$56,$45,$52,$53,$55,$43,$48,$53,$40,$4d,$41	; $1b7af
 		dc.b	$4c,$9b	; $1b7bf
-D_1b7c1:
+; German message 32: "100 PUNKTE PRO / WEGGEKICKTE BOMBE"
+MsgDE32:
 		dc.b	$31,$30,$30,$40,$50,$55,$4e,$4b,$54,$45,$40,$50,$52,$4f,$9c,$57	; $1b7c1
 		dc.b	$45,$47,$47,$45,$4b,$49,$43,$4b,$54,$45,$40,$42,$4f,$4d,$42,$45	; $1b7d1
 		dc.b	$9b	; $1b7e1
-D_1b7e2:
+; German message 33: ""
+MsgDE33:
 		dc.b	$9b	; $1b7e2
-D_1b7e3:
+; German message 34: ""
+MsgDE34:
 		dc.b	$9b	; $1b7e3
-D_1b7e4:
+; German message 35: "WOLLT IHR / NICHT SPIELEN...!"
+MsgDE35:
 		dc.b	$57,$4f,$4c,$4c,$54,$40,$49,$48,$52,$9c,$4e,$49,$43,$48,$54,$40	; $1b7e4
 		dc.b	$53,$50,$49,$45,$4c,$45,$4e,$3c,$3c,$3c,$3b,$9b	; $1b7f4
-D_1b800:
+; German message 36: "WEISS SCHEIDET / WEGEN FAULHEIT AUS"
+MsgDE36:
 		dc.b	$57,$45,$49,$53,$53,$40,$53,$43,$48,$45,$49,$44,$45,$54,$9c,$57	; $1b800
 		dc.b	$45,$47,$45,$4e,$40,$46,$41,$55,$4c,$48,$45,$49,$54,$40,$41,$55	; $1b810
 		dc.b	$53,$9b	; $1b820
-D_1b822:
+; German message 37: "ROT SCHEIDET / WEGEN FAULHEIT AUS"
+MsgDE37:
 		dc.b	$40,$40,$52,$4f,$54,$40,$53,$43,$48,$45,$49,$44,$45,$54,$9c,$57	; $1b822
 		dc.b	$45,$47,$45,$4e,$40,$46,$41,$55,$4c,$48,$45,$49,$54,$40,$41,$55	; $1b832
 		dc.b	$53,$9b	; $1b842
@@ -1901,87 +1948,91 @@ D_1b844:
 		dc.b	$12,$0d,$0f,$12,$10,$12,$11,$12,$12,$12,$12,$12,$12,$12,$12,$12	; $1b854
 		dc.b	$13,$13,$13,$12,$12,$12,$12,$12,$00,$00	; $1b864
 MessageTableGerman:
-		dc.l	D_1b340		; $1b86e
-		dc.l	D_1b360		; $1b872
-		dc.l	D_1b384		; $1b876
-		dc.l	D_1b3a7		; $1b87a
-		dc.l	D_1b3c6		; $1b87e
-		dc.l	D_1b3e6		; $1b882
-		dc.l	D_1b40b		; $1b886
-		dc.l	D_1b42c		; $1b88a
-		dc.l	D_1b44e		; $1b88e
-		dc.l	D_1b476		; $1b892
-		dc.l	D_1b4a0		; $1b896
-		dc.l	D_1b4c6		; $1b89a
-		dc.l	D_1b4f8		; $1b89e
-		dc.l	D_1b515		; $1b8a2
-		dc.l	D_1b53e		; $1b8a6
-		dc.l	D_1b558		; $1b8aa
-		dc.l	D_1b57f		; $1b8ae
-		dc.l	D_1b5a1		; $1b8b2
-		dc.l	D_1b5af		; $1b8b6
-		dc.l	D_1b5c9		; $1b8ba
-		dc.l	D_1b5f1		; $1b8be
-		dc.l	D_1b610		; $1b8c2
-		dc.l	D_1b633		; $1b8c6
-		dc.l	D_1b655		; $1b8ca
-		dc.l	D_1b684		; $1b8ce
-		dc.l	D_1b6a8		; $1b8d2
-		dc.l	D_1b6d3		; $1b8d6
-		dc.l	D_1b6fd		; $1b8da
-		dc.l	D_1b727		; $1b8de
-		dc.l	D_1b747		; $1b8e2
-		dc.l	D_1b770		; $1b8e6
-		dc.l	D_1b79f		; $1b8ea
-		dc.l	D_1b7c1		; $1b8ee
-		dc.l	D_1b7e2		; $1b8f2
-		dc.l	D_1b7e3		; $1b8f6
-		dc.l	D_1b7e4		; $1b8fa
-		dc.l	D_1b800		; $1b8fe
-		dc.l	D_1b822		; $1b902
-		dc.l	D_1b79f		; $1b906
-		dc.l	D_1b79f		; $1b90a
-		dc.l	D_1b79f		; $1b90e
-		dc.l	D_1b79f		; $1b912
-D_1b916:
+		dc.l	MsgDE00		; $1b86e
+		dc.l	MsgDE01		; $1b872
+		dc.l	MsgDE02		; $1b876
+		dc.l	MsgDE03		; $1b87a
+		dc.l	MsgDE04		; $1b87e
+		dc.l	MsgDE05		; $1b882
+		dc.l	MsgDE06		; $1b886
+		dc.l	MsgDE07		; $1b88a
+		dc.l	MsgDE08		; $1b88e
+		dc.l	MsgDE09		; $1b892
+		dc.l	MsgDE10		; $1b896
+		dc.l	MsgDE11		; $1b89a
+		dc.l	MsgDE12		; $1b89e
+		dc.l	MsgDE13		; $1b8a2
+		dc.l	MsgDE14		; $1b8a6
+		dc.l	MsgDE15		; $1b8aa
+		dc.l	MsgDE16		; $1b8ae
+		dc.l	MsgDE17		; $1b8b2
+		dc.l	MsgDE18		; $1b8b6
+		dc.l	MsgDE19		; $1b8ba
+		dc.l	MsgDE20		; $1b8be
+		dc.l	MsgDE21		; $1b8c2
+		dc.l	MsgDE22		; $1b8c6
+		dc.l	MsgDE23		; $1b8ca
+		dc.l	MsgDE24		; $1b8ce
+		dc.l	MsgDE25		; $1b8d2
+		dc.l	MsgDE26		; $1b8d6
+		dc.l	MsgDE27		; $1b8da
+		dc.l	MsgDE28		; $1b8de
+		dc.l	MsgDE29		; $1b8e2
+		dc.l	MsgDE30		; $1b8e6
+		dc.l	MsgDE31		; $1b8ea
+		dc.l	MsgDE32		; $1b8ee
+		dc.l	MsgDE33		; $1b8f2
+		dc.l	MsgDE34		; $1b8f6
+		dc.l	MsgDE35		; $1b8fa
+		dc.l	MsgDE36		; $1b8fe
+		dc.l	MsgDE37		; $1b902
+		dc.l	MsgDE31		; $1b906
+		dc.l	MsgDE31		; $1b90a
+		dc.l	MsgDE31		; $1b90e
+		dc.l	MsgDE31		; $1b912
+; German code message 0: "ALLE SPIELER IN DEMO. KEINE FARBEN"
+CodeMsgDE00:
 		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$20,$20,$41,$4c,$4c,$45,$20	; $1b916
 		dc.b	$53,$50,$49,$45,$4c,$45,$52,$20,$49,$4e,$20,$44,$45,$4d,$4f,$3c	; $1b926
 		dc.b	$20,$20,$4b,$45,$49,$4e,$45,$20,$46,$41,$52,$42,$45,$4e,$9b	; $1b936
-D_1b945:
+; German code message 1: "GUERTEL VON WEISS = <white's belt>"
+CodeMsgDE01:
 		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$07,$47,$5f,$52,$54,$45,$4c	; $1b945
 		dc.b	$20,$56,$4f,$4e,$20,$57,$45,$49,$53,$53,$20,$5b,$20,$9f,$9b	; $1b955
-D_1b964:
+; German code message 2: "GUERTEL VON ROT = <red's belt>"
+CodeMsgDE02:
 		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$08,$47,$5f,$52,$54,$45,$4c	; $1b964
 		dc.b	$20,$56,$4f,$4e,$20,$52,$4f,$54,$20,$5b,$20,$a0,$9b	; $1b974
-D_1b981:
+; German code message 3: "WEISS = <white's belt> ROT = <red's belt>"
+CodeMsgDE03:
 		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$20,$57,$45,$49,$53,$53,$20	; $1b981
 		dc.b	$5b,$20,$9f,$20,$20,$20,$20,$20,$20,$20,$20,$52,$4f,$54,$20,$5b	; $1b991
 		dc.b	$20,$a0,$9b	; $1b9a1
 CodeMessagesGerman:
-		dc.l	D_1b916		; $1b9a4
-		dc.l	D_1b945		; $1b9a8
-		dc.l	D_1b964		; $1b9ac
-		dc.l	D_1b981		; $1b9b0
-		dc.l	D_02154		; $1b9b4
-		dc.l	D_02172		; $1b9b8
-		dc.l	D_02172		; $1b9bc
-		dc.l	D_021bf		; $1b9c0
-		dc.l	D_021e8		; $1b9c4
-		dc.l	D_02214		; $1b9c8
-		dc.l	D_02234		; $1b9cc
-		dc.l	D_02257		; $1b9d0
-		dc.l	D_0227c		; $1b9d4
-		dc.l	D_022a5		; $1b9d8
-		dc.l	D_022be		; $1b9dc
-		dc.l	D_022e4		; $1b9e0
-		dc.l	D_0230b		; $1b9e4
-		dc.l	D_02335		; $1b9e8
-		dc.l	D_02366		; $1b9ec
-		dc.l	D_02395		; $1b9f0
-		dc.l	D_023c6		; $1b9f4
-		dc.l	D_023ed		; $1b9f8
-		dc.l	D_02416		; $1b9fc
-		dc.l	D_0242f		; $1ba00
+		dc.l	CodeMsgDE00		; $1b9a4
+		dc.l	CodeMsgDE01		; $1b9a8
+		dc.l	CodeMsgDE02		; $1b9ac
+		dc.l	CodeMsgDE03		; $1b9b0
+		dc.l	CodeMsg04		; $1b9b4
+		dc.l	CodeMsg05		; $1b9b8
+		dc.l	CodeMsg05		; $1b9bc
+		dc.l	CodeMsg07		; $1b9c0
+		dc.l	CodeMsg08		; $1b9c4
+		dc.l	CodeMsg09		; $1b9c8
+		dc.l	CodeMsg10		; $1b9cc
+		dc.l	CodeMsg11		; $1b9d0
+		dc.l	CodeMsg12		; $1b9d4
+		dc.l	CodeMsg13		; $1b9d8
+		dc.l	CodeMsg14		; $1b9dc
+		dc.l	CodeMsg15		; $1b9e0
+		dc.l	CodeMsg16		; $1b9e4
+		dc.l	CodeMsg17		; $1b9e8
+		dc.l	CodeMsg18		; $1b9ec
+		dc.l	CodeMsg19		; $1b9f0
+		dc.l	CodeMsg20		; $1b9f4
+		dc.l	CodeMsg21		; $1b9f8
+		dc.l	CodeMsg22		; $1b9fc
+		dc.l	CodeMsg23		; $1ba00
 		dc.b	$06,$04,$05,$00,$06,$0a	; $1ba04
 D_1ba0a:
 		dc.b	$57,$45,$49,$53,$53,$40,$52,$4f,$54,$40,$42,$4c,$41,$55,$40,$06	; $1ba0a
@@ -2072,7 +2123,7 @@ L_1bba0:
 		mulu.w  #$28,d3                                   ; $1bba4
 		lsr.w   #$2,d1                                    ; $1bba8
 		add.w   d3,d1                                     ; $1bbaa
-		lea.l   (L_1a320+4).l,a4                          ; $1bbac
+		lea.l   (SceneryMask-4).l,a4                      ; $1bbac
 		adda.w  d1,a4                                     ; $1bbb2
 L_1bbb4:
 		move.l  a1,(D_18934).l                            ; $1bbb4
@@ -2322,7 +2373,7 @@ L_1be5c:
 		mulu.w  #$28,d3                                   ; $1be60
 		lsr.w   #$2,d1                                    ; $1be64
 		add.w   d3,d1                                     ; $1be66
-		lea.l   (L_1a320+4).l,a4                          ; $1be68
+		lea.l   (SceneryMask-4).l,a4                      ; $1be68
 		adda.w  d1,a4                                     ; $1be6e
 L_1be70:
 		move.l  a1,d0                                     ; $1be70
