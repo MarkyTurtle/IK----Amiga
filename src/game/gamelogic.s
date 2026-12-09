@@ -469,7 +469,7 @@ TargetFallback:
 ;       higher levels).
 ; The move is started straight away with NextMove.
 ;-----------------------------------------------------------------------------
-; Called from FighterControl, GS8_Attract
+; Called from AttractFrame, FighterControl
 ComputerOpponent:
 		clr.w   d0                                        ; $06ff0
 		clr.w   d1                                        ; $06ff2
@@ -930,7 +930,7 @@ CheckHits_Exit:
 ;-----------------------------------------------------------------------------
 ; WaitFrames - d1 = number of frames to wait (not in state 0).
 ;-----------------------------------------------------------------------------
-; Called from EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
+; Called from AttractEchoes, EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
 WaitFrames:
 		cmpi.b  #$0,(GameState).w                         ; $0773c
 		beq.w   WaitFrames_Exit                           ; $07742
@@ -994,7 +994,7 @@ FighterControl_Loop:
 ; StartGame - silence sound effects, clear the game variables, and
 ; start the fight (state 1).
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract, Start
+; Called from AttractStartDemo, SoftRestart
 StartGame:
 		move.b  #$0,(GameState).w                         ; $077aa
 		jsr     (SfxReset).w                              ; $077b0
@@ -1008,7 +1008,7 @@ StartGame:
 ; collision masks, erase lists back to the start; FightColour1 15; no
 ; message or bubble; then the bout, panel and belt colours.
 ;-----------------------------------------------------------------------------
-; Called from Init, StartGame
+; Called from InitSupervisor, StartGame
 ClearGameVariables:
 		move.w  #$33b,d0                                  ; $077c6
 		lea.l   (GameVariables).w,a0                      ; $077ca

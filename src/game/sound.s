@@ -115,7 +115,7 @@ StopAllAudio:
 ;-----------------------------------------------------------------------------
 ; MusicOn - music on at full volume (15).
 ;-----------------------------------------------------------------------------
-; Called from Init, KeyCommands
+; Called from InitSupervisor, KeyCommands
 MusicOn:
 		move.b  #$1,(MusicEnabled).w                      ; $013be
 		move.w  #$f,(MusicVolume).w                       ; $013c4
@@ -243,7 +243,7 @@ PickFrameSfx_Exit:
 ;-----------------------------------------------------------------------------
 ; PlaySfx - d1 = sample number (0-17): queue it for channel 3
 ;-----------------------------------------------------------------------------
-; Called from BallsVBlank, DrawBlast, FragmentHitsPlayer, MoveObject, SfxFromAnimation, Start (+1 more)
+; Called from BallsVBlank, DrawBlast, FragmentHitsPlayer, MoveObject, SfxFromAnimation, SoftRestart (+1 more)
 PlaySfx:
 		andi.w  #$1f,d1                                   ; $0159a
 		cmpi.b  #$12,d1                                   ; $0159e

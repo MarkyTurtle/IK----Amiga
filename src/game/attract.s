@@ -16,7 +16,7 @@
 ; In the first 64 frames the fighters join one at a time. 18 frames
 ; after the last step (TitleFinished) it starts the demo game.
 ;-----------------------------------------------------------------------------
-; Called from MainLoop, Start
+; Called from MainLoop, StartAttract
 GS8_Attract:
 		jsr     (ResetTitle).l                            ; $024ac
 		clr.w   (DemoCountdown).w                         ; $024b2
@@ -91,6 +91,15 @@ GS8_Attract_Loop6:
 		move.b  d0,(a0,d2.w)                              ; $025e8
 		subq.b  #$1,d2                                    ; $025ec
 		bpl.b   GS8_Attract_Loop6                         ; $025ee
+
+;-----------------------------------------------------------------------------
+; AttractFrame - the foreground loop of attract mode, once a frame:
+; empty the erase list, clear the outline mask, then fight a computer
+; bout between the three fighters on the hidden screen ($78000),
+; recording their outlines (AttractJoinIn decides who). Then make
+; this frame's echoes (AttractEchoes). Once the title has finished,
+; after 18 more frames the demo game starts (AttractStartDemo).
+;-----------------------------------------------------------------------------
 AttractFrame:
 		jsr     (ClearEraseList).l                        ; $025f0  only empties the list: the hidden screen is never erased
 		move.l  #EraseListA,(EraseList).w                 ; $025f6
@@ -98,10 +107,10 @@ AttractFrame:
 		move.w  #$1b7,d1                                  ; $02606
 		lea.l   $67fa0.l,a0                               ; $0260a  clear the 88 outline-mask lines from line 112
 		clr.l   d0                                        ; $02610
-GS8_Attract_Loop7:
+AttractFrame_Loop:
 		move.l  d0,(a0)+                                  ; $02612
 		move.l  d0,(a0)+                                  ; $02614
-		dbra    d1,GS8_Attract_Loop7                      ; $02616
+		dbra    d1,AttractFrame_Loop                      ; $02616
 		jsr     (SetDemoSkill).l                          ; $0261a
 		move.b  #$2,(CurrentFighter).w                    ; $02620
 AttractFighterLoop:
@@ -111,8 +120,13 @@ AttractFighterLoop:
 		beq.w   AttractJoinIn                             ; $02636
 		clr.w   d2                                        ; $0263a
 		bra.w   AttractSetRecord                          ; $0263c
+
+;-----------------------------------------------------------------------------
+; AttractJoinIn - first 64 frames: fighter n records its outline only
+; from frame 16n, so the echoes join in one by one.
+;-----------------------------------------------------------------------------
 AttractJoinIn:
-		move.w  (EchoFrame).w,d0                          ; $02640  first 64 frames: fighter n records from frame 16n
+		move.w  (EchoFrame).w,d0                          ; $02640
 		move.w  #$1,d2                                    ; $02644
 		lsr.w   #$4,d0                                    ; $02648
 		cmpi.w  #$4,d0                                    ; $0264a
@@ -133,6 +147,11 @@ AttractSetRecord:
 		addq.w  #$1,(DemoCountdown).w                     ; $0267e
 		cmpi.w  #$12,(DemoCountdown).w                    ; $02682
 		bgt.w   AttractStartDemo                          ; $02688
+
+;-----------------------------------------------------------------------------
+; AttractEchoes - shrink this frame's outlines into history slot
+; EchoFrame & 15 (big and small), draw the 22 echoes, next frame.
+;-----------------------------------------------------------------------------
 AttractEchoes:
 		move.w  (EchoFrame).w,d0                          ; $0268c
 		andi.w  #$f,d0                                    ; $02690
@@ -149,6 +168,11 @@ AttractEchoes:
 		move.w  #$1,d1                                    ; $026c2
 		jsr     (WaitFrames).l                            ; $026c6
 		jmp     (AttractFrame).w                          ; $026cc
+
+;-----------------------------------------------------------------------------
+; AttractStartDemo - arena back on the screens, AI and mask recording
+; off, and start the demo game (StartGame).
+;-----------------------------------------------------------------------------
 AttractStartDemo:
 		nop                                               ; $026d0
 		move.w  #$1,(TitleDisplay).w                      ; $026d2
@@ -189,7 +213,7 @@ EchoScreenPos:
 ; EchoDelay[n]) & 15], EchoSize $28 (big, 40 lines) or $14 (small,
 ; 20 lines), EchoMirror bit 7 = mirrored copy, at EchoScreenPos[n]
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract
+; Called from AttractEchoes
 DrawEchoes:
 		moveq   #0,d5                                     ; $0280a
 		moveq   #0,d6                                     ; $0280c
@@ -242,7 +266,7 @@ DrawOneEchoUnused:
 ; SetDemoSkill - demo fighters at Difficulty 5; target mode and
 ; reaction skill chosen from FrameCounter bits
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract
+; Called from AttractFrame
 SetDemoSkill:
 		move.b  #$5,(Difficulty).w                        ; $02890
 		move.w  #$6,d0                                    ; $02896
@@ -264,7 +288,7 @@ SetDemoSkill_React:
 ; MakeBigEcho - shrink the recorded outlines to half width into a1,
 ; and a mirrored copy (ReverseWord) after it
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract
+; Called from AttractEchoes
 MakeBigEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $028c8
 		movea.l a1,a2                                     ; $028cc
@@ -290,7 +314,7 @@ MakeBigEcho_Loop2:
 ;-----------------------------------------------------------------------------
 ; MakeSmallEcho - shrink a big echo to half again (small echo)
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract
+; Called from AttractEchoes
 MakeSmallEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $0290c
 		movea.l a1,a2                                     ; $02910
@@ -679,6 +703,12 @@ OldSeed2:
 SparkleRandom:
 		jsr     (RandomWord).l                            ; $02e94
 		rts                                               ; $02e9a
+
+;-----------------------------------------------------------------------------
+; SparkleRandomOld - never called: an older random-number routine,
+; two counters (OldSeed1/2) mixed with bytes of the sound samples
+; and FrameCounter.
+;-----------------------------------------------------------------------------
 SparkleRandomOld:
 		movem.l d3/a0,-(a7)                               ; $02e9c
 		addq.w  #$1,(OldSeed1).w                          ; $02ea0

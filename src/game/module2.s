@@ -106,7 +106,7 @@ LastSpritePos:
 ; picture and the background gags, plus the sprite routines the
 ; rest of the game borrows. Its variables live at $187c8-$18934.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 SceneryInit:
 		jmp     (SceneryInitBody).l                       ; $1894c
 
@@ -1176,6 +1176,12 @@ LeafErase:
 		dcb.b	64,0			; $19bd8-$19c17
 LeafIndex:
 		dc.b	$00,$00	; $19c18
+
+;-----------------------------------------------------------------------------
+; GagPickRare - choose a rare gag: Pac-Man or the periscope if forced
+; (GagPac / GagPeri, typed PAC / PERI), otherwise RareGagTable: leaf
+; 13/16, Pac-Man 1/16, periscope 2/16. GagInit starts it fresh.
+;-----------------------------------------------------------------------------
 GagPickRare:
 		clr.l   (GagErasePos).l                           ; $19c1a
 		tst.w   (GagPac).l                                ; $19c20

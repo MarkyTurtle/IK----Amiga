@@ -12,9 +12,21 @@
 Start:
 		clr.l   (WarmStartMagic).w                        ; $00ac0
 		jmp     (Init).l                                  ; $00ac4
+
+;-----------------------------------------------------------------------------
+; StartAttract - run the title and attract sequence, then the main
+; loop.
+;-----------------------------------------------------------------------------
 StartAttract:
 		jsr     (GS8_Attract).l                           ; $00aca
 		bra.w   SoftRestart_Go                            ; $00ad0
+
+;-----------------------------------------------------------------------------
+; SoftRestart - every CPU exception (InstallExceptionVectors) lands
+; here: from attract mode put the arena back on both screens; then
+; GameState 0, speed 2, a new game (StartGame), sound $0F, and back
+; into MainLoop. The stack is not reset.
+;-----------------------------------------------------------------------------
 SoftRestart:
 		cmpi.b  #$8,(GameState).w                         ; $00ad4
 		bne.w   SoftRestart_Reset                         ; $00ada
@@ -36,7 +48,7 @@ SoftRestart_Go:
 ; InstallExceptionVectors - vectors $08-$3C (bus error up to the
 ; uninitialised interrupt) all go to SoftRestart: a crash restarts the game.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 InstallExceptionVectors:
 		movem.l d7/a0-a1,-(a7)                            ; $00b16
 		move.w  #$d,d7                                    ; $00b1a

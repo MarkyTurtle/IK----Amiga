@@ -133,6 +133,12 @@ InitDisplay:
 		move.w  #$78,$dff108.l                            ; $00f78  BPL1MOD: 3 x 40 (interleaved)
 		move.w  #$78,$dff10a.l                            ; $00f80  BPL2MOD
 		rts                                               ; $00f88
+
+;-----------------------------------------------------------------------------
+; PauseSpin - pause mode: the VBlank swaps the interrupted PC for this
+; loop, so the foreground stops until the real PC (PausedPC) is put
+; back.
+;-----------------------------------------------------------------------------
 PauseSpin:
 		nop                                               ; $00f8a
 		bra.b   PauseSpin                                 ; $00f8c

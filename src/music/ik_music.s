@@ -425,12 +425,27 @@ MusicCommandTable:
 		dc.l	MCmd_Rest		; $0d50e
 		dc.l	MCmd_FilterOn		; $0d512
 		dc.l	MCmd_FilterOff		; $0d516
+
+;-----------------------------------------------------------------------------
+; MCmd_Stop - $00: stop. The stream pointer is not moved on, so the
+; voice reads this command again every frame and stays here.
+;-----------------------------------------------------------------------------
 MCmd_Stop:
 		nop                                               ; $0d51a  stop: the stream is not advanced, so the voice stays here
 		rts                                               ; $0d51c
+
+;-----------------------------------------------------------------------------
+; MCmd_FilterOn - $24: audio low-pass filter on (power LED bit of
+; CIA-A PRA cleared). Not used by the song.
+;-----------------------------------------------------------------------------
 MCmd_FilterOn:
 		bclr.b  #$1,$bfe001.l                             ; $0d51e  power LED on = audio filter on
 		bra.w   MC_NextWord                               ; $0d526
+
+;-----------------------------------------------------------------------------
+; MCmd_FilterOff - $28: audio filter off (LED bit set). Not used by
+; the song.
+;-----------------------------------------------------------------------------
 MCmd_FilterOff:
 		bset.b  #$1,$bfe001.l                             ; $0d52a  power LED off = audio filter off
 		bra.w   MC_NextWord                               ; $0d532
@@ -495,12 +510,25 @@ MCmd_Vibrato:
 		move.l  (a1)+,$36(a0)                             ; $0d59e  +$36 up, +$38 down
 		move.l  (a1)+,$3a(a0)                             ; $0d5a2  +$3a extra (unused)
 		bra.w   MC_NextWord                               ; $0d5a6
+
+;-----------------------------------------------------------------------------
+; MCmd_SlideOff - $18: stop the pitch slide (+$08 = 0).
+;-----------------------------------------------------------------------------
 MCmd_SlideOff:
 		clr.w   $8(a0)                                    ; $0d5aa  slide off
 		bra.w   MC_NextWord                               ; $0d5ae
+
+;-----------------------------------------------------------------------------
+; MCmd_VibratoOff - $1C: stop the vibrato (state +$10 = 0).
+;-----------------------------------------------------------------------------
 MCmd_VibratoOff:
 		clr.w   $10(a0)                                   ; $0d5b2  vibrato off
 		bra.w   MC_NextWord                               ; $0d5b6
+
+;-----------------------------------------------------------------------------
+; MC_OrderListWrap - MCmd_NextPattern at the end of the order list:
+; start it again from +$1E and play its first pattern.
+;-----------------------------------------------------------------------------
 MC_OrderListWrap:
 		addq.l  #$4,a1                                    ; $0d5ba  (no effect)
 		move.l  $1e(a0),$1a(a0)                           ; $0d5bc  back to the start of the order list

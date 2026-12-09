@@ -31,6 +31,14 @@ Init:
 		lea.l   InitSupervisor(pc),a0                     ; $017ae
 		move.l  a0,$80.w                                  ; $017b2
 		trap    #$0                                       ; $017b6
+
+;-----------------------------------------------------------------------------
+; InitSupervisor - trap #0 lands here, in supervisor mode: stack at
+; $500, interrupts off, black palette, hardware off. A cold start
+; (no WarmStartMagic) also installs the exception vectors, builds the
+; mirrored fighters, starts the scenery, converts the pictures and
+; installs the interrupts.
+;-----------------------------------------------------------------------------
 InitSupervisor:
 		nop                                               ; $017b8
 		movea.l #$500,a7                                  ; $017ba
@@ -56,9 +64,9 @@ InitSupervisor:
 		jsr     (InstallInterrupts).l                     ; $01828
 		lea.l   $dff180.l,a0                              ; $0182e
 		move.w  #$f,d1                                    ; $01834
-Init_Loop:
+InitSupervisor_Loop:
 		clr.w   (a0)+                                     ; $01838
-		dbra    d1,Init_Loop                              ; $0183a
+		dbra    d1,InitSupervisor_Loop                    ; $0183a
 		jsr     (CopyArenaToScreens).l                    ; $0183e
 		clr.w   d2                                        ; $01844
 		clr.w   d1                                        ; $01846
@@ -66,7 +74,7 @@ Init_Loop:
 		clr.b   (ScratchA).w                              ; $0184a
 		lea.l   (DefaultHof).w,a0                         ; $0184e
 		lea.l   (HofInitial1).w,a1                        ; $01852
-Init_Loop2:
+InitSupervisor_Loop2:
 		move.b  (a0,d1.w),d0                              ; $01856
 		subi.b  #$30,d0                                   ; $0185a
 		move.b  d0,(a1,d2.w)                              ; $0185e
@@ -89,7 +97,7 @@ Init_Loop2:
 		addq.b  #$3,d1                                    ; $018a2
 		addq.b  #$1,d2                                    ; $018a4
 		cmpi.b  #$33,d2                                   ; $018a6
-		blt.b   Init_Loop2                                ; $018aa
+		blt.b   InitSupervisor_Loop2                      ; $018aa
 		clr.b   (HofScoreLow).w                           ; $018ac
 		move.b  #$1,(HofScoreHigh).w                      ; $018b0
 		move.b  #$1,(SfxEnabled).w                        ; $018b6
@@ -122,7 +130,7 @@ Init_WarmStart:
 ; InstallInterrupts - disable and clear all interrupts; level 3 =
 ; Level3Interrupt, level 4 = AudioInterrupt, the rest AckInterrupt.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 InstallInterrupts:
 		move.w  #$7fff,$dff09a.l                          ; $01936
 		move.w  #$7fff,$dff09c.l                          ; $0193e
@@ -151,6 +159,11 @@ Level3Interrupt:
 		bne.w   VBlank                                    ; $019a8
 		move.w  $dff01e.l,$dff09c.l                       ; $019ac
 		rte                                               ; $019b6
+
+;-----------------------------------------------------------------------------
+; AckInterrupt - acknowledge whatever interrupt is pending (INTREQR
+; written back to INTREQ) and return.
+;-----------------------------------------------------------------------------
 AckInterrupt:
 		move.w  $dff01e.l,$dff09c.l                       ; $019b8
 		rte                                               ; $019c2
@@ -161,7 +174,7 @@ AckInterrupt:
 ; bitplanes and copper list (InitDisplay) and switch on DMA and the
 ; interrupts
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 StartDisplay:
 		move.w  #$2700,sr                                 ; $019c4
 		jsr     (SfxReset).w                              ; $019c8
@@ -187,7 +200,7 @@ StartDisplay:
 ;-----------------------------------------------------------------------------
 ; HardwareOff - disable all interrupts, clear requests, stop all DMA
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 HardwareOff:
 		nop                                               ; $01a2c
 		move.w  #$7fff,$dff09a.l                          ; $01a2e

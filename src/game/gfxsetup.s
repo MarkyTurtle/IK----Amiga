@@ -9,7 +9,7 @@
 ; layout (per line 20 x [plane0..3 word]) and converted in place to
 ; Amiga interleaved bitplanes.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 ConvertPictures:
 		tst.w   (PicturesConverted).w                     ; $01bca
 		bne.w   ConvertPictures_Exit                      ; $01bce
@@ -58,7 +58,7 @@ ConvertLineBuffer:
 ;-----------------------------------------------------------------------------
 ; CopyArenaToScreens - copy the arena picture to both screens.
 ;-----------------------------------------------------------------------------
-; Called from GS8_Attract, Init, Start
+; Called from AttractStartDemo, InitSupervisor, SoftRestart
 CopyArenaToScreens:
 		lea.l   $78000.l,a1                               ; $01cd6
 		lea.l   $70000.l,a2                               ; $01cdc
@@ -75,7 +75,7 @@ CopyArenaToScreens_Loop:
 ; left-facing copies of all frames and shadows at FighterFrameTableMirrored
 ; (+$f600): bit-reversed words, mirrored column offsets.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 BuildMirroredFighters:
 		lea.l   (FighterFrameTable).l,a0                  ; $01cf6
 		lea.l   (FighterFrameTableMirrored).l,a1          ; $01cfc

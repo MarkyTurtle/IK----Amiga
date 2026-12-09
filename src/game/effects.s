@@ -134,7 +134,7 @@ EraseListed_Done:
 ; ClearEraseList - zero the 60 entries ($168 bytes) of EraseList. It
 ; does not touch the screen.
 ;-----------------------------------------------------------------------------
-; Called from CodeMessageFrame, EraseListed, GS8_Attract, HofFrame
+; Called from AttractFrame, CodeMessageFrame, EraseListed, HofFrame
 ClearEraseList:
 		movea.l (EraseList).w,a3                          ; $0af00
 		lea.l   $168(a3),a3                               ; $0af04
@@ -163,7 +163,7 @@ ClearEraseList:
 ; ClearShadowStripPicture - clear the shadow strip in the arena picture
 ; itself (start-up), so erasing the strip leaves bare floor.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 ClearShadowStripPicture:
 		movea.l #ArenaPicture,a0                          ; $0af44
 		jsr     (ClearShadowStripAt).l                    ; $0af4a

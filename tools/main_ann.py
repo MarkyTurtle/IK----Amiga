@@ -2312,3 +2312,57 @@ LINE.update({
     0x02664: 'record this fighter\'s outline (or not) while drawing it',
     0x026be: 'next echo history slot (EchoFrame & 15)',
 })
+
+# ---- music commands without boxes (copied into src/music/ik_music.s too)
+BLOCK.update({
+    0x0d51a: _box('MCmd_Stop - $00: stop. The stream pointer is not moved on, so the',
+                  'voice reads this command again every frame and stays here.'),
+    0x0d51e: _box('MCmd_FilterOn - $24: audio low-pass filter on (power LED bit of',
+                  'CIA-A PRA cleared). Not used by the song.'),
+    0x0d52a: _box('MCmd_FilterOff - $28: audio filter off (LED bit set). Not used by',
+                  'the song.'),
+    0x0d5aa: _box('MCmd_SlideOff - $18: stop the pitch slide (+$08 = 0).'),
+    0x0d5b2: _box('MCmd_VibratoOff - $1C: stop the vibrato (state +$10 = 0).'),
+    0x0d5ba: _box('MC_OrderListWrap - MCmd_NextPattern at the end of the order list:',
+                  'start it again from +$1E and play its first pattern.'),
+})
+
+# ---- the last routine entry points without boxes
+BLOCK.update({
+    0x00aca: _box('StartAttract - run the title and attract sequence, then the main',
+                  'loop.'),
+    0x00ad4: _box('SoftRestart - every CPU exception (InstallExceptionVectors) lands',
+                  'here: from attract mode put the arena back on both screens; then',
+                  'GameState 0, speed 2, a new game (StartGame), sound $0F, and back',
+                  'into MainLoop. The stack is not reset.'),
+    0x00f8a: _box('PauseSpin - pause mode: the VBlank swaps the interrupted PC for this',
+                  'loop, so the foreground stops until the real PC (PausedPC) is put',
+                  'back.'),
+    0x017b8: _box('InitSupervisor - trap #0 lands here, in supervisor mode: stack at',
+                  '$500, interrupts off, black palette, hardware off. A cold start',
+                  '(no WarmStartMagic) also installs the exception vectors, builds the',
+                  'mirrored fighters, starts the scenery, converts the pictures and',
+                  'installs the interrupts.'),
+    0x019b8: _box('AckInterrupt - acknowledge whatever interrupt is pending (INTREQR',
+                  'written back to INTREQ) and return.'),
+    0x02e9c: _box('SparkleRandomOld - never called: an older random-number routine,',
+                  'two counters (OldSeed1/2) mixed with bytes of the sound samples',
+                  'and FrameCounter.'),
+    0x19c1a: _box('GagPickRare - choose a rare gag: Pac-Man or the periscope if forced',
+                  '(GagPac / GagPeri, typed PAC / PERI), otherwise RareGagTable: leaf',
+                  '13/16, Pac-Man 1/16, periscope 2/16. GagInit starts it fresh.'),
+    0x025f0: _box('AttractFrame - the foreground loop of attract mode, once a frame:',
+                  'empty the erase list, clear the outline mask, then fight a computer',
+                  'bout between the three fighters on the hidden screen ($78000),',
+                  'recording their outlines (AttractJoinIn decides who). Then make',
+                  'this frame\'s echoes (AttractEchoes). Once the title has finished,',
+                  'after 18 more frames the demo game starts (AttractStartDemo).'),
+    0x02640: _box('AttractJoinIn - first 64 frames: fighter n records its outline only',
+                  'from frame 16n, so the echoes join in one by one.'),
+    0x0268c: _box('AttractEchoes - shrink this frame\'s outlines into history slot',
+                  'EchoFrame & 15 (big and small), draw the 22 echoes, next frame.'),
+    0x026d0: _box('AttractStartDemo - arena back on the screens, AI and mask recording',
+                  'off, and start the demo game (StartGame).'),
+})
+LINE.pop(0x025f0, None); LINE.pop(0x02640, None)
+LINE[0x025f0] = 'only empties the list: the hidden screen is never erased'

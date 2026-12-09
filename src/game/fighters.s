@@ -19,7 +19,7 @@ DrawFighterTable:
 ; for frames $24-$2F (hit reactions) also the score pop-up, the
 ; dazed stars and the impact flash.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, DrawFighters, DrawPauseFighters, GS8_Attract (+1 more)
+; Called from AttractJoinIn, BallsFrame, BombsFrame, BombsSetup, DrawFighters, DrawPauseFighters (+1 more)
 DrawCurrentFighter:
 		lea.l   (DrawFighterTable).l,a0                   ; $09376
 		move.b  (CurrentFighter).w,d0                     ; $0937c
@@ -559,7 +559,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame, FighterControl, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract
+; Called from AttractFrame, BombsFrame, FighterControl, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa
