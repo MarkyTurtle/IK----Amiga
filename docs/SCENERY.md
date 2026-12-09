@@ -39,6 +39,18 @@ moments a glint pair is fading out or has just moved, and that corner is
 empty. Counting changed pixels in that corner over 60 frames of the demo gave
 between 22 and 48, never none, changing every other frame as the waves step.
 
+The water effects are drawn only into the screen being shown, while the
+fighters are drawn into the back screen and the two are swapped. So the back
+screen's reflection is always a frame or more out of date, and it can have a
+hole in it: a gag remembers where it was drawn as an absolute screen address,
+and if the screens have swapped since then, its erase (`RestoreBackground`,
+which copies the clean arena picture back, with no reflection in it) lands on
+the back screen. The periscope does this at the lower left of the reflection.
+None of it is ever seen, because when that screen comes to the front the
+next VBlank redraws the reflection before the beam reaches it. (Early
+screenshots from `tools/ikemu.py` showed these holes because it displayed the
+wrong screen; see `ATTRACT.md`.)
+
 ## Background gags
 
 `GagTick` runs one gag at a time, chosen by `GagState`:

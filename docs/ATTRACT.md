@@ -110,6 +110,13 @@ small emulator written for this project, `tools/ikemu.py`. It uses
   reaches the end of the display, because after swapping screens the game may
   start drawing into the buffer that is still being shown; that is invisible
   on a real Amiga, but a grab taken at the end of the frame would catch it.
+  The bitplane pointers follow the hardware order: `CopperGame` begins
+  with fixed pointers to `$78000`, but the copper runs those moves at the top
+  of the frame and the VBlank handler then writes `ScreenFront` into the
+  registers itself (`SetBitplanePointers`), before the display starts. So when
+  the CPU has set them that frame its values win. An earlier version let the
+  copper list win, so every frame showing `$70000` was drawn from the hidden
+  back screen, with holes where a gag had just been erased (see `SCENERY.md`).
 
 It has no blitter (the game doesn't use one), no sound and no disk. It's
 enough to watch the title sequence, the demo, typed codes and the gags, which

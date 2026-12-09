@@ -54,6 +54,7 @@ class Amiga:
         else:
             self.reg[o] = v
             if 0x180 <= o < 0x1c0: self.pal_writes[o] = v
+            if 0x0e0 <= o < 0x0f0: self.bpl_cpu = True
     def w8(self, addr, v):
         o = addr & ~1
         cur = self.reg.get(o & 0x1fe, 0)
@@ -106,6 +107,9 @@ class Amiga:
 
     def run_frame(self):
         self.pal_writes = {}
+        # set when the CPU writes BPLxPT this frame. The VBlank handler runs
+        # after the copper list's first moves, so its writes are what is shown.
+        self.bpl_cpu = False
         steps = 64
         for i in range(steps):
             self.line = i * 312 // steps
@@ -114,7 +118,7 @@ class Amiga:
                 # game may start drawing into the buffer that is still displayed
                 # (it is not visible on a real Amiga, but a grab taken at the end
                 # of the frame would see it).
-                self.snap = (dict(self.reg), self.mem.r_block(0, 0x80000))
+                self.snap = (dict(self.reg), self.mem.r_block(0, 0x80000), self.bpl_cpu)
             if self.keys and not self.cia.get('sdr_ready') and i == 0:
                 code = self.keys.pop(0)
             else:
@@ -139,7 +143,7 @@ class Amiga:
 
     # ---- display
     def grab(self, path=None, scale=2):
-        regs, ram = getattr(self, 'snap', None) or (dict(self.reg), self.mem.r_block(0, 0x80000))
+        regs, ram, bpl_cpu = getattr(self, 'snap', None) or (dict(self.reg), self.mem.r_block(0, 0x80000), False)
         r16 = lambda a: (ram[a] << 8) | ram[a + 1]
         cop = regs.get(0x080, 0) << 16 | regs.get(0x082, 0)
         # copper: list of (vpos, reg, value)
@@ -168,9 +172,13 @@ class Amiga:
                 p = (r - 0xe0) // 4
                 if r & 2: bp[p] = (bp[p] & 0xffff0000) | v
                 else: bp[p] = (bp[p] & 0xffff) | (v << 16)
-        # moves before the display window
+        # moves before the display window. The copper list runs from line 0;
+        # if the VBlank handler then set BPLxPT itself (the game does, from
+        # ScreenFront) those CPU values win over the list's bitplane moves.
         while mi < len(moves) and moves[mi][0] < top:
-            apply(moves[mi][1], moves[mi][2]); mi += 1
+            if not (bpl_cpu and 0xe0 <= moves[mi][1] < 0xf0):
+                apply(moves[mi][1], moves[mi][2])
+            mi += 1
         for y in range(200):
             v = top + y
             while mi < len(moves) and moves[mi][0] <= v:
