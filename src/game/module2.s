@@ -208,9 +208,9 @@ SceneryTickBody:
 		jsr     (EraseCaterpillar).l                      ; $18c48
 		jsr     (ErasePeriscope).l                        ; $18c4e
 		btst.b  #$0,(FrameCounter).w                      ; $18c54
-		bne.w   L_18c64                                   ; $18c5a
+		bne.w   SceneryTickBody_Waves                     ; $18c5a
 		jsr     (AnimateWaves).l                          ; $18c5e
-L_18c64:
+SceneryTickBody_Waves:
 		jsr     (DrawWaterLights).l                       ; $18c64
 		jsr     (DrawGlints).l                            ; $18c6a
 		jsr     (DrawSunReflection).l                     ; $18c70
@@ -255,7 +255,7 @@ AnimateWaves_Loop:
 ; 78): plane 1 set, planes 2/3 from a pattern picked by each line's
 ; wave phase, so the reflection shimmers
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody
+; Called from SceneryTickBody_Waves
 DrawSunReflection:
 		lea.l   (WaveReflect).l,a0                        ; $18ce2
 		lea.l   (ReflectPatterns).l,a1                    ; $18ce8
@@ -303,7 +303,7 @@ ShoreWaves:
 ; patterns from the wave phases (0 = no water edge there). Front
 ; screen only.
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody
+; Called from SceneryTickBody_Waves
 DrawWaterLights:
 		movea.l (ScreenFront).w,a3                        ; $18dc2
 		lea.l   (WavePattern).l,a4                        ; $18dc6
@@ -355,7 +355,7 @@ GlintSpotsC:
 ; the wave phases; when it reaches 0 the glint moves to a new spot
 ; from a table of 64 (FrameCounter + a wave phase).
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody
+; Called from SceneryTickBody_Waves
 DrawGlints:
 		lea.l   $7b2ba.l,a0                               ; $18f44
 		lea.l   $732ba.l,a1                               ; $18f4a
@@ -374,13 +374,13 @@ DrawGlints:
 		move.b  d2,(a1,d0.w)                              ; $18f84
 		move.b  d2,(a2,d1.w)                              ; $18f88
 		move.b  d2,(a3,d1.w)                              ; $18f8c
-		bne.w   L_18faa                                   ; $18f90
+		bne.w   DrawGlints_Pair1                          ; $18f90
 		move.b  (FrameCounter).w,d0                       ; $18f94
 		add.b   (WavePhase).l,d0                          ; $18f98
 		and.w   d7,d0                                     ; $18f9e
 		add.w   d0,d0                                     ; $18fa0
 		move.w  (a5,d0.w),(GlintPos).l                    ; $18fa2
-L_18faa:
+DrawGlints_Pair1:
 		move.w  (GlintPos+2).l,d0                         ; $18faa
 		move.w  d0,d1                                     ; $18fb0
 		neg.w   d1                                        ; $18fb2
@@ -393,13 +393,13 @@ L_18faa:
 		move.b  d2,(a1,d0.w)                              ; $18fc8
 		move.b  d2,(a2,d1.w)                              ; $18fcc
 		move.b  d2,(a3,d1.w)                              ; $18fd0
-		bne.w   L_18fee                                   ; $18fd4
+		bne.w   DrawGlints_Pair2                          ; $18fd4
 		move.b  (FrameCounter).w,d0                       ; $18fd8
 		add.b   (WavePhase+1).l,d0                        ; $18fdc
 		and.w   d7,d0                                     ; $18fe2
 		add.w   d0,d0                                     ; $18fe4
 		move.w  (a5,d0.w),(GlintPos+2).l                  ; $18fe6
-L_18fee:
+DrawGlints_Pair2:
 		move.w  (GlintPos+4).l,d0                         ; $18fee
 		move.w  d0,d1                                     ; $18ff4
 		neg.w   d1                                        ; $18ff6
@@ -410,13 +410,13 @@ L_18fee:
 		move.b  d2,(a1,d0.w)                              ; $19006
 		move.b  d2,(a2,d1.w)                              ; $1900a
 		move.b  d2,(a3,d1.w)                              ; $1900e
-		bne.w   L_1902c                                   ; $19012
+		bne.w   DrawGlints_Pair3                          ; $19012
 		move.b  (FrameCounter).w,d0                       ; $19016
 		add.b   (WavePhase+2).l,d0                        ; $1901a
 		and.w   d7,d0                                     ; $19020
 		add.w   d0,d0                                     ; $19022
 		move.w  (a5,d0.w),(GlintPos+4).l                  ; $19024
-L_1902c:
+DrawGlints_Pair3:
 		move.w  (GlintPos+6).l,d0                         ; $1902c
 		move.w  d0,d1                                     ; $19032
 		neg.w   d1                                        ; $19034
@@ -427,13 +427,13 @@ L_1902c:
 		move.b  d2,(a1,d0.w)                              ; $19044
 		move.b  d2,(a2,d1.w)                              ; $19048
 		move.b  d2,(a3,d1.w)                              ; $1904c
-		bne.w   L_1906a                                   ; $19050
+		bne.w   DrawGlints_Pair4                          ; $19050
 		move.b  (FrameCounter).w,d0                       ; $19054
 		add.b   (WavePhase+3).l,d0                        ; $19058
 		and.w   d7,d0                                     ; $1905e
 		add.w   d0,d0                                     ; $19060
 		move.w  (a5,d0.w),(GlintPos+6).l                  ; $19062
-L_1906a:
+DrawGlints_Pair4:
 		lea.l   $7b0d6.l,a0                               ; $1906a
 		lea.l   $730d6.l,a1                               ; $19070
 		lea.l   (WavePattern).l,a4                        ; $19076
@@ -444,7 +444,7 @@ L_1906a:
 		eor.b   d3,d2                                     ; $19090
 		move.b  d2,(a0,d0.w)                              ; $19092
 		move.b  d2,(a1,d0.w)                              ; $19096
-		bne.w   L_190c0                                   ; $1909a
+		bne.w   DrawGlints_Pair5                          ; $1909a
 		move.b  (FrameCounter).w,d0                       ; $1909e
 		rol.b   #$3,d0                                    ; $190a2
 		move.b  (WavePhase+5).l,d1                        ; $190a4
@@ -453,14 +453,14 @@ L_1906a:
 		andi.w  #$1f,d0                                   ; $190b2
 		add.w   d0,d0                                     ; $190b6
 		move.w  (a5,d0.w),(GlintPos+8).l                  ; $190b8
-L_190c0:
+DrawGlints_Pair5:
 		move.w  (GlintPos+10).l,d0                        ; $190c0
 		move.b  $10(a4),d2                                ; $190c6
 		move.b  $11(a4),d3                                ; $190ca
 		eor.b   d3,d2                                     ; $190ce
 		move.b  d2,(a0,d0.w)                              ; $190d0
 		move.b  d2,(a1,d0.w)                              ; $190d4
-		bne.w   L_190fe                                   ; $190d8
+		bne.w   DrawGlints_Pair6                          ; $190d8
 		move.b  (FrameCounter).w,d0                       ; $190dc
 		rol.b   #$6,d0                                    ; $190e0
 		move.b  (WavePhase+3).l,d1                        ; $190e2
@@ -469,7 +469,7 @@ L_190c0:
 		andi.w  #$1f,d0                                   ; $190f0
 		add.w   d0,d0                                     ; $190f4
 		move.w  (a5,d0.w),(GlintPos+10).l                 ; $190f6
-L_190fe:
+DrawGlints_Pair6:
 		lea.l   $7b0c0.l,a0                               ; $190fe
 		lea.l   $730c0.l,a1                               ; $19104
 		lea.l   (WavePattern).l,a4                        ; $1910a
@@ -481,14 +481,14 @@ L_190fe:
 		andi.b  #$df,d2                                   ; $19126
 		move.b  d2,(a0,d0.w)                              ; $1912a
 		move.b  d2,(a1,d0.w)                              ; $1912e
-		bne.w   L_19154                                   ; $19132
+		bne.w   DrawGlints_Pair7                          ; $19132
 		move.b  (FrameCounter).w,d0                       ; $19136
 		sub.b   (WaveTick).l,d0                           ; $1913a
 		add.b   (WavePhase+4).l,d0                        ; $19140
 		andi.w  #$3f,d0                                   ; $19146
 		add.w   d0,d0                                     ; $1914a
 		move.w  (a5,d0.w),(GlintPos+12).l                 ; $1914c
-L_19154:
+DrawGlints_Pair7:
 		move.w  (GlintPos+14).l,d0                        ; $19154
 		move.b  $11(a4),d2                                ; $1915a
 		move.b  $28(a4),d3                                ; $1915e
@@ -545,7 +545,7 @@ GagStates:
 ; picks the next), 1 bird, 2 spider on a thread, 3 caterpillar, 4 fish
 ; jumping, 5 falling leaves, 6 Pac-Man, 7 periscope
 ;-----------------------------------------------------------------------------
-; Called from SceneryTickBody
+; Called from SceneryTickBody_Waves
 GagTick:
 		addq.b  #$1,(GagFrame).l                          ; $19214
 		move.b  (GagState).l,d0                           ; $1921a
@@ -577,11 +577,11 @@ GagIdle:
 		bne.w   GagPickRare                               ; $1925e
 		move.w  #$18,d0                                   ; $19262
 		tst.w   (GagFish).l                               ; $19266
-		bne.w   L_192a0                                   ; $1926c
+		bne.w   GagIdle_Pick                              ; $1926c
 		jsr     (Random).w                                ; $19270
 		andi.w  #$7,d0                                    ; $19274
 		tst.w   (GagBird).l                               ; $19278
-		bne.w   L_192a0                                   ; $1927e
+		bne.w   GagIdle_Pick                              ; $1927e
 		move.b  (GagFrame).l,d0                           ; $19282
 		andi.w  #$fd,d0                                   ; $19288
 		bne.w   GagIdle_Exit                              ; $1928c
@@ -589,7 +589,7 @@ GagIdle:
 		cmpi.w  #$80,d0                                   ; $19294
 		bge.w   GagPickRare                               ; $19298
 		andi.w  #$1f,d0                                   ; $1929c
-L_192a0:
+GagIdle_Pick:
 		move.b  #$1,(GagJustPicked).l                     ; $192a0
 		move.b  d0,(GagPick).l                            ; $192a8
 		move.b  d0,d2                                     ; $192ae
@@ -601,7 +601,7 @@ L_192a0:
 		move.b  (a0,d0.w),(GagParam).l                    ; $192cc
 		move.b  -$4(a0,d0.w),(GagState).l                 ; $192d4
 		cmpi.b  #$3,(GagState).l                          ; $192dc
-		bne.w   L_1930c                                   ; $192e4
+		bne.w   GagIdle_Setup                             ; $192e4
 		move.b  (CaterpillarPath).l,d0                    ; $192e8
 		addi.b  #$10,d0                                   ; $192ee
 		move.b  d0,d2                                     ; $192f2
@@ -609,7 +609,7 @@ L_192a0:
 		move.b  d0,(GagVariant).l                         ; $192f8
 		addq.b  #$1,(CaterpillarPath).l                   ; $192fe
 		andi.b  #$7,(CaterpillarPath).l                   ; $19304
-L_1930c:
+GagIdle_Setup:
 		andi.w  #$ff,d2                                   ; $1930c
 		move.b  $c(a0,d2.w),(GagX).l                      ; $19310
 		move.b  $2c(a0,d2.w),(GagY).l                     ; $19318
@@ -649,20 +649,20 @@ GagBirdFly:
 		move.b  (GagVariant).l,d2                         ; $193f6
 		lea.l   (BirdPath).l,a0                           ; $193fc
 		move.b  (a0,d2.w),d0                              ; $19402
-		beq.w   L_19416                                   ; $19406
+		beq.w   GagBirdFly_Right                          ; $19406
 		subq.b  #$1,(GagX).l                              ; $1940a
-		jmp     (L_1941c).l                               ; $19410
-L_19416:
+		jmp     (GagBirdFly_Check).l                      ; $19410
+GagBirdFly_Right:
 		addq.b  #$1,(GagX).l                              ; $19416
-L_1941c:
+GagBirdFly_Check:
 		move.b  (GagX).l,d0                               ; $1941c
 		cmp.b   $8(a0,d2.w),d0                            ; $19422
-		bne.w   L_19442                                   ; $19426
+		bne.w   GagBirdFly_Draw                           ; $19426
 		clr.b   (GagState).l                              ; $1942a
 		clr.w   (GagBird).l                               ; $19430
 		jsr     (RestoreUnderBird).l                      ; $19436
 		jmp     (GagBirdFly_Exit).l                       ; $1943c
-L_19442:
+GagBirdFly_Draw:
 		jsr     (DrawBird).l                              ; $19442
 GagBirdFly_Exit:
 		rts                                               ; $19448
@@ -677,7 +677,7 @@ BirdFrames:
 		dc.b	$fc,$00,$00,$00,$03,$f0,$00,$00,$00,$00,$00,$0c,$cc,$33,$30,$00	; $194ba
 		dc.b	$00,$00,$00,$00,$00,$3f,$00,$00,$fc,$00,$00,$00,$00,$33,$00,$0c	; $194ca
 		dc.b	$00,$00,$30,$00,$cc,$00,$00,$00,$00,$3f,$00,$00,$fc,$00,$00,$00	; $194da
-; --- RestoreUnderBird: called from DrawBird, GagBirdFly
+; --- RestoreUnderBird: called from DrawBird, GagBirdFly_Check
 RestoreUnderBird:
 		move.l  (BirdErasePos).l,d0                       ; $194ea
 		beq.w   RestoreUnderBird_Exit                     ; $194f0
@@ -704,7 +704,7 @@ RestoreUnderBird_Loop:
 		dbra    d6,RestoreUnderBird_Loop                  ; $19548
 RestoreUnderBird_Exit:
 		rts                                               ; $1954c
-; --- DrawBird: called from GagBirdFly
+; --- DrawBird: called from GagBirdFly_Draw
 DrawBird:
 		jsr     (RestoreUnderBird).l                      ; $1954e
 		clr.l   d7                                        ; $19554
@@ -740,22 +740,22 @@ DrawBird:
 		move.w  #$ffff,d1                                 ; $195c0
 		move.w  d1,d2                                     ; $195c4
 		cmpi.w  #$10,d0                                   ; $195c6
-		bge.w   L_195d8                                   ; $195ca
+		bge.w   DrawBird_Right                            ; $195ca
 		clr.w   d1                                        ; $195ce
 		cmpi.w  #$8,d0                                    ; $195d0
 		blt.w   DrawBird_Exit                             ; $195d4
-L_195d8:
+DrawBird_Right:
 		cmpi.w  #$a8,d0                                   ; $195d8
-		blt.w   L_195ea                                   ; $195dc
+		blt.w   DrawBird_Kind                             ; $195dc
 		clr.w   d2                                        ; $195e0
 		cmpi.w  #$b0,d0                                   ; $195e2
 		bge.w   DrawBird_Exit                             ; $195e6
-L_195ea:
+DrawBird_Kind:
 		clr.w   d5                                        ; $195ea
 		tst.b   (GagSetupC).l                             ; $195ec
-		beq.w   L_195f8                                   ; $195f2
+		beq.w   DrawBird_Frame                            ; $195f2
 		not.w   d5                                        ; $195f6
-L_195f8:
+DrawBird_Frame:
 		move.b  (GagX).l,d0                               ; $195f8
 		andi.w  #$3,d0                                    ; $195fe
 		mulu.w  #$a,d0                                    ; $19602
@@ -819,19 +819,19 @@ GagSpider:
 		bne.w   GagSpider_Exit                            ; $196ac
 		move.b  (FrameCounter).w,d0                       ; $196b0
 		andi.b  #$c0,d0                                   ; $196b4
-		bne.w   L_196d2                                   ; $196b8
+		bne.w   GagSpider_Move                            ; $196b8
 		cmpi.b  #$f,(WavePhase+17).l                      ; $196bc
-		bge.w   L_19720                                   ; $196c4
+		bge.w   GagSpider_Draw                            ; $196c4
 		eori.b  #$1,(GagMirror).l                         ; $196c8
-		bra.b   L_19720                                   ; $196d0
-L_196d2:
+		bra.b   GagSpider_Draw                            ; $196d0
+GagSpider_Move:
 		btst.b  #$0,(GagMirror).l                         ; $196d2
-		beq.w   L_196f4                                   ; $196da
+		beq.w   GagSpider_Down                            ; $196da
 		subq.b  #$1,(GagAnimStep).l                       ; $196de
-		bpl.w   L_19720                                   ; $196e4
+		bpl.w   GagSpider_Draw                            ; $196e4
 		clr.b   (GagState).l                              ; $196e8
 		jmp     (GagSpider_Exit).l                        ; $196ee
-L_196f4:
+GagSpider_Down:
 		addq.b  #$1,(GagAnimStep).l                       ; $196f4
 		lea.l   (SpiderSteps).l,a0                        ; $196fa
 		clr.l   d0                                        ; $19700
@@ -839,9 +839,9 @@ L_196f4:
 		move.b  (GagAnimStep).l,d1                        ; $19704
 		move.b  (GagVariant).l,d0                         ; $1970a
 		cmp.b   (a0,d0.w),d1                              ; $19710
-		blt.w   L_19720                                   ; $19714
+		blt.w   GagSpider_Draw                            ; $19714
 		move.b  #$1,(GagMirror).l                         ; $19718
-L_19720:
+GagSpider_Draw:
 		clr.l   d0                                        ; $19720
 		move.b  (GagAnimStep).l,d0                        ; $19722
 		move.w  d0,d1                                     ; $19728
@@ -873,14 +873,14 @@ L_19720:
 		adda.l  d5,a3                                     ; $19782
 		clr.w   d5                                        ; $19784
 		tst.b   (GagSetupC).l                             ; $19786
-		beq.w   L_19792                                   ; $1978c
+		beq.w   GagSpider_Thread                          ; $1978c
 		not.w   d5                                        ; $19790
-L_19792:
+GagSpider_Thread:
 		move.w  #$6,d6                                    ; $19792
-L_19796:
+GagSpider_ThreadLine:
 		moveq   #0,d0                                     ; $19796
 		move.w  -$40(a0,d1.w),d0                          ; $19798
-		bne.w   L_197ca                                   ; $1979c
+		bne.w   GagSpider_Plot                            ; $1979c
 		move.w  (a3),(a1)                                 ; $197a0
 		move.w  (a3),(a2)                                 ; $197a2
 		move.w  $28(a3),$28(a1)                           ; $197a4
@@ -889,8 +889,8 @@ L_19796:
 		move.w  $50(a3),$50(a2)                           ; $197b6
 		move.w  $78(a3),$78(a1)                           ; $197bc
 		move.w  $78(a3),$78(a2)                           ; $197c2
-		bra.b   L_19806                                   ; $197c8
-L_197ca:
+		bra.b   GagSpider_NextLine                        ; $197c8
+GagSpider_Plot:
 		ror.l   d7,d0                                     ; $197ca
 		move.w  d0,d3                                     ; $197cc
 		not.w   d3                                        ; $197ce
@@ -912,12 +912,12 @@ L_197ca:
 		and.w   $78(a3),d4                                ; $197fa
 		move.w  d4,$78(a1)                                ; $197fe
 		move.w  d4,$78(a2)                                ; $19802
-L_19806:
+GagSpider_NextLine:
 		lea.l   $a0(a1),a1                                ; $19806
 		lea.l   $a0(a2),a2                                ; $1980a
 		lea.l   $a0(a3),a3                                ; $1980e
 		addq.w  #$2,d1                                    ; $19812
-		dbra    d6,L_19796                                ; $19814
+		dbra    d6,GagSpider_ThreadLine                   ; $19814
 GagSpider_Exit:
 		rts                                               ; $19818
 		dc.b	$10,$00,$38,$00,$54,$00,$54,$00,$28,$00,$00,$00,$00,$00,$00,$00	; $1981a
@@ -946,13 +946,13 @@ EraseCaterpillar_Exit:
 GagCaterpillar:
 		move.b  (GagFrame).l,d0                           ; $1992c
 		andi.b  #$3,d0                                    ; $19932
-		bne.w   L_19986                                   ; $19936
+		bne.w   GagCaterpillar_Erase                      ; $19936
 		addq.b  #$1,(GagAnimStep).l                       ; $1993a
 		cmpi.b  #$c,(GagAnimStep).l                       ; $19940
-		blt.w   L_19958                                   ; $19948
+		blt.w   GagCaterpillar_Draw                       ; $19948
 		addq.b  #$3,(GagX).l                              ; $1994c
 		clr.b   (GagAnimStep).l                           ; $19952
-L_19958:
+GagCaterpillar_Draw:
 		clr.w   d0                                        ; $19958
 		clr.w   d1                                        ; $1995a
 		clr.w   d2                                        ; $1995c
@@ -961,10 +961,10 @@ L_19958:
 		lea.l   (CaterpillarLengths).l,a0                 ; $1996a
 		move.b  (a0,d0.w),d2                              ; $19970
 		cmp.w   d2,d1                                     ; $19974
-		blt.w   L_19986                                   ; $19976
+		blt.w   GagCaterpillar_Erase                      ; $19976
 		clr.b   (GagState).l                              ; $1997a
 		jmp     (GagCaterpillar_Exit).l                   ; $19980
-L_19986:
+GagCaterpillar_Erase:
 		move.w  #$0,d0                                    ; $19986
 		clr.w   d1                                        ; $1998a
 		clr.w   d2                                        ; $1998c
@@ -992,7 +992,7 @@ GagFishJump:
 		cmpi.b  #$4,(GagState).l                          ; $19a04
 		bne.w   GagFishJump_Exit                          ; $19a0c
 		tst.b   (GagJustPicked).l                         ; $19a10
-		beq.w   L_19a7a                                   ; $19a16
+		beq.w   GagFishJump_Frame                         ; $19a16
 		clr.b   (GagJustPicked).l                         ; $19a1a
 		clr.w   (GagFish).l                               ; $19a20
 		jsr     (Random).w                                ; $19a26
@@ -1011,21 +1011,21 @@ GagFishJump:
 		move.b  d2,(GagMirror).l                          ; $19a5e
 		clr.b   (FishLeaps).l                             ; $19a64
 		andi.w  #$c0,d1                                   ; $19a6a
-		beq.w   L_19a7a                                   ; $19a6e
+		beq.w   GagFishJump_Frame                         ; $19a6e
 		move.b  $20(a0,d0.w),(FishLeaps).l                ; $19a72
-L_19a7a:
+GagFishJump_Frame:
 		addq.b  #$1,(FishFrameTime).l                     ; $19a7a
 		move.b  (FishFrameDelay).l,d0                     ; $19a80
 		move.b  (FishFrameTime).l,d1                      ; $19a86
 		cmp.b   d0,d1                                     ; $19a8c
-		blt.w   L_19a9e                                   ; $19a8e
+		blt.w   GagFishJump_Step                          ; $19a8e
 		addq.b  #$1,(GagAnimStep).l                       ; $19a92
 		clr.b   (FishFrameTime).l                         ; $19a98
-L_19a9e:
+GagFishJump_Step:
 		cmpi.b  #$14,(GagAnimStep).l                      ; $19a9e
-		blt.w   L_19ae8                                   ; $19aa6
+		blt.w   GagFishJump_Splash                        ; $19aa6
 		subq.b  #$1,(FishLeaps).l                         ; $19aaa
-		bmi.w   L_19adc                                   ; $19ab0
+		bmi.w   GagFishJump_End                           ; $19ab0
 		clr.b   (GagAnimStep).l                           ; $19ab4
 		clr.b   (FishFrameTime).l                         ; $19aba
 		subq.b  #$8,(GagX).l                              ; $19ac0
@@ -1033,19 +1033,19 @@ L_19a9e:
 		beq.w   GagFishJump_Exit                          ; $19acc
 		addi.b  #$10,(GagX).l                             ; $19ad0
 		bra.w   GagFishJump_Exit                          ; $19ad8
-L_19adc:
+GagFishJump_End:
 		clr.b   (GagState).l                              ; $19adc
 		jmp     (GagFishJump_Exit).l                      ; $19ae2
-L_19ae8:
+GagFishJump_Splash:
 		cmpi.b  #$6,(GagAnimStep).l                       ; $19ae8
-		bne.w   L_19b14                                   ; $19af0
+		bne.w   GagFishJump_Draw                          ; $19af0
 		tst.b   (FishFrameTime).l                         ; $19af4
-		bne.w   L_19b14                                   ; $19afa
+		bne.w   GagFishJump_Draw                          ; $19afa
 		subq.b  #$4,(GagX).l                              ; $19afe
 		tst.b   (GagMirror).l                             ; $19b04
-		beq.w   L_19b14                                   ; $19b0a
+		beq.w   GagFishJump_Draw                          ; $19b0a
 		addq.b  #$8,(GagX).l                              ; $19b0e
-L_19b14:
+GagFishJump_Draw:
 		move.w  #$0,d0                                    ; $19b14
 		clr.w   d1                                        ; $19b18
 		clr.w   d2                                        ; $19b1a
@@ -1058,9 +1058,9 @@ L_19b14:
 		movea.l #SpriteSheetPicture,a0                    ; $19b36
 		adda.l  d3,a0                                     ; $19b3c
 		tst.b   (GagMirror).l                             ; $19b3e
-		beq.w   L_19b4e                                   ; $19b44
+		beq.w   GagFishJump_Sprite                        ; $19b44
 		adda.l  #$8c0,a0                                  ; $19b48
-L_19b4e:
+GagFishJump_Sprite:
 		movea.l (ScreenFront).w,a1                        ; $19b4e
 		movea.l #$28,a5                                   ; $19b52
 		jsr     (DrawSpriteW).l                           ; $19b58
@@ -1078,7 +1078,7 @@ EraseFish:
 		clr.l   (FishErasePos).l                          ; $19b8a
 EraseFish_Exit:
 		rts                                               ; $19b90
-; --- RestoreBackground: called from EraseCaterpillar, EraseFish, ErasePeriscope, GagLeaf, GagPacMan
+; --- RestoreBackground: called from EraseCaterpillar, EraseFish, ErasePeriscope, GagLeaf_Draw, GagLeaf_Erase, GagPacMan_Erase
 RestoreBackground:
 		movem.l d0-d3/d6/a0-a1,-(a7)                      ; $19b92
 		movea.l d1,a1                                     ; $19b96
@@ -1112,22 +1112,22 @@ LeafIndex:
 GagPickRare:
 		clr.l   (GagErasePos).l                           ; $19c1a
 		tst.w   (GagPac).l                                ; $19c20
-		beq.w   L_19c3c                                   ; $19c26
+		beq.w   GagPickRare_Peri                          ; $19c26
 		clr.w   (GagPac).l                                ; $19c2a
 		move.b  #$6,(GagState).l                          ; $19c30
-		bra.w   L_19c6a                                   ; $19c38
-L_19c3c:
+		bra.w   GagPickRare_Set                           ; $19c38
+GagPickRare_Peri:
 		tst.w   (GagPeri).l                               ; $19c3c
-		beq.w   L_19c58                                   ; $19c42
+		beq.w   GagPickRare_Random                        ; $19c42
 		clr.w   (GagPeri).l                               ; $19c46
 		move.b  #$7,(GagState).l                          ; $19c4c
-		bra.w   L_19c6a                                   ; $19c54
-L_19c58:
+		bra.w   GagPickRare_Set                           ; $19c54
+GagPickRare_Random:
 		jsr     (Random).w                                ; $19c58
 		andi.w  #$f,d0                                    ; $19c5c
 		move.b  RareGagTable(pc,d0.w),d0                  ; $19c60
 		move.b  d0,(GagState).l                           ; $19c64
-L_19c6a:
+GagPickRare_Set:
 		move.w  #$1,(GagInit).l                           ; $19c6a
 		rts                                               ; $19c72
 RareGagTable:
@@ -1142,7 +1142,7 @@ LeafStart:
 		dc.b	$00,$32,$00,$2d,$00,$28,$00,$23,$00,$28,$00,$4b,$00,$4e,$00,$53	; $19cd4
 GagLeaf:
 		tst.w   (GagInit).l                               ; $19ce4
-		beq.w   L_19d20                                   ; $19cea
+		beq.w   GagLeaf_Erase                             ; $19cea
 		clr.w   (GagInit).l                               ; $19cee
 		jsr     (Random).w                                ; $19cf4
 		andi.w  #$1e,d0                                   ; $19cf8
@@ -1151,9 +1151,9 @@ GagLeaf:
 		move.w  $20(a0,d0.w),(GagPosY).l                  ; $19d0a
 		addi.w  #$20,(GagPosX).l                          ; $19d12
 		clr.l   (GagErasePos).l                           ; $19d1a
-L_19d20:
+GagLeaf_Erase:
 		move.l  (GagErasePos).l,d1                        ; $19d20
-		beq.w   L_19d52                                   ; $19d26
+		beq.w   GagLeaf_Drift                             ; $19d26
 		andi.l  #$7ffe,d1                                 ; $19d2a
 		addi.l  #$78000,d1                                ; $19d30
 		move.w  #$2,d6                                    ; $19d36
@@ -1161,7 +1161,7 @@ L_19d20:
 		addi.l  #$ffff8000,d1                             ; $19d40
 		jsr     (RestoreBackground).l                     ; $19d46
 		clr.l   (GagErasePos).l                           ; $19d4c
-L_19d52:
+GagLeaf_Drift:
 		jsr     (Random).w                                ; $19d52
 		andi.w  #$1e,d0                                   ; $19d56
 		lea.l   (LeafDrift).l,a0                          ; $19d5a
@@ -1169,24 +1169,24 @@ L_19d52:
 		add.w   (a0,d0.w),d1                              ; $19d66
 		move.w  d1,(GagPosX).l                            ; $19d6a
 		cmpi.w  #$f2,(GagPosX).l                          ; $19d70
-		bge.w   L_19d82                                   ; $19d78
+		bge.w   GagLeaf_Fall                              ; $19d78
 		addq.w  #$3,(GagPosX).l                           ; $19d7c
-L_19d82:
+GagLeaf_Fall:
 		btst.b  #$0,(FrameCounter).w                      ; $19d82
-		beq.w   L_19dbc                                   ; $19d88
+		beq.w   GagLeaf_Draw                              ; $19d88
 		addq.w  #$1,(GagPosY).l                           ; $19d8c
 		jsr     (Random).w                                ; $19d92
 		andi.w  #$7,d0                                    ; $19d96
 		cmpi.w  #$5,d0                                    ; $19d9a
-		blt.w   L_19da6                                   ; $19d9e
+		blt.w   GagLeaf_Ground                            ; $19d9e
 		andi.w  #$3,d0                                    ; $19da2
-L_19da6:
+GagLeaf_Ground:
 		addi.w  #$6c,d0                                   ; $19da6
 		move.w  (GagPosY).l,d1                            ; $19daa
 		cmp.w   d0,d1                                     ; $19db0
-		blt.w   L_19dbc                                   ; $19db2
+		blt.w   GagLeaf_Draw                              ; $19db2
 		clr.b   (GagState).l                              ; $19db6
-L_19dbc:
+GagLeaf_Draw:
 		clr.w   d0                                        ; $19dbc
 		move.w  (GagPosX).l,d1                            ; $19dbe
 		move.w  (GagPosY).l,d2                            ; $19dc4
@@ -1194,7 +1194,7 @@ L_19dbc:
 		movea.l #SpriteSheetPicture+$6550,a0              ; $19dce
 		suba.l  a5,a5                                     ; $19dd4
 		tst.b   (GagState).l                              ; $19dd6
-		bne.w   L_19e52                                   ; $19ddc
+		bne.w   GagLeaf_DrawNew                           ; $19ddc
 		movea.l #$78000,a1                                ; $19de0
 		jsr     (DrawSprite).l                            ; $19de6
 		movea.l #$70000,a1                                ; $19dec
@@ -1204,20 +1204,20 @@ L_19dbc:
 		asl.w   #$2,d0                                    ; $19e02
 		lea.l   (LeafErase).l,a0                          ; $19e04
 		move.l  (a0,d0.w),d1                              ; $19e0a
-		beq.w   L_19e34                                   ; $19e0e
+		beq.w   GagLeaf_Save                              ; $19e0e
 		move.w  #$2,d6                                    ; $19e12
 		andi.l  #$7ffe,d1                                 ; $19e16
 		addi.l  #$78000,d1                                ; $19e1c
 		jsr     (RestoreBackground).l                     ; $19e22
 		addi.l  #$ffff8000,d1                             ; $19e28
 		jsr     (RestoreBackground).l                     ; $19e2e
-L_19e34:
+GagLeaf_Save:
 		move.l  (LastSpritePos).l,(a0,d0.w)               ; $19e34
 		addq.w  #$1,(LeafIndex).l                         ; $19e3c
 		andi.w  #$f,(LeafIndex).l                         ; $19e42
 		clr.l   (GagErasePos).l                           ; $19e4a
 		bra.b   GagLeaf_Exit                              ; $19e50
-L_19e52:
+GagLeaf_DrawNew:
 		movea.l (ScreenFront).w,a1                        ; $19e52
 		jsr     (DrawSprite).l                            ; $19e56
 		move.l  (LastSpritePos).l,(GagErasePos).l         ; $19e5c
@@ -1250,7 +1250,7 @@ PacSpritesLeft:
 		dc.l	SpriteSheetPicture+$5f24		; $19ed4
 GagPacMan:
 		tst.w   (GagInit).l                               ; $19ed8
-		beq.w   L_19f16                                   ; $19ede
+		beq.w   GagPacMan_Erase                           ; $19ede
 		clr.w   (GagInit).l                               ; $19ee2
 		clr.w   (PacCount).l                              ; $19ee8
 		move.w  (PacStep).l,d0                            ; $19eee
@@ -1260,21 +1260,21 @@ GagPacMan:
 		move.w  $8(a0,d0.w),(GagPosX).l                   ; $19f00
 		move.w  $18(a0,d0.w),(GagPosY).l                  ; $19f08
 		clr.l   (GagErasePos).l                           ; $19f10
-L_19f16:
+GagPacMan_Erase:
 		move.l  (GagErasePos).l,d1                        ; $19f16
-		beq.w   L_19f30                                   ; $19f1c
+		beq.w   GagPacMan_Move                            ; $19f1c
 		move.w  #$8,d6                                    ; $19f20
 		jsr     (RestoreBackground).l                     ; $19f24
 		clr.l   (GagErasePos).l                           ; $19f2a
-L_19f30:
+GagPacMan_Move:
 		move.b  (FrameCounter).w,d0                       ; $19f30
 		andi.w  #$1,d0                                    ; $19f34
-		bne.w   L_19f54                                   ; $19f38
+		bne.w   GagPacMan_Step                            ; $19f38
 		addq.w  #$1,(PacCount).l                          ; $19f3c
 		cmpi.w  #$a,(PacCount).l                          ; $19f42
-		blt.w   L_19f54                                   ; $19f4a
+		blt.w   GagPacMan_Step                            ; $19f4a
 		clr.w   (PacCount).l                              ; $19f4e
-L_19f54:
+GagPacMan_Step:
 		lea.l   (PacStart).l,a0                           ; $19f54
 		move.w  (PacStep).l,d5                            ; $19f5a
 		lsl.w   #$1,d5                                    ; $19f60
@@ -1282,23 +1282,23 @@ L_19f54:
 		move.w  (a0,d5.w),d4                              ; $19f66
 		move.b  (FrameCounter).w,d0                       ; $19f6a
 		andi.w  #$1,d0                                    ; $19f6e
-		bne.w   L_19fa2                                   ; $19f72
+		bne.w   GagPacMan_Sprite                          ; $19f72
 		add.w   d4,(GagPosX).l                            ; $19f76
 		move.w  (GagPosX).l,d1                            ; $19f7c
 		cmp.w   $10(a0,d5.w),d1                           ; $19f82
-		bne.w   L_19fa2                                   ; $19f86
+		bne.w   GagPacMan_Sprite                          ; $19f86
 		addq.w  #$1,(PacStep).l                           ; $19f8a
 		andi.w  #$3,(PacStep).l                           ; $19f90
 		clr.b   (GagState).l                              ; $19f98
 		bra.w   GagPacMan_Exit                            ; $19f9e
-L_19fa2:
+GagPacMan_Sprite:
 		move.w  (PacCount).l,d0                           ; $19fa2
 		lsl.w   #$2,d0                                    ; $19fa8
 		lea.l   (PacSpritesRight).l,a2                    ; $19faa
 		tst.w   d4                                        ; $19fb0
-		bmi.w   L_19fbc                                   ; $19fb2
+		bmi.w   GagPacMan_Draw                            ; $19fb2
 		lea.l   (PacSpritesLeft).l,a2                     ; $19fb6
-L_19fbc:
+GagPacMan_Draw:
 		movea.l (a2,d0.w),a0                              ; $19fbc
 		movea.l (VBlankScreen).w,a1                       ; $19fc0
 		move.w  #$8,d6                                    ; $19fc4
@@ -1306,11 +1306,11 @@ L_19fbc:
 		move.w  (GagPosY).l,d2                            ; $19fce
 		movea.l #$0,a5                                    ; $19fd4
 		cmpi.w  #$22,(GagPosX).l                          ; $19fda
-		blt.w   L_19ff8                                   ; $19fe2
+		blt.w   GagPacMan_Plot                            ; $19fe2
 		cmpi.w  #$154,(GagPosX).l                         ; $19fe6
-		bge.w   L_19ff8                                   ; $19fee
+		bge.w   GagPacMan_Plot                            ; $19fee
 		movea.l #$28,a5                                   ; $19ff2
-L_19ff8:
+GagPacMan_Plot:
 		clr.w   d0                                        ; $19ff8
 		jsr     (DrawSprite).l                            ; $19ffa
 		move.l  (LastSpritePos).l,(GagErasePos).l         ; $1a000
@@ -1386,7 +1386,7 @@ PeriStart:
 		dc.b	$00,$58,$00,$54,$00,$58,$00,$5a,$00,$52,$00,$5a,$00,$56,$00,$54	; $1a172
 GagPeriscope:
 		tst.w   (GagInit).l                               ; $1a182
-		beq.w   L_1a1f0                                   ; $1a188
+		beq.w   GagPeriscope_Pause                        ; $1a188
 		clr.w   (GagInit).l                               ; $1a18c
 		clr.w   (PeriPathPos).l                           ; $1a192
 		clr.w   (PeriPause).l                             ; $1a198
@@ -1404,12 +1404,12 @@ GagPeriscope:
 		addi.w  #$10,(GagPosX).l                          ; $1a1da
 		move.w  $10(a0,d0.w),(GagPosY).l                  ; $1a1e2
 		clr.l   (GagErasePos).l                           ; $1a1ea
-L_1a1f0:
+GagPeriscope_Pause:
 		tst.w   (PeriPause).l                             ; $1a1f0
-		beq.w   L_1a204                                   ; $1a1f6
+		beq.w   GagPeriscope_Path                         ; $1a1f6
 		subq.w  #$1,(PeriPause).l                         ; $1a1fa
-		bra.w   L_1a268                                   ; $1a200
-L_1a204:
+		bra.w   GagPeriscope_Wake                         ; $1a200
+GagPeriscope_Path:
 		lea.l   (PeriPaths).l,a0                          ; $1a204
 		move.w  (PeriPath).l,d0                           ; $1a20a
 		lsl.w   #$2,d0                                    ; $1a210
@@ -1418,32 +1418,32 @@ L_1a204:
 		clr.w   d7                                        ; $1a21c
 		move.b  (a0,d0.w),d7                              ; $1a21e
 		cmpi.w  #$ff,d7                                   ; $1a222
-		bne.w   L_1a234                                   ; $1a226
+		bne.w   GagPeriscope_Command                      ; $1a226
 		clr.b   (GagState).l                              ; $1a22a
 		bra.w   GagPeriscope_Exit                         ; $1a230
-L_1a234:
+GagPeriscope_Command:
 		cmpi.w  #$80,d7                                   ; $1a234
-		blt.w   L_1a24c                                   ; $1a238
+		blt.w   GagPeriscope_Frame                        ; $1a238
 		move.w  #$a,(PeriPause).l                         ; $1a23c
 		cmpi.w  #$fe,d7                                   ; $1a244
-		beq.w   L_1a250                                   ; $1a248
-L_1a24c:
+		beq.w   GagPeriscope_SetFrame                     ; $1a248
+GagPeriscope_Frame:
 		andi.w  #$1f,d7                                   ; $1a24c
-L_1a250:
+GagPeriscope_SetFrame:
 		move.w  d7,(PeriFrame).l                          ; $1a250
 		move.b  (FrameCounter).w,d0                       ; $1a256
 		andi.w  #$3,d0                                    ; $1a25a
-		bne.w   L_1a268                                   ; $1a25e
+		bne.w   GagPeriscope_Wake                         ; $1a25e
 		addq.w  #$1,(PeriPathPos).l                       ; $1a262
-L_1a268:
+GagPeriscope_Wake:
 		subq.w  #$1,(WakeTimer).l                         ; $1a268
-		bpl.w   L_1a292                                   ; $1a26e
+		bpl.w   GagPeriscope_Draw                         ; $1a26e
 		move.w  #$5,(WakeTimer).l                         ; $1a272
 		addq.w  #$1,(WakeFrame).l                         ; $1a27a
 		cmpi.w  #$7,(WakeFrame).l                         ; $1a280
-		blt.w   L_1a292                                   ; $1a288
+		blt.w   GagPeriscope_Draw                         ; $1a288
 		clr.w   (WakeFrame).l                             ; $1a28c
-L_1a292:
+GagPeriscope_Draw:
 		move.w  (GagPosX).l,d1                            ; $1a292
 		move.w  (GagPosY).l,d2                            ; $1a298
 		move.w  #$9,d6                                    ; $1a29e
@@ -1452,10 +1452,10 @@ L_1a292:
 		movea.l (ScreenFront).w,a1                        ; $1a2aa
 		move.w  (PeriFrame).l,d7                          ; $1a2ae
 		cmp.w   #$fe,d7                                   ; $1a2b4
-		bne.w   L_1a2c4                                   ; $1a2b8
+		bne.w   GagPeriscope_Sprite                       ; $1a2b8
 		move.w  #$1,d6                                    ; $1a2bc
 		move.w  #$0,d7                                    ; $1a2c0
-L_1a2c4:
+GagPeriscope_Sprite:
 		lsl.w   #$2,d7                                    ; $1a2c4
 		lea.l   (PeriSprites).l,a6                        ; $1a2c6
 		movea.l (a6,d7.w),a0                              ; $1a2cc
@@ -2038,14 +2038,14 @@ BeltNamesGerman:
 ; RecordSpriteMask set, the outline goes into HitMaskSpritesNext.
 ; DrawSpriteW takes x in 2-pixel units.
 ;-----------------------------------------------------------------------------
-; Called from DrawBalls, DrawBomb_Sprite, DrawShield_Draw, GagLeaf, GagPacMan
+; Called from DrawBalls, DrawBomb_Sprite, DrawShield_Draw, GagLeaf_Draw, GagLeaf_DrawNew, GagPacMan_Plot
 DrawSprite:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bafe
 		andi.l  #$1ff,d1                                  ; $1bb02
 		move.w  d1,d7                                     ; $1bb08
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
-		bra.b   L_1bb24                                   ; $1bb10
+		bra.b   DrawSpriteW_Clip                          ; $1bb10
 ; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars_Pos, DrawFootMark_Draw, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
@@ -2053,17 +2053,17 @@ DrawSpriteW:
 		move.w  d1,d7                                     ; $1bb1c
 		andi.w  #$7,d7                                    ; $1bb1e
 		add.w   d7,d7                                     ; $1bb22
-L_1bb24:
+DrawSpriteW_Clip:
 		andi.l  #$fff,d2                                  ; $1bb24
 		cmpi.w  #$c8,d2                                   ; $1bb2a
-		bge.w   L_1bc0a                                   ; $1bb2e
+		bge.w   DrawSpriteW_Off                           ; $1bb2e
 		move.w  d2,d3                                     ; $1bb32
 		add.w   d6,d3                                     ; $1bb34
 		cmpi.w  #$c9,d3                                   ; $1bb36
-		blt.w   L_1bb44                                   ; $1bb3a
+		blt.w   DrawSpriteW_Lines                         ; $1bb3a
 		move.w  #$c8,d6                                   ; $1bb3e
 		sub.w   d2,d6                                     ; $1bb42
-L_1bb44:
+DrawSpriteW_Lines:
 		subq.w  #$1,d6                                    ; $1bb44
 		move.w  d2,d3                                     ; $1bb46
 		mulu.w  #$a0,d2                                   ; $1bb48
@@ -2075,38 +2075,38 @@ L_1bb44:
 		adda.l  d2,a1                                     ; $1bb5a
 		suba.l  #$4,a1                                    ; $1bb5c
 		cmpa.w  #$0,a5                                    ; $1bb62
-		bne.w   L_1bba0                                   ; $1bb66
+		bne.w   DrawSpriteW_Mask                          ; $1bb66
 		lea.l   (EdgeMaskMid).l,a4                        ; $1bb6a
 		cmpi.w  #$10,d1                                   ; $1bb70
-		bge.w   L_1bb88                                   ; $1bb74
+		bge.w   DrawSpriteW_RightEdge                     ; $1bb74
 		lea.l   (EdgeMaskLeft).l,a4                       ; $1bb78
 		cmpi.w  #$8,d1                                    ; $1bb7e
-		blt.w   L_1bc0a                                   ; $1bb82
-		bra.b   L_1bbb4                                   ; $1bb86
-L_1bb88:
+		blt.w   DrawSpriteW_Off                           ; $1bb82
+		bra.b   DrawSpriteW_Go                            ; $1bb86
+DrawSpriteW_RightEdge:
 		cmpi.w  #$a8,d1                                   ; $1bb88
-		blt.w   L_1bbb4                                   ; $1bb8c
+		blt.w   DrawSpriteW_Go                            ; $1bb8c
 		lea.l   (EdgeMaskRight).l,a4                      ; $1bb90
 		cmpi.w  #$b0,d1                                   ; $1bb96
-		bge.w   L_1bc0a                                   ; $1bb9a
-		bra.b   L_1bbb4                                   ; $1bb9e
-L_1bba0:
+		bge.w   DrawSpriteW_Off                           ; $1bb9a
+		bra.b   DrawSpriteW_Go                            ; $1bb9e
+DrawSpriteW_Mask:
 		subi.w  #$10,d3                                   ; $1bba0
 		mulu.w  #$28,d3                                   ; $1bba4
 		lsr.w   #$2,d1                                    ; $1bba8
 		add.w   d3,d1                                     ; $1bbaa
 		lea.l   (SceneryMask-4).l,a4                      ; $1bbac
 		adda.w  d1,a4                                     ; $1bbb2
-L_1bbb4:
+DrawSpriteW_Go:
 		move.l  a1,(LastSpritePos).l                      ; $1bbb4
 		movea.l #$0,a6                                    ; $1bbba
 		tst.b   (InVBlank).w                              ; $1bbc0
-		beq.w   L_1bbcc                                   ; $1bbc4
+		beq.w   DrawSpriteW_Record                        ; $1bbc4
 		clr.w   d0                                        ; $1bbc8
-		bra.b   L_1bbf4                                   ; $1bbca
-L_1bbcc:
+		bra.b   DrawSpriteW_Draw                          ; $1bbca
+DrawSpriteW_Record:
 		tst.w   (RecordSpriteMask).l                      ; $1bbcc
-		beq.w   L_1bbf4                                   ; $1bbd2
+		beq.w   DrawSpriteW_Draw                          ; $1bbd2
 		move.l  a1,d5                                     ; $1bbd6
 		andi.l  #$7ffe,d5                                 ; $1bbd8
 		divu.w  #$a0,d5                                   ; $1bbde
@@ -2116,27 +2116,27 @@ L_1bbcc:
 		add.w   d1,d5                                     ; $1bbea
 		add.l   (HitMaskSpritesNext).l,d5                 ; $1bbec
 		movea.l d5,a6                                     ; $1bbf2
-L_1bbf4:
+DrawSpriteW_Draw:
 		tst.w   d0                                        ; $1bbf4
-		beq.w   L_1bc02                                   ; $1bbf6
+		beq.w   DrawSpriteW_Lines2                        ; $1bbf6
 		jsr     (DrawSpriteList).l                        ; $1bbfa
 		bra.b   DrawSpriteW_Exit                          ; $1bc00
-L_1bc02:
+DrawSpriteW_Lines2:
 		jsr     (DrawSpriteLines).l                       ; $1bc02
 		bra.b   DrawSpriteW_Exit                          ; $1bc08
-L_1bc0a:
+DrawSpriteW_Off:
 		clr.l   (LastSpritePos).l                         ; $1bc0a
 DrawSpriteW_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bc10
 		rts                                               ; $1bc14
-; --- DrawSpriteList: called from DrawSpriteW
+; --- DrawSpriteList: called from DrawSpriteW_Draw
 DrawSpriteList:
 		movea.l (EraseListWrite).w,a3                     ; $1bc16
 		move.l  a1,(a3)+                                  ; $1bc1a
 		move.w  d6,(a3)+                                  ; $1bc1c
 		addq.w  #$1,-$2(a3)                               ; $1bc1e
 		move.l  a3,(EraseListWrite).w                     ; $1bc22
-; --- DrawSpriteLines: called from DrawSpriteW
+; --- DrawSpriteLines: called from DrawSpriteW_Lines2
 DrawSpriteLines:
 		moveq   #0,d0                                     ; $1bc26
 		moveq   #0,d1                                     ; $1bc28
@@ -2165,10 +2165,10 @@ DrawSpriteLines:
 		or.l    d2,d4                                     ; $1bc5c
 		or.l    d3,d4                                     ; $1bc5e
 		cmpa.l  #$0,a6                                    ; $1bc60
-		beq.b   L_1bc6e                                   ; $1bc66
+		beq.b   DrawSpriteLines_NoMask                    ; $1bc66
 		or.l    d4,(a6)                                   ; $1bc68
 		lea.l   $28(a6),a6                                ; $1bc6a
-L_1bc6e:
+DrawSpriteLines_NoMask:
 		not.l   d4                                        ; $1bc6e
 		move.l  d4,d5                                     ; $1bc70
 		and.l   (a1),d5                                   ; $1bc72
@@ -2201,7 +2201,7 @@ EraseSprite:
 		move.w  d1,d7                                     ; $1bcb2
 		andi.w  #$f,d7                                    ; $1bcb4
 		lsr.w   #$1,d1                                    ; $1bcb8
-		bra.b   L_1bcce                                   ; $1bcba
+		bra.b   EraseSpriteW_Clip                         ; $1bcba
 ; --- EraseSpriteW: called from EraseBubbleTail
 EraseSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bcbc
@@ -2209,17 +2209,17 @@ EraseSpriteW:
 		move.w  d1,d7                                     ; $1bcc6
 		andi.w  #$7,d7                                    ; $1bcc8
 		add.w   d7,d7                                     ; $1bccc
-L_1bcce:
+EraseSpriteW_Clip:
 		andi.l  #$fff,d2                                  ; $1bcce
 		cmpi.w  #$c8,d2                                   ; $1bcd4
 		bge.w   EraseSpriteW_Exit                         ; $1bcd8
 		move.w  d2,d3                                     ; $1bcdc
 		add.w   d6,d3                                     ; $1bcde
 		cmpi.w  #$c9,d3                                   ; $1bce0
-		blt.w   L_1bcee                                   ; $1bce4
+		blt.w   EraseSpriteW_Lines                        ; $1bce4
 		move.w  #$c8,d6                                   ; $1bce8
 		sub.w   d2,d6                                     ; $1bcec
-L_1bcee:
+EraseSpriteW_Lines:
 		subq.w  #$1,d6                                    ; $1bcee
 		mulu.w  #$a0,d2                                   ; $1bcf0
 		andi.w  #$f8,d1                                   ; $1bcf4
@@ -2235,24 +2235,24 @@ L_1bcee:
 		movea.l d4,a2                                     ; $1bd18
 		move.l  (EdgeMaskMid).l,d5                        ; $1bd1a
 		cmpi.w  #$10,d1                                   ; $1bd20
-		bge.w   L_1bd38                                   ; $1bd24
+		bge.w   EraseSpriteW_RightEdge                    ; $1bd24
 		move.l  (EdgeMaskLeft).l,d5                       ; $1bd28
 		cmpi.w  #$8,d1                                    ; $1bd2e
 		blt.w   EraseSpriteW_Exit                         ; $1bd32
-		bra.b   L_1bd4e                                   ; $1bd36
-L_1bd38:
+		bra.b   EraseSpriteW_Go                           ; $1bd36
+EraseSpriteW_RightEdge:
 		cmpi.w  #$a8,d1                                   ; $1bd38
-		blt.w   L_1bd4e                                   ; $1bd3c
+		blt.w   EraseSpriteW_Go                           ; $1bd3c
 		move.l  (EdgeMaskRight).l,d5                      ; $1bd40
 		cmpi.w  #$b0,d1                                   ; $1bd46
 		bge.w   EraseSpriteW_Exit                         ; $1bd4a
-L_1bd4e:
+EraseSpriteW_Go:
 		swap    d5                                        ; $1bd4e
 		jsr     (EraseSpriteLines).l                      ; $1bd50
 EraseSpriteW_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bd56
 		rts                                               ; $1bd5a
-; --- EraseSpriteLines: called from EraseSpriteW
+; --- EraseSpriteLines: called from EraseSpriteW_Go
 EraseSpriteLines:
 		moveq   #0,d0                                     ; $1bd5c
 		move.w  (a0),d0                                   ; $1bd5e
@@ -2300,20 +2300,30 @@ DrawSpriteHit:
 		move.w  d1,d7                                     ; $1bdc4
 		andi.w  #$f,d7                                    ; $1bdc6
 		lsr.w   #$1,d1                                    ; $1bdca
-		bra.b   L_1bde0                                   ; $1bdcc
-		dc.b	$48,$e7,$ff,$fe,$02,$81,$00,$00,$00,$ff,$3e,$01,$02,$47,$00,$07	; $1bdce
-		dc.b	$de,$47	; $1bdde
-L_1bde0:
+		bra.b   DrawSpriteHit_Clip                        ; $1bdcc
+
+;-----------------------------------------------------------------------------
+; DrawSpriteHitPixels - never called: DrawSpriteHit with X in whole
+; pixels (DrawSpriteHit takes half-pixels), joining it at
+; DrawSpriteHit_Clip.
+;-----------------------------------------------------------------------------
+DrawSpriteHitPixels:
+		movem.l d0-d7/a0-a6,-(a7)                         ; $1bdce
+		andi.l  #$ff,d1                                   ; $1bdd2
+		move.w  d1,d7                                     ; $1bdd8
+		andi.w  #$7,d7                                    ; $1bdda
+		add.w   d7,d7                                     ; $1bdde
+DrawSpriteHit_Clip:
 		andi.l  #$ff,d2                                   ; $1bde0
 		cmpi.w  #$c8,d2                                   ; $1bde6
-		bge.w   L_1bedc                                   ; $1bdea
+		bge.w   DrawSpriteHit_Miss                        ; $1bdea
 		move.w  d2,d3                                     ; $1bdee
 		add.w   d6,d3                                     ; $1bdf0
 		cmpi.w  #$c9,d3                                   ; $1bdf2
-		blt.w   L_1be00                                   ; $1bdf6
+		blt.w   DrawSpriteHit_Lines                       ; $1bdf6
 		move.w  #$c8,d6                                   ; $1bdfa
 		sub.w   d2,d6                                     ; $1bdfe
-L_1be00:
+DrawSpriteHit_Lines:
 		subq.w  #$1,d6                                    ; $1be00
 		move.w  d2,d3                                     ; $1be02
 		mulu.w  #$a0,d2                                   ; $1be04
@@ -2325,29 +2335,29 @@ L_1be00:
 		adda.l  d2,a1                                     ; $1be16
 		suba.l  #$4,a1                                    ; $1be18
 		cmpa.w  #$0,a5                                    ; $1be1e
-		bne.w   L_1be5c                                   ; $1be22
+		bne.w   DrawSpriteHit_Mask                        ; $1be22
 		lea.l   (EdgeMaskMid).l,a4                        ; $1be26
 		cmpi.w  #$10,d1                                   ; $1be2c
-		bge.w   L_1be44                                   ; $1be30
+		bge.w   DrawSpriteHit_RightEdge                   ; $1be30
 		lea.l   (EdgeMaskLeft).l,a4                       ; $1be34
 		cmpi.w  #$8,d1                                    ; $1be3a
-		blt.w   L_1bedc                                   ; $1be3e
-		bra.b   L_1be70                                   ; $1be42
-L_1be44:
+		blt.w   DrawSpriteHit_Miss                        ; $1be3e
+		bra.b   DrawSpriteHit_Go                          ; $1be42
+DrawSpriteHit_RightEdge:
 		cmpi.w  #$a8,d1                                   ; $1be44
-		blt.w   L_1be70                                   ; $1be48
+		blt.w   DrawSpriteHit_Go                          ; $1be48
 		lea.l   (EdgeMaskRight).l,a4                      ; $1be4c
 		cmpi.w  #$b0,d1                                   ; $1be52
-		bge.w   L_1bedc                                   ; $1be56
-		bra.b   L_1be70                                   ; $1be5a
-L_1be5c:
+		bge.w   DrawSpriteHit_Miss                        ; $1be56
+		bra.b   DrawSpriteHit_Go                          ; $1be5a
+DrawSpriteHit_Mask:
 		subi.w  #$10,d3                                   ; $1be5c
 		mulu.w  #$28,d3                                   ; $1be60
 		lsr.w   #$2,d1                                    ; $1be64
 		add.w   d3,d1                                     ; $1be66
 		lea.l   (SceneryMask-4).l,a4                      ; $1be68
 		adda.w  d1,a4                                     ; $1be6e
-L_1be70:
+DrawSpriteHit_Go:
 		move.l  a1,d0                                     ; $1be70
 		andi.l  #$7ffe,d0                                 ; $1be72
 		divu.w  #$a0,d0                                   ; $1be78
@@ -2361,7 +2371,7 @@ L_1be70:
 		adda.l  d0,a2                                     ; $1be94
 		clr.l   d2                                        ; $1be96
 		clr.l   d3                                        ; $1be98
-DrawSpriteHit_Loop:
+DrawSpriteHitPixels_Loop:
 		moveq   #0,d0                                     ; $1be9a
 		move.w  (a0),d0                                   ; $1be9c
 		or.w    $28(a0),d0                                ; $1be9e
@@ -2382,21 +2392,21 @@ DrawSpriteHit_Loop:
 		lea.l   $28(a1),a1                                ; $1bec2
 		lea.l   $28(a2),a2                                ; $1bec6
 		lea.l   $a0(a0),a0                                ; $1beca
-		dbra    d6,DrawSpriteHit_Loop                     ; $1bece
+		dbra    d6,DrawSpriteHitPixels_Loop               ; $1bece
 		move.l  d2,d0                                     ; $1bed2
 		move.l  d3,d1                                     ; $1bed4
 		or.l    d2,d3                                     ; $1bed6
-		bne.w   L_1bee6                                   ; $1bed8
-L_1bedc:
+		bne.w   DrawSpriteHit_Hit                         ; $1bed8
+DrawSpriteHit_Miss:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bedc
 		moveq   #0,d0                                     ; $1bee0
 		moveq   #0,d1                                     ; $1bee2
-		bra.b   DrawSpriteHit_Exit                        ; $1bee4
-L_1bee6:
+		bra.b   DrawSpriteHitPixels_Exit                  ; $1bee4
+DrawSpriteHit_Hit:
 		move.l  (a7)+,d2                                  ; $1bee6
 		move.l  (a7)+,d2                                  ; $1bee8
 		movem.l (a7)+,d2-d7/a0-a6                         ; $1beea
-DrawSpriteHit_Exit:
+DrawSpriteHitPixels_Exit:
 		rts                                               ; $1beee
 ; --- EraseSpriteB: called from DrawBomb, DrawFragment
 EraseSpriteB:
@@ -2410,10 +2420,10 @@ EraseSpriteB:
 		move.w  d2,d3                                     ; $1bf0c
 		add.w   d6,d3                                     ; $1bf0e
 		cmpi.w  #$c9,d3                                   ; $1bf10
-		blt.w   L_1bf1e                                   ; $1bf14
+		blt.w   EraseSpriteB_Lines                        ; $1bf14
 		move.w  #$c8,d6                                   ; $1bf18
 		sub.w   d2,d6                                     ; $1bf1c
-L_1bf1e:
+EraseSpriteB_Lines:
 		subq.w  #$1,d6                                    ; $1bf1e
 		mulu.w  #$a0,d2                                   ; $1bf20
 		andi.w  #$f8,d1                                   ; $1bf24
@@ -2429,18 +2439,18 @@ L_1bf1e:
 		movea.l d4,a2                                     ; $1bf48
 		move.l  (EdgeMaskMid).l,d5                        ; $1bf4a
 		cmpi.w  #$10,d1                                   ; $1bf50
-		bge.w   L_1bf68                                   ; $1bf54
+		bge.w   EraseSpriteB_RightEdge                    ; $1bf54
 		move.l  (EdgeMaskLeft).l,d5                       ; $1bf58
 		cmpi.w  #$8,d1                                    ; $1bf5e
 		blt.w   EraseSpriteB_Exit                         ; $1bf62
-		bra.b   L_1bf7e                                   ; $1bf66
-L_1bf68:
+		bra.b   EraseSpriteB_Go                           ; $1bf66
+EraseSpriteB_RightEdge:
 		cmpi.w  #$a8,d1                                   ; $1bf68
-		blt.w   L_1bf7e                                   ; $1bf6c
+		blt.w   EraseSpriteB_Go                           ; $1bf6c
 		move.l  (EdgeMaskRight).l,d5                      ; $1bf70
 		cmpi.w  #$b0,d1                                   ; $1bf76
 		bge.w   EraseSpriteB_Exit                         ; $1bf7a
-L_1bf7e:
+EraseSpriteB_Go:
 		swap    d5                                        ; $1bf7e
 EraseSpriteB_Loop:
 		moveq   #0,d0                                     ; $1bf80
@@ -2469,10 +2479,10 @@ EraseSpriteBW:
 		move.w  d2,d3                                     ; $1bfc4
 		add.w   d6,d3                                     ; $1bfc6
 		cmpi.w  #$c9,d3                                   ; $1bfc8
-		blt.w   L_1bfd6                                   ; $1bfcc
+		blt.w   EraseSpriteBW_Lines                       ; $1bfcc
 		move.w  #$c8,d6                                   ; $1bfd0
 		sub.w   d2,d6                                     ; $1bfd4
-L_1bfd6:
+EraseSpriteBW_Lines:
 		subq.w  #$1,d6                                    ; $1bfd6
 		mulu.w  #$a0,d2                                   ; $1bfd8
 		andi.w  #$f8,d1                                   ; $1bfdc
@@ -2488,18 +2498,18 @@ L_1bfd6:
 		movea.l d4,a2                                     ; $1c000
 		move.l  (EdgeMaskMid).l,d5                        ; $1c002
 		cmpi.w  #$10,d1                                   ; $1c008
-		bge.w   L_1c020                                   ; $1c00c
+		bge.w   EraseSpriteBW_RightEdge                   ; $1c00c
 		move.l  (EdgeMaskLeft).l,d5                       ; $1c010
 		cmpi.w  #$8,d1                                    ; $1c016
 		blt.w   EraseSpriteB_Exit2                        ; $1c01a
-		bra.b   L_1c036                                   ; $1c01e
-L_1c020:
+		bra.b   EraseSpriteBW_Go                          ; $1c01e
+EraseSpriteBW_RightEdge:
 		cmpi.w  #$a8,d1                                   ; $1c020
-		blt.w   L_1c036                                   ; $1c024
+		blt.w   EraseSpriteBW_Go                          ; $1c024
 		move.l  (EdgeMaskRight).l,d5                      ; $1c028
 		cmpi.w  #$b0,d1                                   ; $1c02e
 		bge.w   EraseSpriteB_Exit2                        ; $1c032
-L_1c036:
+EraseSpriteBW_Go:
 		swap    d5                                        ; $1c036
 EraseSpriteB_Loop2:
 		moveq   #0,d0                                     ; $1c038
@@ -2532,14 +2542,14 @@ EraseSpriteHit:
 		lsr.w   #$1,d1                                    ; $1c082
 		andi.l  #$ff,d2                                   ; $1c084
 		cmpi.w  #$c8,d2                                   ; $1c08a
-		bge.w   L_1c188                                   ; $1c08e
+		bge.w   EraseSpriteHit_Miss                       ; $1c08e
 		move.w  d2,d3                                     ; $1c092
 		add.w   d6,d3                                     ; $1c094
 		cmpi.w  #$c9,d3                                   ; $1c096
-		blt.w   L_1c0a4                                   ; $1c09a
+		blt.w   EraseSpriteHit_Lines                      ; $1c09a
 		move.w  #$c8,d6                                   ; $1c09e
 		sub.w   d2,d6                                     ; $1c0a2
-L_1c0a4:
+EraseSpriteHit_Lines:
 		subq.w  #$1,d6                                    ; $1c0a4
 		mulu.w  #$a0,d2                                   ; $1c0a6
 		andi.w  #$f8,d1                                   ; $1c0aa
@@ -2555,18 +2565,18 @@ L_1c0a4:
 		movea.l d4,a2                                     ; $1c0ce
 		move.l  (EdgeMaskMid).l,d5                        ; $1c0d0
 		cmpi.w  #$10,d1                                   ; $1c0d6
-		bge.w   L_1c0ee                                   ; $1c0da
+		bge.w   EraseSpriteHit_RightEdge                  ; $1c0da
 		move.l  (EdgeMaskLeft).l,d5                       ; $1c0de
 		cmpi.w  #$8,d1                                    ; $1c0e4
-		blt.w   L_1c188                                   ; $1c0e8
-		bra.b   L_1c104                                   ; $1c0ec
-L_1c0ee:
+		blt.w   EraseSpriteHit_Miss                       ; $1c0e8
+		bra.b   EraseSpriteHit_Go                         ; $1c0ec
+EraseSpriteHit_RightEdge:
 		cmpi.w  #$a8,d1                                   ; $1c0ee
-		blt.w   L_1c104                                   ; $1c0f2
+		blt.w   EraseSpriteHit_Go                         ; $1c0f2
 		move.l  (EdgeMaskRight).l,d5                      ; $1c0f6
 		cmpi.w  #$b0,d1                                   ; $1c0fc
-		bge.w   L_1c188                                   ; $1c100
-L_1c104:
+		bge.w   EraseSpriteHit_Miss                       ; $1c100
+EraseSpriteHit_Go:
 		swap    d5                                        ; $1c104
 		moveq   #0,d3                                     ; $1c106
 		move.l  d3,d4                                     ; $1c108
@@ -2613,7 +2623,7 @@ EraseSpriteHit_Loop:
 		move.l  d3,d2                                     ; $1c180
 		or.l    d4,d2                                     ; $1c182
 		bne.w   EraseSpriteHit_Exit                       ; $1c184
-L_1c188:
+EraseSpriteHit_Miss:
 		clr.l   d3                                        ; $1c188
 		clr.l   d4                                        ; $1c18a
 EraseSpriteHit_Exit:

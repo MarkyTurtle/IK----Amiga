@@ -59,7 +59,7 @@ GS6_PauseMode_Loop3:
 		lea.l   (StepFlags).w,a0                          ; $05be8
 		move.b  (a0,d2.w),d0                              ; $05bec
 		andi.w  #$10,d0                                   ; $05bf0
-		beq.w   L_05c42                                   ; $05bf4
+		beq.w   GS6_PauseMode_Next                        ; $05bf4
 		lea.l   (RequestedMove).w,a1                      ; $05bf8
 		lea.l   (PauseRoutine).w,a0                       ; $05bfc
 		clr.w   d1                                        ; $05c00
@@ -76,9 +76,9 @@ GS6_PauseMode_Loop3:
 		lea.l   (PauseStep).w,a0                          ; $05c2c
 		addq.b  #$1,(a0,d2.w)                             ; $05c30
 		cmpi.b  #$d,(a0,d2.w)                             ; $05c34
-		blt.w   L_05c42                                   ; $05c3a
+		blt.w   GS6_PauseMode_Next                        ; $05c3a
 		clr.b   (a0,d2.w)                                 ; $05c3e
-L_05c42:
+GS6_PauseMode_Next:
 		dbra    d2,GS6_PauseMode_Loop3                    ; $05c42
 		move.w  #$2,d2                                    ; $05c46
 		move.b  d2,(BonusPlayer).w                        ; $05c4a
@@ -90,9 +90,9 @@ GS6_PauseMode_Loop4:
 		jsr     (DrawPauseFighters).l                     ; $05c60
 		jsr     (WaitFrame).l                             ; $05c66
 		tst.w   (PauseSfx).w                              ; $05c6c
-		beq.w   L_05c78                                   ; $05c70
+		beq.w   GS6_PauseMode_CheckKey                    ; $05c70
 		jsr     (SfxFromAnimation).w                      ; $05c74
-L_05c78:
+GS6_PauseMode_CheckKey:
 		jsr     (CheckPauseKey).l                         ; $05c78
 		bne.w   GS6_PauseMode_Loop2                       ; $05c7e
 		jsr     (RestoreFightArea).l                      ; $05c82
@@ -154,7 +154,7 @@ GS3_BoutOver_Loop:
 		move.b  (a2,d1.w),d1                              ; $05d56
 		move.b  (a2,d2.w),d2                              ; $05d5a
 		jsr     (ComparePlacing).l                        ; $05d5e
-		bcc.w   L_05d86                                   ; $05d64
+		bcc.w   GS3_NoSwap                                ; $05d64
 		clr.w   d2                                        ; $05d68
 		clr.w   d1                                        ; $05d6a
 		move.b  (AiRowOffset).w,d2                        ; $05d6c
@@ -163,7 +163,7 @@ GS3_BoutOver_Loop:
 		move.b  (a2,d1.w),d3                              ; $05d78
 		move.b  (a2,d2.w),(a2,d1.w)                       ; $05d7c
 		move.b  d3,(a2,d2.w)                              ; $05d82
-L_05d86:
+GS3_NoSwap:
 		subq.b  #$1,(AiRowOffset).w                       ; $05d86
 		bpl.b   GS3_BoutOver_Loop                         ; $05d8a
 		lea.l   (HumanControlled).w,a0                    ; $05d8c
@@ -181,24 +181,24 @@ L_05d86:
 		move.b  (FirstPlace).w,d1                         ; $05db6
 		move.b  (SecondPlace).w,d2                        ; $05dba
 		jsr     (ComparePlacing).l                        ; $05dbe
-		bne.w   L_05dea                                   ; $05dc4
+		bne.w   GS3_CaseCompare                           ; $05dc4
 		move.b  (ThirdPlace).w,d2                         ; $05dc8
 		jsr     (ComparePlacing).l                        ; $05dcc
-		bne.w   L_05de0                                   ; $05dd2
+		bne.w   GS3_CaseTie2                              ; $05dd2
 		move.w  #$15,d0                                   ; $05dd6
-		jmp     (L_05e00).l                               ; $05dda
-L_05de0:
+		jmp     (GS3_SetCase).l                           ; $05dda
+GS3_CaseTie2:
 		move.w  #$e,d0                                    ; $05de0
-		jmp     (L_05e00).l                               ; $05de4
-L_05dea:
+		jmp     (GS3_SetCase).l                           ; $05de4
+GS3_CaseCompare:
 		move.b  (SecondPlace).w,d1                        ; $05dea
 		move.b  (ThirdPlace).w,d2                         ; $05dee
 		jsr     (ComparePlacing).l                        ; $05df2
-		bne.w   L_05e04                                   ; $05df8
+		bne.w   GS3_AddHumans                             ; $05df8
 		move.w  #$7,d0                                    ; $05dfc
-L_05e00:
+GS3_SetCase:
 		move.b  d0,(ResultCase).w                         ; $05e00
-L_05e04:
+GS3_AddHumans:
 		move.b  (ResultCase).w,d0                         ; $05e04
 		add.b   (HumansByPlace).w,d0                      ; $05e08
 		move.b  d0,(ResultCase).w                         ; $05e0c
@@ -208,12 +208,12 @@ L_05e04:
 		move.b  (a0,d1.w),d0                              ; $05e18
 		lsr.b   #$4,d0                                    ; $05e1c
 		move.b  (HumansByPlace).w,d1                      ; $05e1e
-		bne.w   L_05e38                                   ; $05e22
+		bne.w   GS3_SetMessage                            ; $05e22
 		jsr     (Random).l                                ; $05e26
 		andi.w  #$1f,d0                                   ; $05e2c
 		lea.l   (CpuOnlyMessages).w,a0                    ; $05e30
 		move.b  (a0,d0.w),d0                              ; $05e34
-L_05e38:
+GS3_SetMessage:
 		move.b  d0,(ResultMessage).w                      ; $05e38
 		move.w  #$2,d2                                    ; $05e3c
 		lea.l   (MoveHeld).w,a0                           ; $05e40
@@ -227,17 +227,17 @@ GS3_BoutOver_Loop2:
 		clr.b   (a1,d2.w)                                 ; $05e5c
 		clr.b   (a5,d2.w)                                 ; $05e60
 		tst.b   (a2,d2.w)                                 ; $05e64
-		beq.w   L_05e72                                   ; $05e68
+		beq.w   GS3_ClearB                                ; $05e68
 		andi.b  #$3f,(a2,d2.w)                            ; $05e6c
-L_05e72:
+GS3_ClearB:
 		tst.b   (a3,d2.w)                                 ; $05e72
-		beq.w   L_05e80                                   ; $05e76
+		beq.w   GS3_ClearC                                ; $05e76
 		andi.b  #$3f,(a3,d2.w)                            ; $05e7a
-L_05e80:
+GS3_ClearC:
 		tst.b   (a4,d2.w)                                 ; $05e80
-		beq.w   L_05e8e                                   ; $05e84
+		beq.w   GS3_NextFighter                           ; $05e84
 		move.b  #$78,(a4,d2.w)                            ; $05e88
-L_05e8e:
+GS3_NextFighter:
 		dbra    d2,GS3_BoutOver_Loop2                     ; $05e8e
 		clr.w   d2                                        ; $05e92
 		move.b  #$64,(MessageTimer).w                     ; $05e94
@@ -249,13 +249,13 @@ GS3_BoutOver_Loop3:
 		jsr     (FighterControl).l                        ; $05eae
 		lea.l   (MainLoop_Attract+2).w,a0                 ; $05eb4
 		tst.w   -$5c8(a0)                                 ; $05eb8
-		beq.w   L_05ec6                                   ; $05ebc
+		beq.w   GS3_SfxOk                                 ; $05ebc
 		move.l  #PauseSpin,(a7)                           ; $05ec0
-L_05ec6:
+GS3_SfxOk:
 		tst.w   (MuteFrameSfx).w                          ; $05ec6
-		bne.w   L_05ed2                                   ; $05eca
+		bne.w   GS3_Frame                                 ; $05eca
 		jsr     (SfxFromAnimation).w                      ; $05ece
-L_05ed2:
+GS3_Frame:
 		jsr     (BoutOverFrame).l                         ; $05ed2
 		tst.b   (MessageTimer).w                          ; $05ed8
 		bne.b   GS3_BoutOver_Loop3                        ; $05edc
@@ -265,58 +265,58 @@ L_05ed2:
 		move.b  (ResultMessage).w,(RequestedMessage).w    ; $05eec
 		jsr     (WaitMessage).l                           ; $05ef2
 		tst.b   (HumanCount).w                            ; $05ef8
-		beq.w   L_0609c                                   ; $05efc
+		beq.w   GS3_NextState                             ; $05efc
 		clr.w   d0                                        ; $05f00
 		move.b  (ResultCase).w,d0                         ; $05f02
 		cmpi.b  #$1,d0                                    ; $05f06
-		beq.w   L_0609c                                   ; $05f0a
+		beq.w   GS3_NextState                             ; $05f0a
 		cmpi.b  #$6,(ResultMessage).w                     ; $05f0e
-		beq.w   L_05f22                                   ; $05f14
+		beq.w   GS3_CheckLoss                             ; $05f14
 		cmpi.b  #$9,(ResultMessage).w                     ; $05f18
-		bne.w   L_06012                                   ; $05f1e
-L_05f22:
+		bne.w   GS3_TimeBonus                             ; $05f1e
+GS3_CheckLoss:
 		cmpi.b  #$2,(RoundNumber).w                       ; $05f22
-		blt.w   L_06012                                   ; $05f28
+		blt.w   GS3_TimeBonus                             ; $05f28
 		move.b  (HumanControlled).w,d0                    ; $05f2c
 		and.b   (HumanControlled+1).w,d0                  ; $05f30
 		eori.b  #$1,d0                                    ; $05f34
 		or.b    (LastPlayerMove).w,d0                     ; $05f38
 		or.b    (LastPlayerMove+1).w,d0                   ; $05f3c
-		beq.w   L_05fd0                                   ; $05f40
+		beq.w   GS3_GameOver                              ; $05f40
 		tst.b   (HumanControlled).w                       ; $05f44
-		beq.w   L_05f8a                                   ; $05f48
+		beq.w   GS3_CheckRed                              ; $05f48
 		tst.b   (LastPlayerMove).w                        ; $05f4c
-		bne.w   L_05f8a                                   ; $05f50
+		bne.w   GS3_CheckRed                              ; $05f50
 		move.b  (PlayerScores).w,d0                       ; $05f54
 		lsl.w   #$8,d0                                    ; $05f58
 		move.b  (PlayerScores+1).w,d0                     ; $05f5a
 		cmp.w   #$50,d0                                   ; $05f5e
-		bge.w   L_05f8a                                   ; $05f62
+		bge.w   GS3_CheckRed                              ; $05f62
 		clr.b   (HumanControlled).w                       ; $05f66
 		move.w  #$0,d2                                    ; $05f6a
 		jsr     (DrawIconPlain).l                         ; $05f6e
 		move.b  #$24,(RequestedMessage).w                 ; $05f74
 		move.b  #$c8,(MessageTimer).w                     ; $05f7a
 		jsr     (WaitMessage).l                           ; $05f80
-		bra.w   L_06012                                   ; $05f86
-L_05f8a:
+		bra.w   GS3_TimeBonus                             ; $05f86
+GS3_CheckRed:
 		tst.b   (HumanControlled+1).w                     ; $05f8a
-		beq.w   L_06012                                   ; $05f8e
+		beq.w   GS3_TimeBonus                             ; $05f8e
 		tst.b   (LastPlayerMove+1).w                      ; $05f92
-		bne.w   L_06012                                   ; $05f96
+		bne.w   GS3_TimeBonus                             ; $05f96
 		move.b  (PlayerScores+3).w,d0                     ; $05f9a
 		lsl.w   #$8,d0                                    ; $05f9e
 		move.b  (PlayerScores+4).w,d0                     ; $05fa0
 		cmp.w   #$50,d0                                   ; $05fa4
-		bge.w   L_06012                                   ; $05fa8
+		bge.w   GS3_TimeBonus                             ; $05fa8
 		clr.b   (HumanControlled+1).w                     ; $05fac
 		move.w  #$1,d2                                    ; $05fb0
 		jsr     (DrawIconPlain).l                         ; $05fb4
 		move.b  #$25,(RequestedMessage).w                 ; $05fba
 		move.b  #$c8,(MessageTimer).w                     ; $05fc0
 		jsr     (WaitMessage).l                           ; $05fc6
-		bra.w   L_06012                                   ; $05fcc
-L_05fd0:
+		bra.w   GS3_TimeBonus                             ; $05fcc
+GS3_GameOver:
 		clr.b   (HumanControlled).w                       ; $05fd0
 		clr.b   (HumanControlled+1).w                     ; $05fd4
 		clr.b   (HumanCount).w                            ; $05fd8
@@ -329,10 +329,10 @@ L_05fd0:
 		jsr     (WaitMessage).l                           ; $05ffc
 		move.b  #$8,(GameState).w                         ; $06002
 		clr.b   (AiInAttract).w                           ; $06008
-		jmp     (L_061d2).l                               ; $0600c
-L_06012:
+		jmp     (GS3_Done).l                              ; $0600c
+GS3_TimeBonus:
 		move.b  (RoundClock).w,d0                         ; $06012
-		beq.w   L_0609c                                   ; $06016
+		beq.w   GS3_NextState                             ; $06016
 		move.b  d0,(MessageValue).w                       ; $0601a
 		jsr     (EraseSprites).l                          ; $0601e
 		jsr     (DrawFighters).l                          ; $06024
@@ -340,9 +340,9 @@ L_06012:
 		jsr     (UpdateJudge).l                           ; $06030
 		jsr     (SlantShadows).l                          ; $06036
 		tst.w   (CodeMsgTimer).w                          ; $0603c
-		beq.w   L_06048                                   ; $06040
+		beq.w   GS3_TimeBonusWait                         ; $06040
 		jsr     (ShowCodeMessage).w                       ; $06044
-L_06048:
+GS3_TimeBonusWait:
 		jsr     (WaitFrame).l                             ; $06048
 		move.b  #$32,(MessageTimer).w                     ; $0604e
 		jsr     (WaitMessage).l                           ; $06054
@@ -351,7 +351,7 @@ GS3_BoutOver_Loop4:
 		clr.b   (ScoreLock).w                             ; $06060
 		move.b  (FirstPlace).w,(CurrentFighter).w         ; $06064
 		move.b  (RoundClock).w,d0                         ; $0606a
-		beq.w   L_0609c                                   ; $0606e
+		beq.w   GS3_NextState                             ; $0606e
 		move.b  #$1,d3                                    ; $06072
 		sbcd.b  d3,d0                                     ; $06076
 		move.b  d0,(RoundClock).w                         ; $06078
@@ -361,7 +361,7 @@ GS3_BoutOver_Loop4:
 		clr.b   (MessageTimer).w                          ; $0608e
 		jsr     (WaitMessage).l                           ; $06092
 		jmp     (GS3_BoutOver_Loop4).w                    ; $06098
-L_0609c:
+GS3_NextState:
 		move.b  #$32,(MessageTimer).w                     ; $0609c
 		jsr     (WaitMessage).l                           ; $060a2
 		clr.w   d2                                        ; $060a8
@@ -371,11 +371,11 @@ L_0609c:
 		lea.l   (ResultMessages).w,a0                     ; $060b4
 		move.b  (a0,d2.w),d0                              ; $060b8
 		andi.b  #$7,d0                                    ; $060bc
-		bne.w   L_060d0                                   ; $060c0
+		bne.w   GS3_SetState                              ; $060c0
 		move.b  (HumansByPlace).w,d0                      ; $060c4
-		bne.w   L_0619e                                   ; $060c8
+		bne.w   GS3_HallOfFame                            ; $060c8
 		move.b  #$4,d1                                    ; $060cc
-L_060d0:
+GS3_SetState:
 		move.b  d1,(GameState).w                          ; $060d0
 		move.b  (ResultCase).w,d2                         ; $060d4
 		lea.l   (ResultMessages).w,a0                     ; $060d8
@@ -406,36 +406,36 @@ GS3_BoutOver_Loop5:
 		jsr     (WaitMessage).l                           ; $0613c
 		move.b  (GameState).w,d0                          ; $06142
 		cmpi.b  #$4,d0                                    ; $06146
-		beq.w   L_061d2                                   ; $0614a
+		beq.w   GS3_Done                                  ; $0614a
 		jsr     (ResetBout).l                             ; $0614e
-		jmp     (L_061d2).l                               ; $06154
+		jmp     (GS3_Done).l                              ; $06154
 
 ;-----------------------------------------------------------------------------
 ; CheckPauseKey - d0 = 0 (and PauseKeyDelay set) when the space bar
 ; is pressed, or in pause mode when either fire button is pressed
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight_Checks, GS6_PauseMode
+; Called from GS1_Fight_Checks, GS6_PauseMode_CheckKey
 CheckPauseKey:
 		tst.b   (PauseKeyDelay).w                         ; $0615a
 		bne.w   CheckPauseKey_Exit                        ; $0615e
 		cmpi.b  #$39,(LastKey).w                          ; $06162
-		beq.w   L_0618a                                   ; $06168
+		beq.w   CheckPauseKey_Debounce                    ; $06168
 		cmpi.b  #$6,(GameState).w                         ; $0616c
-		bne.w   L_06198                                   ; $06172
+		bne.w   CheckPauseKey_Pause                       ; $06172
 		btst.b  #$4,(Joy1State).w                         ; $06176
-		bne.w   L_0618a                                   ; $0617c
+		bne.w   CheckPauseKey_Debounce                    ; $0617c
 		btst.b  #$4,(Joy0State).w                         ; $06180
-		beq.w   L_06198                                   ; $06186
-L_0618a:
+		beq.w   CheckPauseKey_Pause                       ; $06186
+CheckPauseKey_Debounce:
 		clr.b   (LastKey).w                               ; $0618a
 		move.b  #$19,(PauseKeyDelay).w                    ; $0618e
 		clr.w   d0                                        ; $06194
 		bra.b   CheckPauseKey_Exit                        ; $06196
-L_06198:
+CheckPauseKey_Pause:
 		move.w  #$1,d0                                    ; $06198
 CheckPauseKey_Exit:
 		rts                                               ; $0619c
-L_0619e:
+GS3_HallOfFame:
 		move.b  (ThirdPlace).w,(HofPlayer).w              ; $0619e
 		move.b  #$4,(GameState).w                         ; $061a4
 		move.b  #$11,(RequestedMessage).w                 ; $061aa
@@ -445,9 +445,9 @@ L_0619e:
 		clr.w   (CodeMsgNumber).w                         ; $061c2
 		move.b  #$a,(MessageTimer).w                      ; $061c6
 		jsr     (WaitMessage).l                           ; $061cc
-L_061d2:
+GS3_Done:
 		rts                                               ; $061d2
-; --- ComparePlacing: called from GS3_BoutOver
+; --- ComparePlacing: called from GS3_BoutOver, GS3_CaseCompare, GS3_NoSwap
 ComparePlacing:
 		clr.w   d3                                        ; $061d4
 		clr.w   d4                                        ; $061d6
@@ -472,20 +472,20 @@ ComparePlacing_Exit:
 ; Called from GS1_Fight
 BoutContinues:
 		move.b  (RoundClock).w,d0                         ; $06200
-		bne.w   L_06212                                   ; $06204
+		bne.w   BoutContinues_Points                      ; $06204
 		cmpi.b  #$14,(ClockFrames).w                      ; $06208
-		blt.w   L_06238                                   ; $0620e
-L_06212:
+		blt.w   BoutContinues_Over                        ; $0620e
+BoutContinues_Points:
 		clr.w   d0                                        ; $06212
 		cmpi.b  #$6,(FighterPoints).w                     ; $06214
-		bge.w   L_06238                                   ; $0621a
+		bge.w   BoutContinues_Over                        ; $0621a
 		cmpi.b  #$6,(FighterPoints+1).w                   ; $0621e
-		bge.w   L_06238                                   ; $06224
+		bge.w   BoutContinues_Over                        ; $06224
 		cmpi.b  #$6,(FighterPoints+2).w                   ; $06228
-		bge.w   L_06238                                   ; $0622e
+		bge.w   BoutContinues_Over                        ; $0622e
 		move.w  #$1,d0                                    ; $06232
 		bra.b   BoutContinues_Exit                        ; $06236
-L_06238:
+BoutContinues_Over:
 		clr.w   d0                                        ; $06238
 BoutContinues_Exit:
 		rts                                               ; $0623a
@@ -493,7 +493,7 @@ BoutContinues_Exit:
 ;-----------------------------------------------------------------------------
 ; ResetBout - clear every fighter's points and per-bout state
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, GS3_BoutOver, MainLoop_State4, MainLoop_State5, MainLoop_State7
+; Called from ClearGameVariables, GS3_SetState, MainLoop_State4, MainLoop_State5, MainLoop_State7
 ResetBout:
 		nop                                               ; $0623c
 		lea.l   (ScoreHigh).w,a0                          ; $0623e
@@ -526,17 +526,17 @@ ResetBout_Loop:
 		jsr     (ClearMessage).l                          ; $062a8
 		clr.w   d2                                        ; $062ae
 		tst.b   (HumanControlled).w                       ; $062b0
-		bne.w   L_062be                                   ; $062b4
+		bne.w   ResetBout_RedIcon                         ; $062b4
 		jsr     (DrawIconPlain).l                         ; $062b8
-L_062be:
+ResetBout_RedIcon:
 		move.b  #$1,d2                                    ; $062be
 		tst.b   (HumanControlled+1).w                     ; $062c2
-		bne.w   L_062d0                                   ; $062c6
+		bne.w   ResetBout_Humans                          ; $062c6
 		jsr     (DrawIconPlain).l                         ; $062ca
-L_062d0:
+ResetBout_Humans:
 		move.b  (HumanControlled).w,d0                    ; $062d0
 		or.b    (HumanControlled+1).w,d0                  ; $062d4
-		bne.w   L_06308                                   ; $062d8
+		bne.w   ResetBout_Clock                           ; $062d8
 		clr.b   (RoundNumber).w                           ; $062dc
 		clr.b   (BoutsToBonus).w                          ; $062e0
 		lea.l   (PlayerScores).w,a0                       ; $062e4
@@ -547,7 +547,7 @@ ResetBout_Loop2:
 		clr.w   d2                                        ; $062f2
 		addq.b  #$1,(Difficulty).w                        ; $062f4
 		cmpi.b  #$4,(Difficulty).w                        ; $062f8
-		blt.w   L_06308                                   ; $062fe
+		blt.w   ResetBout_Clock                           ; $062fe
 		move.b  #$2,(Difficulty).w                        ; $06302
 
 ;-----------------------------------------------------------------------------
@@ -555,28 +555,28 @@ ResetBout_Loop2:
 ; 99). Every third round is a bonus round: balls (state 5) or bombs
 ; (state 7), alternating with BonusToggle.
 ;-----------------------------------------------------------------------------
-L_06308:
+ResetBout_Clock:
 		nop                                               ; $06308
 		move.b  #$19,(ClockFrames).w                      ; $0630a
 		move.b  #$30,(RoundClock).w                       ; $06310  clock = 30 seconds (BCD)
 		clr.w   d0                                        ; $06316
 		move.b  (RoundNumber).w,d0                        ; $06318
 		cmpi.w  #$99,d0                                   ; $0631c
-		bge.w   L_0632e                                   ; $06320
+		bge.w   ResetBout_Skill                           ; $06320
 		move.b  #$1,d3                                    ; $06324
 		abcd.b  d3,d0                                     ; $06328  round + 1 (BCD)
 		move.b  d0,(RoundNumber).w                        ; $0632a
-L_0632e:
+ResetBout_Skill:
 		jsr     (SetRoundSkill).l                         ; $0632e
 		addq.b  #$1,(BoutsToBonus).w                      ; $06334  every third round...
 		cmpi.b  #$3,(BoutsToBonus).w                      ; $06338
-		bne.w   L_06394                                   ; $0633e
+		bne.w   ResetBout_Place                           ; $0633e
 		clr.b   (BoutsToBonus).w                          ; $06342
 		move.b  #$5,d0                                    ; $06346  ...is a bonus round: balls
 		tst.b   (BonusToggle).w                           ; $0634a
-		beq.w   L_06356                                   ; $0634e
+		beq.w   ResetBout_SetState                        ; $0634e
 		move.b  #$7,d0                                    ; $06352  or bombs
-L_06356:
+ResetBout_SetState:
 		move.b  d0,(GameState).w                          ; $06356
 		clr.b   (ScoredHit).w                             ; $0635a
 		clr.b   (ScoredHit+1).w                           ; $0635e
@@ -588,15 +588,15 @@ L_06356:
 		eori.b  #$1,(BonusToggle).w                       ; $06378  alternate balls / bombs
 		addq.b  #$1,(Difficulty).w                        ; $0637e
 		cmpi.b  #$6,(Difficulty).w                        ; $06382
-		blt.w   L_063aa                                   ; $06388
+		blt.w   ResetBout_Done                            ; $06388
 		move.b  #$5,(Difficulty).w                        ; $0638c
-		bra.b   L_063aa                                   ; $06392
-L_06394:
+		bra.b   ResetBout_Done                            ; $06392
+ResetBout_Place:
 		jsr     (PlaceFighters).l                         ; $06394
 		jsr     (ClearHitMasks).l                         ; $0639a
 		clr.b   (LastKey).w                               ; $063a0
 		move.b  #$ff,(FirstAttacker).w                    ; $063a4
-L_063aa:
+ResetBout_Done:
 		nop                                               ; $063aa
 		rts                                               ; $063ac
 		dc.b	$24,$50,$78	; $063ae
@@ -610,7 +610,7 @@ StartPositions:
 ; chosen at random, and start them on a bow (move $1C); clear the
 ; judge's message
 ;-----------------------------------------------------------------------------
-; Called from ResetBout
+; Called from ResetBout_Place
 PlaceFighters:
 		move.w  #$2,d2                                    ; $063b8
 		lea.l   (HumanControlled).w,a0                    ; $063bc
@@ -622,9 +622,9 @@ PlaceFighters:
 		move.b  (HumanMask).w,d3                          ; $063d8
 PlaceFighters_Loop:
 		move.b  (a0,d2.w),d0                              ; $063dc
-		beq.w   L_063e8                                   ; $063e0
+		beq.w   PlaceFighters_Bits                        ; $063e0
 		addq.b  #$1,(HumanCount).w                        ; $063e4
-L_063e8:
+PlaceFighters_Bits:
 		roxr.w  #$1,d0                                    ; $063e8
 		roxl.b  #$1,d3                                    ; $063ea
 		dbra    d2,PlaceFighters_Loop                     ; $063ec
@@ -648,9 +648,9 @@ PlaceFighters_Loop2:
 		clr.b   $191(a0)                                  ; $0642e
 		move.b  (a1,d2.w),d0                              ; $06432
 		cmpi.b  #$2,(HumanCount).w                        ; $06436
-		blt.w   L_06444                                   ; $0643c
+		blt.w   PlaceFighters_Pick                        ; $0643c
 		move.b  $3(a1,d2.w),d0                            ; $06440
-L_06444:
+PlaceFighters_Pick:
 		move.b  d0,$6(a0)                                 ; $06444
 		jsr     (Random).l                                ; $06448
 		andi.w  #$3,d0                                    ; $0644e
@@ -676,7 +676,7 @@ EraseAndDrawFighters:
 ; DrawFighters - fighter 2 first, then the other two, swapping which
 ; of them is on top each time TopFighter changes
 ;-----------------------------------------------------------------------------
-; Called from BoutOverFrame, CodeMessageFrame, DrawPauseFighters, GS3_BoutOver, WaitMessage
+; Called from BoutOverFrame, CodeMessageFrame, DrawPauseFighters, GS3_TimeBonus, WaitMessage_Draw
 DrawFighters:
 		move.b  #$2,(CurrentFighter).w                    ; $06492
 		jsr     (DrawCurrentFighter).l                    ; $06498
@@ -690,7 +690,7 @@ DrawFighters:
 		move.b  d0,(CurrentFighter).w                     ; $064bc
 		jsr     (DrawCurrentFighter).l                    ; $064c0
 		rts                                               ; $064c6
-; --- DrawPauseFighters: called from GS6_PauseMode
+; --- DrawPauseFighters: called from GS6_PauseMode_Next
 DrawPauseFighters:
 		jsr     (EraseSprites).l                          ; $064c8
 		move.b  #$2,(CurrentFighter).w                    ; $064ce
@@ -715,34 +715,34 @@ DrawPauseFighters:
 		jsr     (SlantShadows).l                          ; $0653a
 		jsr     (WaitFrame).l                             ; $06540
 		rts                                               ; $06546
-; --- BoutOverFrame: called from GS3_BoutOver
+; --- BoutOverFrame: called from GS3_Frame
 BoutOverFrame:
 		jsr     (EraseSprites).l                          ; $06548
 		jsr     (DrawFighters).w                          ; $0654e
 		jsr     (SlantShadows).l                          ; $06552
 		tst.w   (CodeMsgTimer).w                          ; $06558
-		beq.w   L_06564                                   ; $0655c
+		beq.w   BoutOverFrame_Wait                        ; $0655c
 		jsr     (ShowCodeMessage).w                       ; $06560
-L_06564:
+BoutOverFrame_Wait:
 		jsr     (WaitFrame).l                             ; $06564
 		rts                                               ; $0656a
 
 ;-----------------------------------------------------------------------------
 ; WaitMessage - keep drawing frames until MessageTimer runs out
 ;-----------------------------------------------------------------------------
-; Called from CheckPauseKey, GS3_BoutOver, GS4_ClearPlayers, GS4_NotQualified, GS4_SetRows
+; Called from GS3_CheckLoss, GS3_CheckRed, GS3_Frame, GS3_GameOver, GS3_HallOfFame, GS3_NextState (+5 more)
 WaitMessage:
 		tst.w   (CodeMsgTimer).w                          ; $0656c
-		beq.w   L_0657c                                   ; $06570
+		beq.w   WaitMessage_Draw                          ; $06570
 		jsr     (CodeMessageFrame).w                      ; $06574
-		bra.w   L_06598                                   ; $06578
-L_0657c:
+		bra.w   WaitMessage_Check                         ; $06578
+WaitMessage_Draw:
 		jsr     (EraseSprites).l                          ; $0657c
 		jsr     (DrawFighters).w                          ; $06582
 		jsr     (UpdateJudge).l                           ; $06586
 		jsr     (SlantShadows).l                          ; $0658c
 		jsr     (WaitFrame).l                             ; $06592
-L_06598:
+WaitMessage_Check:
 		tst.b   (MessageTimer).w                          ; $06598
 		bne.b   WaitMessage                               ; $0659c
 		rts                                               ; $0659e
@@ -754,7 +754,7 @@ GameSpeedTable:
 ; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
 ; F6-F10 speed keys change.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame_Wait, BombsFrame_Animate, BombsSetup, BoutOverFrame, CodeMessageFrame_Wait, DrawPauseFighters (+6 more)
+; Called from BallsFrame_Wait, BombsFrame_Animate, BombsSetup, BoutOverFrame_Wait, CodeMessageFrame_Wait, DrawPauseFighters (+6 more)
 WaitFrame:
 		clr.w   d2                                        ; $065a6
 		move.b  (GameSpeed).w,d2                          ; $065a8
@@ -833,198 +833,199 @@ SpeedKeys:
 ; Called from VBlank_Keys, VBlank_NotPaused
 KeyCommands:
 		cmpi.b  #$5,(GameState).w                         ; $0667a
-		beq.w   L_0668e                                   ; $06680
+		beq.w   KeyCommands_Bombs                         ; $06680
 		cmpi.b  #$7,(GameState).w                         ; $06684
-		bne.w   L_06698                                   ; $0668a
-L_0668e:
+		bne.w   KeyCommands_Read                          ; $0668a
+KeyCommands_Bombs:
 		btst.b  #$0,(FrameCounter).w                      ; $0668e
 		beq.w   KeyCommands_Exit                          ; $06694
-L_06698:
+KeyCommands_Read:
 		lea.l   (LastKey).w,a1                            ; $06698
 		jsr     (PackLastKeys).l                          ; $0669c
 		tst.w   (PauseFlag).w                             ; $066a2
-		beq.w   L_066b8                                   ; $066a6
+		beq.w   KeyCommands_TryFreeze                     ; $066a6
 		tst.b   (a1)                                      ; $066aa
 		beq.w   KeyCommands_Exit                          ; $066ac
 		clr.w   (PauseFlag).w                             ; $066b0
-		bra.w   L_06a26                                   ; $066b4
-L_066b8:
+		bra.w   KeyCommands_Done                          ; $066b4
+KeyCommands_TryFreeze:
 		cmpi.l  #$a19392ac,(LastKeys4).w                  ; $066b8
-		bne.w   L_066ce                                   ; $066c0
+		bne.w   KeyCommands_Speed                         ; $066c0
 		move.w  #$1,(PauseFlag).w                         ; $066c4
-		bra.w   L_06a26                                   ; $066ca
-L_066ce:
+		bra.w   KeyCommands_Done                          ; $066ca
+KeyCommands_Speed:
 		clr.w   d0                                        ; $066ce
 		cmpi.b  #$3,(KeyDelay).w                          ; $066d0
-		bge.w   L_066f2                                   ; $066d6
+		bge.w   KeyCommands_SpeedKeys                     ; $066d6
 		addq.b  #$1,(KeyDelay).w                          ; $066da
 		jmp     (KeyCommands_Exit).l                      ; $066de
+; unreachable leftover code: cmpi.b #$19,($608).w / blt.w / bra.w
 		dc.b	$0c,$38,$00,$19,$06,$08,$6d,$00,$03,$5e,$60,$00,$03,$3e	; $066e4
-L_066f2:
+KeyCommands_SpeedKeys:
 		cmpi.b  #$5,(GameState).w                         ; $066f2
-		beq.w   L_0673a                                   ; $066f8
+		beq.w   KeyCommands_Ripple                        ; $066f8
 		cmpi.b  #$7,(GameState).w                         ; $066fc
-		beq.w   L_0673a                                   ; $06702
+		beq.w   KeyCommands_Ripple                        ; $06702
 		cmpi.b  #$8,(GameState).w                         ; $06706
-		beq.w   L_0673a                                   ; $0670c
+		beq.w   KeyCommands_Ripple                        ; $0670c
 		move.w  #$4,d2                                    ; $06710
 		lea.l   (SpeedKeys).w,a0                          ; $06714
 		move.b  (a1),d0                                   ; $06718
 KeyCommands_Loop:
 		cmp.b   (a0,d2.w),d0                              ; $0671a
-		beq.w   L_0672c                                   ; $0671e
+		beq.w   KeyCommands_SetSpeed                      ; $0671e
 		dbra    d2,KeyCommands_Loop                       ; $06722
-		jmp     (L_0673a).l                               ; $06726
-L_0672c:
+		jmp     (KeyCommands_Ripple).l                    ; $06726
+KeyCommands_SetSpeed:
 		move.b  d2,(GameSpeed).w                          ; $0672c
 		jsr     (DrawSpeedName).l                         ; $06730
-		bra.w   L_06a26                                   ; $06736
-L_0673a:
+		bra.w   KeyCommands_Done                          ; $06736
+KeyCommands_Ripple:
 		cmpi.b  #$66,(a1)                                 ; $0673a
-		bne.w   L_06750                                   ; $0673e
-L_06742:
+		bne.w   KeyCommands_TryFast                       ; $0673e
+KeyCommands_RippleStep:
 		addq.b  #$2,(RippleColour).w                      ; $06742
 		andi.b  #$6,(RippleColour).w                      ; $06746
-		bra.w   L_06a26                                   ; $0674c
-L_06750:
+		bra.w   KeyCommands_Done                          ; $0674c
+KeyCommands_TryFast:
 		cmpi.b  #$9,(a1)                                  ; $06750
-		beq.b   L_06742                                   ; $06754
+		beq.b   KeyCommands_RippleStep                    ; $06754
 		cmpi.l  #$a19e9f14,(LastKeys4).w                  ; $06756
-		bne.w   L_0676e                                   ; $0675e
+		bne.w   KeyCommands_TryFilter                     ; $0675e
 		jsr     (MusicTick).w                             ; $06762
 		jsr     (MusicTick).w                             ; $06766
 		jsr     (MusicTick).w                             ; $0676a
-L_0676e:
+KeyCommands_TryFilter:
 		cmpi.l  #$a197a614,(LastKeys4).w                  ; $0676e
-		bne.w   L_067a4                                   ; $06776
+		bne.w   KeyCommands_TryPac                        ; $06776
 		tst.w   (FilterOff).w                             ; $0677a
-		beq.w   L_06792                                   ; $0677e
+		beq.w   KeyCommands_FilterOff                     ; $0677e
 		clr.w   (FilterOff).w                             ; $06782
 		bset.b  #$1,$bfe001.l                             ; $06786
-		bra.w   L_06a26                                   ; $0678e
-L_06792:
+		bra.w   KeyCommands_Done                          ; $0678e
+KeyCommands_FilterOff:
 		move.w  #$1,(FilterOff).w                         ; $06792
 		bclr.b  #$1,$bfe001.l                             ; $06798
-		bra.w   L_06a26                                   ; $067a0
-L_067a4:
+		bra.w   KeyCommands_Done                          ; $067a0
+KeyCommands_TryPac:
 		move.l  (LastKeys4).w,d0                          ; $067a4
 		andi.l  #$ffffff,d0                               ; $067a8
 		cmpi.l  #$999e2e,d0                               ; $067ae
-		bne.w   L_067c4                                   ; $067b4
+		bne.w   KeyCommands_TryFish                       ; $067b4
 		move.w  #$ffff,(GagPac).l                         ; $067b8
-		bra.w   L_06a26                                   ; $067c0
-L_067c4:
+		bra.w   KeyCommands_Done                          ; $067c0
+KeyCommands_TryFish:
 		cmpi.l  #$a1979f23,(LastKeys4).w                  ; $067c4
-		bne.w   L_067dc                                   ; $067cc
+		bne.w   KeyCommands_TryBird                       ; $067cc
 		move.w  #$ffff,(GagFish).l                        ; $067d0
-		bra.w   L_06a26                                   ; $067d8
-L_067dc:
+		bra.w   KeyCommands_Done                          ; $067d8
+KeyCommands_TryBird:
 		cmpi.l  #$b0979320,(LastKeys4).w                  ; $067dc
-		bne.w   L_067f4                                   ; $067e4
+		bne.w   KeyCommands_TryPeri                       ; $067e4
 		move.w  #$ffff,(GagBird).l                        ; $067e8
-		bra.w   L_06a26                                   ; $067f0
-L_067f4:
+		bra.w   KeyCommands_Done                          ; $067f0
+KeyCommands_TryPeri:
 		cmpi.l  #$99929397,(LastKeys4).w                  ; $067f4
-		bne.w   L_0680c                                   ; $067fc
+		bne.w   KeyCommands_TryTitle                      ; $067fc
 		move.w  #$ffff,(GagPeri).l                        ; $06800
-		bra.w   L_06a26                                   ; $06808
-L_0680c:
+		bra.w   KeyCommands_Done                          ; $06808
+KeyCommands_TryTitle:
 		cmpi.l  #$94979426,(LastKeys4).w                  ; $0680c
 		beq.w   Init                                      ; $06814
 		cmpi.b  #$1f,(a1)                                 ; $06818
-		bne.w   L_06838                                   ; $0681c
+		bne.w   KeyCommands_TryVolUp                      ; $0681c
 		move.l  #$4440333,d0                              ; $06820
 		move.w  (ShadowColour).w,d1                       ; $06826
 		cmp.w   d0,d1                                     ; $0682a
-		bne.b   L_06830                                   ; $0682c
+		bne.b   KeyCommands_SetShadow                     ; $0682c
 		swap    d0                                        ; $0682e
-L_06830:
+KeyCommands_SetShadow:
 		move.w  d0,(ShadowColour).w                       ; $06830
-		bra.w   L_06a26                                   ; $06834
-L_06838:
+		bra.w   KeyCommands_Done                          ; $06834
+KeyCommands_TryVolUp:
 		cmpi.b  #$d,(a1)                                  ; $06838
-		beq.w   L_06848                                   ; $0683c
+		beq.w   KeyCommands_VolUp                         ; $0683c
 		cmpi.b  #$4e,(a1)                                 ; $06840
-		bne.w   L_0685a                                   ; $06844
-L_06848:
+		bne.w   KeyCommands_TryVolDown                    ; $06844
+KeyCommands_VolUp:
 		cmpi.w  #$f,(MusicVolume).w                       ; $06848
-		beq.w   L_0687a                                   ; $0684e
+		beq.w   KeyCommands_TryGerman                     ; $0684e
 		addq.w  #$1,(MusicVolume).w                       ; $06852
-		bra.w   L_06a26                                   ; $06856
-L_0685a:
+		bra.w   KeyCommands_Done                          ; $06856
+KeyCommands_TryVolDown:
 		cmpi.b  #$c,(a1)                                  ; $0685a
-		beq.w   L_0686a                                   ; $0685e
+		beq.w   KeyCommands_VolDown                       ; $0685e
 		cmpi.b  #$4a,(a1)                                 ; $06862
-		bne.w   L_0687a                                   ; $06866
-L_0686a:
+		bne.w   KeyCommands_TryGerman                     ; $06866
+KeyCommands_VolDown:
 		tst.w   (MusicVolume).w                           ; $0686a
-		beq.w   L_0687a                                   ; $0686e
+		beq.w   KeyCommands_TryGerman                     ; $0686e
 		subq.w  #$1,(MusicVolume).w                       ; $06872
-		bra.w   L_06a26                                   ; $06876
-L_0687a:
+		bra.w   KeyCommands_Done                          ; $06876
+KeyCommands_TryGerman:
 		move.l  (LastKeys4).w,d0                          ; $0687a
 		cmpi.l  #$a2929332,d0                             ; $0687e
-		bne.w   L_06892                                   ; $06884
+		bne.w   KeyCommands_TryUK                         ; $06884
 		move.w  #$1,(Language).w                          ; $06888
-		bra.w   L_06a26                                   ; $0688e
-L_06892:
+		bra.w   KeyCommands_Done                          ; $0688e
+KeyCommands_TryUK:
 		andi.l  #$ffff,d0                                 ; $06892
 		cmpi.l  #$9625,d0                                 ; $06898
-		bne.w   L_068aa                                   ; $0689e
+		bne.w   KeyCommands_TryShield                     ; $0689e
 		clr.w   (Language).w                              ; $068a2
-		bra.w   L_06a26                                   ; $068a6
-L_068aa:
+		bra.w   KeyCommands_Done                          ; $068a6
+KeyCommands_TryShield:
 		cmpi.b  #$30,(a1)                                 ; $068aa
-		bne.b   L_068ca                                   ; $068ae
+		bne.b   KeyCommands_TryPauseSfx                   ; $068ae
 		cmpi.b  #$5,(GameState).w                         ; $068b0
-		bne.w   L_068ca                                   ; $068b6
+		bne.w   KeyCommands_TryPauseSfx                   ; $068b6
 		eori.w  #$1,(AltShield).w                         ; $068ba
 		andi.w  #$1,(AltShield).w                         ; $068c0
-		bra.w   L_06a26                                   ; $068c6
-L_068ca:
+		bra.w   KeyCommands_Done                          ; $068c6
+KeyCommands_TryPauseSfx:
 		cmpi.b  #$19,(a1)                                 ; $068ca
-		bne.w   L_068ec                                   ; $068ce
+		bne.w   KeyCommands_TryJudge                      ; $068ce
 		cmpi.b  #$6,(GameState).w                         ; $068d2
-		bne.w   L_068ec                                   ; $068d8
+		bne.w   KeyCommands_TryJudge                      ; $068d8
 		eori.w  #$1,(PauseSfx).w                          ; $068dc
 		andi.w  #$1,(PauseSfx).w                          ; $068e2
-		bra.w   L_06a26                                   ; $068e8
-L_068ec:
+		bra.w   KeyCommands_Done                          ; $068e8
+KeyCommands_TryJudge:
 		cmpi.b  #$24,(a1)                                 ; $068ec
-		bne.w   L_0690c                                   ; $068f0
+		bne.w   KeyCommands_TryCodes                      ; $068f0
 		move.b  #$c,d0                                    ; $068f4
 		tst.b   (JudgeRobe).w                             ; $068f8
-		beq.w   L_06904                                   ; $068fc
+		beq.w   KeyCommands_SetJudge                      ; $068fc
 		move.b  #$0,d0                                    ; $06900
-L_06904:
+KeyCommands_SetJudge:
 		move.b  d0,(JudgeRobe).w                          ; $06904
-		bra.w   L_06a26                                   ; $06908
-L_0690c:
+		bra.w   KeyCommands_Done                          ; $06908
+KeyCommands_TryCodes:
 		tst.w   (CodeMsgTimer).w                          ; $0690c
-		bne.w   L_06994                                   ; $06910
+		bne.w   KeyCommands_TryMusic                      ; $06910
 		cmpi.b  #$1,(GameState).w                         ; $06914
-		beq.w   L_06928                                   ; $0691a
+		beq.w   KeyCommands_CodeWords                     ; $0691a
 		cmpi.b  #$3,(GameState).w                         ; $0691e
-		bne.w   L_06994                                   ; $06924
-L_06928:
+		bne.w   KeyCommands_TryMusic                      ; $06924
+KeyCommands_CodeWords:
 		clr.w   d0                                        ; $06928
 		add.b   (HumanCount).w,d0                         ; $0692a
 		add.b   (HumanControlled+1).w,d0                  ; $0692e
 		cmpi.b  #$62,(a1)                                 ; $06932
-		beq.w   L_06960                                   ; $06936
+		beq.w   KeyCommands_CodeFound                     ; $06936
 		move.w  #$4,d0                                    ; $0693a
 		lea.l   (CodeWords).l,a2                          ; $0693e
 		move.l  (LastKeys4).w,d1                          ; $06944
 		move.w  #$1,d3                                    ; $06948
 KeyCommands_Loop2:
 		cmp.l   (a2)+,d1                                  ; $0694c
-		beq.w   L_06960                                   ; $0694e
+		beq.w   KeyCommands_CodeFound                     ; $0694e
 		addq.w  #$1,d0                                    ; $06952
 		addq.w  #$1,d3                                    ; $06954
 		cmpi.w  #$14,d3                                   ; $06956
 		ble.b   KeyCommands_Loop2                         ; $0695a
-		bra.w   L_06994                                   ; $0695c
-L_06960:
+		bra.w   KeyCommands_TryMusic                      ; $0695c
+KeyCommands_CodeFound:
 		move.w  d0,(CodeMsgNumber).w                      ; $06960
 		lea.l   (CodeRude).l,a0                           ; $06964
 		clr.w   d2                                        ; $0696a
@@ -1035,42 +1036,42 @@ L_06960:
 		move.w  #$fa,(CodeMsgTimer).w                     ; $0697e
 		move.b  #$2,(GameSpeed).w                         ; $06984
 		jsr     (DrawSpeedName).l                         ; $0698a
-		bra.w   L_06a26                                   ; $06990
-L_06994:
+		bra.w   KeyCommands_Done                          ; $06990
+KeyCommands_TryMusic:
 		cmpi.b  #$3d,(a1)                                 ; $06994
-		bne.w   L_069ba                                   ; $06998
+		bne.w   KeyCommands_TrySfx                        ; $06998
 		tst.b   (MusicEnabled).w                          ; $0699c
-		beq.w   L_069ac                                   ; $069a0
+		beq.w   KeyCommands_MusicOn                       ; $069a0
 		jsr     (StopAllAudio).w                          ; $069a4
-		bra.w   L_06a26                                   ; $069a8
-L_069ac:
+		bra.w   KeyCommands_Done                          ; $069a8
+KeyCommands_MusicOn:
 		move.b  #$1,(MusicEnabled).w                      ; $069ac
 		jsr     (MusicOn).w                               ; $069b2
-		bra.w   L_06a26                                   ; $069b6
-L_069ba:
+		bra.w   KeyCommands_Done                          ; $069b6
+KeyCommands_TrySfx:
 		cmpi.b  #$3e,(a1)                                 ; $069ba
-		bne.w   L_069d2                                   ; $069be
+		bne.w   KeyCommands_TryPlayers                    ; $069be
 		eori.b  #$1,(SfxEnabled).w                        ; $069c2
 		andi.b  #$1,(SfxEnabled).w                        ; $069c8
-		bra.w   L_06a26                                   ; $069ce
-L_069d2:
+		bra.w   KeyCommands_Done                          ; $069ce
+KeyCommands_TryPlayers:
 		move.b  (FrameCounter).w,d0                       ; $069d2
 		andi.w  #$ff,d0                                   ; $069d6
 		cmpi.w  #$19,d0                                   ; $069da
 		blt.w   KeyCommands_Exit                          ; $069de
 		cmpi.b  #$3c,(a1)                                 ; $069e2
-		bne.w   L_069f8                                   ; $069e6
-L_069ea:
+		bne.w   KeyCommands_TryF1                         ; $069e6
+KeyCommands_F2:
 		move.w  #$1,d1                                    ; $069ea
 		move.w  #$1,d2                                    ; $069ee
-		jmp     (L_06a06).l                               ; $069f2
-L_069f8:
+		jmp     (KeyCommands_SetPlayers).l                ; $069f2
+KeyCommands_TryF1:
 		cmpi.b  #$3b,(a1)                                 ; $069f8
-		bne.w   L_06a2e                                   ; $069fc
-L_06a00:
+		bne.w   KeyCommands_Fire                          ; $069fc
+KeyCommands_F1:
 		move.w  #$1,d1                                    ; $06a00
 		clr.w   d2                                        ; $06a04
-L_06a06:
+KeyCommands_SetPlayers:
 		move.b  d1,(HumanControlled).w                    ; $06a06
 		move.b  d2,(HumanControlled+1).w                  ; $06a0a
 		move.b  #$1,(StartFromKeys).w                     ; $06a0e
@@ -1078,20 +1079,20 @@ L_06a06:
 		clr.b   (LastKey).w                               ; $06a18
 		clr.b   (LastKey+1).w                             ; $06a1c
 		jmp     (KeyCommands_Exit).l                      ; $06a20
-L_06a26:
+KeyCommands_Done:
 		clr.b   (KeyDelay).w                              ; $06a26
 		clr.b   (LastKey).w                               ; $06a2a
-L_06a2e:
+KeyCommands_Fire:
 		move.b  (HumanControlled).w,d0                    ; $06a2e
 		or.b    (HumanControlled+1).w,d0                  ; $06a32
 		bne.w   KeyCommands_Exit                          ; $06a36
 		btst.b  #$4,(Joy1State).w                         ; $06a3a
-		bne.b   L_06a00                                   ; $06a40
+		bne.b   KeyCommands_F1                            ; $06a40
 		btst.b  #$4,(Joy0State).w                         ; $06a42
-		bne.b   L_069ea                                   ; $06a48
+		bne.b   KeyCommands_F2                            ; $06a48
 KeyCommands_Exit:
 		rts                                               ; $06a4a
-; --- PackLastKeys: called from KeyCommands
+; --- PackLastKeys: called from KeyCommands_Read
 PackLastKeys:
 		clr.l   d0                                        ; $06a4c
 		move.b  $3(a1),d0                                 ; $06a4e

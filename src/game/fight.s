@@ -70,7 +70,7 @@ CodeMessageFrame_Wait:
 ; ShowCodeMessage - print CodeMessages[CodeMsgNumber] (German:
 ; CodeMessagesGerman) in CodeMsgColours[n] while CodeMsgTimer runs
 ;-----------------------------------------------------------------------------
-; Called from BoutOverFrame, CodeMessageFrame_Show, CodeMessageFrame_Text, GS3_BoutOver
+; Called from BoutOverFrame, CodeMessageFrame_Show, CodeMessageFrame_Text, GS3_TimeBonus
 ShowCodeMessage:
 		move.w  (CodeMsgNumber).w,d0                      ; $01f1c
 		andi.w  #$1f,d0                                   ; $01f20

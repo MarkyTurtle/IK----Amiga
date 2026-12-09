@@ -637,7 +637,7 @@ PrintBeltName_Chars:
 ; score: BeltColoursP1/P2[BeltFromScore]; red ($C00) for a
 ; computer fighter, default colours in state 6
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, GS3_BoutOver, SwapScreens
+; Called from ClearGameVariables, GS3_TimeBonusWait, SwapScreens
 SetBeltColours:
 		move.w  #$cc0,(BeltColourBlue).w                  ; $0a938
 		cmpi.b  #$6,(GameState).w                         ; $0a93e

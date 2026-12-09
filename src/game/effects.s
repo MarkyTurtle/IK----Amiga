@@ -17,7 +17,7 @@ ResetEraseLists:
 ; lines (from line 117: fighters, message band, shadows) on both
 ; screens
 ;-----------------------------------------------------------------------------
-; Called from GS4_SetRows, GS5_RoundOver, GS6_PauseMode, GS7_RoundOver, HofDemo_Done, HofStart (+1 more)
+; Called from GS4_SetRows, GS5_RoundOver, GS6_PauseMode, GS6_PauseMode_CheckKey, GS7_RoundOver, HofDemo_Done (+2 more)
 RestoreFightArea:
 		move.l  (ScreenBack).w,-(a7)                      ; $0adce
 		move.l  #$78000,(ScreenBack).w                    ; $0add2

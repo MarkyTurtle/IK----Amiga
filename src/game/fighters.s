@@ -347,7 +347,7 @@ RecordSpriteMask:
 ; ShowFighterMask / ShowSpriteMask (unused) copy a mask onto the
 ; screen, a debugging aid.
 ;-----------------------------------------------------------------------------
-; Called from GS5_BonusBalls, GS5_NextPlayer, GS5_RoundOver, GS7_BonusBombs, GS7_RoundOver, ResetBout
+; Called from GS5_BonusBalls, GS5_NextPlayer, GS5_RoundOver, GS7_BonusBombs, GS7_RoundOver, ResetBout_Place
 ClearHitMasks:
 		lea.l   $66e20.l,a0                               ; $096e0
 		move.w  #$c7,d7                                   ; $096e6
@@ -418,7 +418,7 @@ CopyMaskToScreen_Loop:
 ; there is one; otherwise count IdleCounter. Idle too long (or T
 ; pressed in early rounds) gives move 32, trousers falling down.
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter_Restart, ComputerOpponent, PlaceFighters
+; Called from AnimateFighter_Restart, ComputerOpponent, PlaceFighters_Pick
 NextMove:
 		nop                                               ; $097b0
 		lea.l   (RequestedMove).w,a0                      ; $097b2
@@ -466,7 +466,7 @@ NextMove_Trousers:
 ; flag and step-flag variables. (The entry at $9832 also sets
 ; IdleCounter to the move number.)
 ;-----------------------------------------------------------------------------
-; Called from AnimateFighter_GetUpMove, GS5_StartTurn, GS6_PauseMode, GS7_NextPlayer, GS7_StartTurn, GS8_Attract (+2 more)
+; Called from AnimateFighter_GetUpMove, GS5_StartTurn, GS6_PauseMode, GS6_PauseMode_CheckKey, GS7_NextPlayer, GS7_StartTurn (+3 more)
 StartMove:
 		nop                                               ; $09830
 StartMove_Requested:
@@ -524,7 +524,7 @@ CpuGetUpAt:
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
-; Called from AttractFighterLoop, BombsFrame_Input, FighterControl, GS5_StartTurn, GS6_PauseMode, GS7_StartTurn
+; Called from AttractFighterLoop, BombsFrame_Input, FighterControl, GS5_StartTurn, GS6_PauseMode, GS6_PauseMode_Next (+1 more)
 AnimateFighter:
 		clr.w   d0                                        ; $098f8
 		clr.w   d1                                        ; $098fa

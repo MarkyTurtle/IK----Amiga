@@ -82,7 +82,7 @@ DrawTimeLabel_Loop:
 		rts                                               ; $06bb6
 ClockWarnColours:
 		dc.b	$01,$07	; $06bb8
-; --- DrawClock: called from DrawStatusLine, GS3_BoutOver
+; --- DrawClock: called from DrawStatusLine, GS3_TimeBonusWait
 DrawClock:
 		move.b  #$6,(PanelColour).w                       ; $06bba
 		cmpi.b  #$1,(GameState).w                         ; $06bc0
@@ -116,7 +116,7 @@ SpeedNameSprites:
 ; DrawSpeedName - "BORING" ... "TURBO" for GameSpeed (SpeedNameSprites);
 ; DrawSpeedLabel draws "SPEED =" in front of it
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, KeyCommands
+; Called from ClearGameVariables, KeyCommands_CodeFound, KeyCommands_SetSpeed
 DrawSpeedName:
 		clr.w   d0                                        ; $06c22
 		move.b  (GameSpeed).w,d0                          ; $06c24
@@ -187,7 +187,7 @@ DrawIconLit:
 		lsl.w   #$2,d2                                    ; $06ce6
 		movea.l $8(a1,d2.w),a0                            ; $06ce8
 		bra.b   L_06cfa                                   ; $06cec
-; --- DrawIconPlain: called from FlashPlayerIcons, GS3_BoutOver, GS4_ClearPlayers, GS4_Done, GS4_SetRows, ResetBout
+; --- DrawIconPlain: called from FlashPlayerIcons, GS3_CheckLoss, GS3_CheckRed, GS3_GameOver, GS4_ClearPlayers, GS4_Done (+3 more)
 DrawIconPlain:
 		move.l  d2,-(a7)                                  ; $06cee
 		lea.l   (PlayerIconTable).w,a1                    ; $06cf0
@@ -340,7 +340,7 @@ RoundSkillTable:
 ; override them (+0 react, +8 aggression; $80 = always react / never
 ; start an attack) and sets AiTargetMode (+16).
 ;-----------------------------------------------------------------------------
-; Called from ResetBout
+; Called from ResetBout_Skill
 SetRoundSkill:
 		clr.w   d0                                        ; $06f04
 		clr.w   d1                                        ; $06f06
@@ -938,7 +938,7 @@ FighterControlNoInput:
 ; FighterControl - per frame: ReadPlayerInput, then for each fighter
 ; ComputerOpponent and AnimateFighter.
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight_Frame, GS3_BoutOver
+; Called from GS1_Fight_Frame, GS3_NextFighter
 FighterControl:
 		jsr     (ReadPlayerInput).w                       ; $0777e
 		move.b  #$3,(FighterLoop).w                       ; $07782
@@ -1001,7 +1001,7 @@ RandomSeed2:
 		dc.b	$00,$00	; $07858
 RandomSeed3:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb_Start, ExplodeBomb_Throw, GS3_BoutOver, GS6_PauseMode (+16 more)
+; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb_Start, ExplodeBomb_Throw, GS3_AddHumans, GS6_PauseMode (+19 more)
 Random:
 		jsr     (RandomWord).l                            ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -1412,7 +1412,7 @@ ScoreSlot:
 ; (ScoreLow, carry into ScoreHigh) and to the table at $7D6, then
 ; redraw the score.
 ;-----------------------------------------------------------------------------
-; Called from AddScoreKeep, GS3_BoutOver, GS5_NextPlayer, GS7_NextPlayer, HitCheck, ResetBout
+; Called from AddScoreKeep, GS3_TimeBonusWait, GS5_NextPlayer, GS7_NextPlayer, HitCheck, ResetBout
 AddScore:
 		nop                                               ; $07d44
 		tst.b   (ScoreLock).w                             ; $07d46
@@ -1501,7 +1501,7 @@ AddScoreKeep:
 ; (BubbleWidth from the message length), ShowMessage writes the text
 ; and DrawJudge draws him (DrawJudgeDust: the puffs as he appears).
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame_Judge, GS3_BoutOver, HofStart (+2 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame_Judge, GS3_SetState, GS3_TimeBonus (+3 more)
 UpdateJudge:
 		clr.w   d0                                        ; $07e32
 		clr.w   d1                                        ; $07e34

@@ -77,7 +77,7 @@ AudioInterrupt_Done:
 ;-----------------------------------------------------------------------------
 ; MusicTick - called every VBlank; MusicSlowFlag skips 1 frame in 6
 ;-----------------------------------------------------------------------------
-; Called from KeyCommands, VBlank_Common
+; Called from KeyCommands_TryFast, VBlank_Common
 MusicTick:
 		tst.b   (MusicSlowFlag).w                         ; $0133c
 		beq.w   MusicTick_Play                            ; $01340
@@ -92,7 +92,7 @@ MusicTick_Play:
 		jsr     (MusicPlayer).l                           ; $01360
 MusicTick_Exit:
 		rts                                               ; $01366
-; --- StopAllAudio: called from KeyCommands
+; --- StopAllAudio: called from KeyCommands_TryMusic
 StopAllAudio:
 		move.w  #$0,$dff0a8.l                             ; $01368
 		move.w  #$0,$dff0b8.l                             ; $01370
@@ -106,7 +106,7 @@ StopAllAudio:
 		move.w  #$f,$dff096.l                             ; $013b0
 		clr.b   (MusicEnabled).w                          ; $013b8
 		rts                                               ; $013bc
-; --- MusicOn: called from Init_WarmStart, KeyCommands
+; --- MusicOn: called from Init_WarmStart, KeyCommands_MusicOn
 MusicOn:
 		move.b  #$1,(MusicEnabled).w                      ; $013be
 		move.w  #$f,(MusicVolume).w                       ; $013c4
@@ -124,7 +124,7 @@ SfxReset:
 ; SfxFromAnimation - pick sound effects from the fighters' animation
 ; frame changes using the tables at SfxEventTable ($145c, 17-entry rows).
 ;-----------------------------------------------------------------------------
-; Called from BombsFrame_Animate, GS1_Fight_Checks, GS3_BoutOver, GS6_PauseMode
+; Called from BombsFrame_Animate, GS1_Fight_Checks, GS3_SfxOk, GS6_PauseMode_Next
 SfxFromAnimation:
 		clr.w   d0                                        ; $013f6
 		clr.w   d1                                        ; $013f8
