@@ -14,19 +14,19 @@ FixFrameTable:
 		movea.l #FighterFrameTable,a2                     ; $1c18e
 		move.w  #$5f,d7                                   ; $1c194
 		move.w  #$20,d6                                   ; $1c198
-L_1c19c:
+FixFrameTable_Loop:
 		sub.w   d6,(a2)+                                  ; $1c19c
 		sub.w   d6,(a2)+                                  ; $1c19e
 		sub.w   d6,$4000(a2)                              ; $1c1a0
-		dbra    d7,L_1c19c                                ; $1c1a4
+		dbra    d7,FixFrameTable_Loop                     ; $1c1a4
 		nop                                               ; $1c1a8
 		movea.l #$528,a7                                  ; $1c1aa
 		lea.l   (L_01234).w,a2                            ; $1c1b0
 		lea.l   (FixFrameTable).l,a3                      ; $1c1b4
 		move.w  #$9,d0                                    ; $1c1ba
-L_1c1be:
+FixFrameTable_Loop2:
 		clr.l   (a3)+                                     ; $1c1be
-		dbra    d0,L_1c1be                                ; $1c1c0
+		dbra    d0,FixFrameTable_Loop2                    ; $1c1c0
 		jmp     (GameEntry).w                             ; $1c1c4
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1c1c8
 		dc.b	$00,$00,$00,$00	; $1c1d8

@@ -56,9 +56,9 @@ L_017b8:
 		jsr     (InstallInterrupts).l                     ; $01828
 		lea.l   $dff180.l,a0                              ; $0182e
 		move.w  #$f,d1                                    ; $01834
-L_01838:
+Init_Loop:
 		clr.w   (a0)+                                     ; $01838
-		dbra    d1,L_01838                                ; $0183a
+		dbra    d1,Init_Loop                              ; $0183a
 		jsr     (CopyArenaToScreens).l                    ; $0183e
 		clr.w   d2                                        ; $01844
 		clr.w   d1                                        ; $01846
@@ -66,7 +66,7 @@ L_01838:
 		clr.b   (AiRowOffset).w                           ; $0184a
 		lea.l   (DefaultHof).w,a0                         ; $0184e
 		lea.l   (HofInitial1).w,a1                        ; $01852
-L_01856:
+Init_Loop2:
 		move.b  (a0,d1.w),d0                              ; $01856
 		subi.b  #$30,d0                                   ; $0185a
 		move.b  d0,(a1,d2.w)                              ; $0185e
@@ -89,7 +89,7 @@ L_01856:
 		addq.b  #$3,d1                                    ; $018a2
 		addq.b  #$1,d2                                    ; $018a4
 		cmpi.b  #$33,d2                                   ; $018a6
-		blt.b   L_01856                                   ; $018aa
+		blt.b   Init_Loop2                                ; $018aa
 		clr.b   (HofScoreLow).w                           ; $018ac
 		move.b  #$1,(HofScoreHigh).w                      ; $018b0
 		move.b  #$1,(SfxEnabled).w                        ; $018b6

@@ -45,40 +45,40 @@ GS8_Attract:
 		lea.l   $70000.l,a1                               ; $02546
 		clr.l   d0                                        ; $0254c
 		move.w  #$f9f,d7                                  ; $0254e
-L_02552:
+GS8_Attract_Loop:
 		move.l  d0,(a0)+                                  ; $02552
 		move.l  d0,(a0)+                                  ; $02554
 		move.l  d0,(a1)+                                  ; $02556
 		move.l  d0,(a1)+                                  ; $02558
-		dbra    d7,L_02552                                ; $0255a
+		dbra    d7,GS8_Attract_Loop                       ; $0255a
 		lea.l   $68e20.l,a0                               ; $0255e
 		clr.l   d0                                        ; $02564
 		move.w  #$fa0,d7                                  ; $02566
-L_0256a:
+GS8_Attract_Loop2:
 		move.l  d0,(a0)+                                  ; $0256a
-		dbra    d7,L_0256a                                ; $0256c
+		dbra    d7,GS8_Attract_Loop2                      ; $0256c
 		jsr     (InitSparkles).l                          ; $02570
 		movem.l (Palette).l,d0-d7                         ; $02576
 		movem.l d0-d7,(PaletteWork).l                     ; $0257e
 		jsr     (DrawTitleLogo).l                         ; $02586
 		lea.l   $7190a.l,a0                               ; $0258c
 		move.w  #$77,d7                                   ; $02592
-L_02596:
+GS8_Attract_Loop3:
 		move.w  #$9,d6                                    ; $02596
-L_0259a:
+GS8_Attract_Loop4:
 		clr.w   $78(a0)                                   ; $0259a
 		lea.l   $2(a0),a0                                 ; $0259e
-		dbra    d6,L_0259a                                ; $025a2
+		dbra    d6,GS8_Attract_Loop4                      ; $025a2
 		lea.l   $8c(a0),a0                                ; $025a6
-		dbra    d7,L_02596                                ; $025aa
+		dbra    d7,GS8_Attract_Loop3                      ; $025aa
 		move.w  #$1,(TitleStepDone).w                     ; $025ae
-L_025b4:
+GS8_Attract_Loop5:
 		tst.w   (EchoesOn).w                              ; $025b4
-		beq.b   L_025b4                                   ; $025b8
+		beq.b   GS8_Attract_Loop5                         ; $025b8
 		move.w  #$2,d2                                    ; $025ba
 		clr.w   d0                                        ; $025be
 		clr.w   d1                                        ; $025c0
-L_025c2:
+GS8_Attract_Loop6:
 		lea.l   (RequestedMove).w,a0                      ; $025c2
 		clr.b   (a0,d2.w)                                 ; $025c6
 		lea.l   (HitTaken).w,a0                           ; $025ca
@@ -90,7 +90,7 @@ L_025c2:
 		lea.l   (FighterFrame).w,a0                       ; $025e4
 		move.b  d0,(a0,d2.w)                              ; $025e8
 		subq.b  #$1,d2                                    ; $025ec
-		bpl.b   L_025c2                                   ; $025ee
+		bpl.b   GS8_Attract_Loop6                         ; $025ee
 L_025f0:
 		jsr     (ClearEraseList).l                        ; $025f0
 		move.l  #EraseListA,(EraseList).w                 ; $025f6
@@ -98,10 +98,10 @@ L_025f0:
 		move.w  #$1b7,d1                                  ; $02606
 		lea.l   $67fa0.l,a0                               ; $0260a
 		clr.l   d0                                        ; $02610
-L_02612:
+GS8_Attract_Loop7:
 		move.l  d0,(a0)+                                  ; $02612
 		move.l  d0,(a0)+                                  ; $02614
-		dbra    d1,L_02612                                ; $02616
+		dbra    d1,GS8_Attract_Loop7                      ; $02616
 		jsr     (SetDemoSkill).l                          ; $0261a
 		move.b  #$2,(CurrentFighter).w                    ; $02620
 L_02626:
@@ -194,7 +194,7 @@ DrawEchoes:
 		moveq   #0,d5                                     ; $0280a
 		moveq   #0,d6                                     ; $0280c
 		moveq   #21,d7                                    ; $0280e
-L_02810:
+DrawEchoes_Loop:
 		lea.l   (EchoDelay).w,a3                          ; $02810
 		move.w  (EchoFrame).w,d0                          ; $02814
 		add.b   (a3,d5.w),d0                              ; $02818
@@ -219,7 +219,7 @@ L_02852:
 		jsr     (CopyEchoBlock).l                         ; $0285a
 		addq.w  #$1,d5                                    ; $02860
 		addq.w  #$4,d6                                    ; $02862
-		dbra    d7,L_02810                                ; $02864
+		dbra    d7,DrawEchoes_Loop                        ; $02864
 		rts                                               ; $02868
 		move.w  (EchoFrame).w,d0                          ; $0286a
 		addq.w  #$3,d0                                    ; $0286e
@@ -265,19 +265,19 @@ MakeBigEcho:
 		adda.l  #$f1f4,a2                                 ; $028ce
 		lea.l   $67fa0.l,a0                               ; $028d4
 		move.w  #$27,d6                                   ; $028da
-L_028de:
+MakeBigEcho_Loop:
 		move.w  #$9,d7                                    ; $028de
-L_028e2:
+MakeBigEcho_Loop2:
 		move.w  (a0)+,d0                                  ; $028e2
 		move.w  (a0)+,d1                                  ; $028e4
 		jsr     (HalveWidth).l                            ; $028e6
 		move.w  d0,(a1)+                                  ; $028ec
 		jsr     (ReverseWord).l                           ; $028ee
 		move.w  d0,-(a2)                                  ; $028f4
-		dbra    d7,L_028e2                                ; $028f6
+		dbra    d7,MakeBigEcho_Loop2                      ; $028f6
 		lea.l   $28(a0),a0                                ; $028fa
 		lea.l   $28(a2),a2                                ; $028fe
-		dbra    d6,L_028de                                ; $02902
+		dbra    d6,MakeBigEcho_Loop                       ; $02902
 		movem.l (a7)+,d0-d7/a0-a6                         ; $02906
 		rts                                               ; $0290a
 
@@ -290,19 +290,19 @@ MakeSmallEcho:
 		movea.l a1,a2                                     ; $02910
 		adda.l  #$f1ea,a2                                 ; $02912
 		move.w  #$13,d7                                   ; $02918
-L_0291c:
+MakeSmallEcho_Loop:
 		move.w  #$4,d6                                    ; $0291c
-L_02920:
+MakeSmallEcho_Loop2:
 		move.w  (a0)+,d0                                  ; $02920
 		move.w  (a0)+,d1                                  ; $02922
 		jsr     (HalveWidth).l                            ; $02924
 		move.w  d0,(a1)+                                  ; $0292a
 		jsr     (ReverseWord).l                           ; $0292c
 		move.w  d0,-(a2)                                  ; $02932
-		dbra    d6,L_02920                                ; $02934
+		dbra    d6,MakeSmallEcho_Loop2                    ; $02934
 		lea.l   $14(a0),a0                                ; $02938
 		lea.l   $14(a2),a2                                ; $0293c
-		dbra    d7,L_0291c                                ; $02940
+		dbra    d7,MakeSmallEcho_Loop                     ; $02940
 		movem.l (a7)+,d0-d7/a0-a6                         ; $02944
 		rts                                               ; $02948
 
@@ -393,19 +393,19 @@ CopyEchoBlock:
 		move.w  d4,d7                                     ; $029e4
 		subq.w  #$1,d7                                    ; $029e6
 		cmpi.w  #$27,d7                                   ; $029e8
-		bne.w   L_02a04                                   ; $029ec
-L_029f0:
+		bne.w   CopyEchoBlock_Loop2                       ; $029ec
+CopyEchoBlock_Loop:
 		movem.l (a1)+,d0-d4                               ; $029f0
 		movem.l d0-d4,(a0)                                ; $029f4
 		lea.l   $a0(a0),a0                                ; $029f8
-		dbra    d7,L_029f0                                ; $029fc
-		bra.w   L_02a14                                   ; $02a00
-L_02a04:
+		dbra    d7,CopyEchoBlock_Loop                     ; $029fc
+		bra.w   CopyEchoBlock_Exit                        ; $02a00
+CopyEchoBlock_Loop2:
 		movem.w (a1)+,d0-d4                               ; $02a04
 		movem.w d0-d4,(a0)                                ; $02a08
 		lea.l   $a0(a0),a0                                ; $02a0c
-		dbra    d7,L_02a04                                ; $02a10
-L_02a14:
+		dbra    d7,CopyEchoBlock_Loop2                    ; $02a10
+CopyEchoBlock_Exit:
 		movem.l (a7)+,d0-d7/a0-a1                         ; $02a14
 		rts                                               ; $02a18
 Palette:
@@ -443,7 +443,7 @@ L_02ab0:
 		tst.w   (TitleStepDone).w                         ; $02ab8
 		beq.w   L_02ad4                                   ; $02abc
 		tst.w   (TitleFinished).w                         ; $02ac0
-		bne.w   L_02b00                                   ; $02ac4
+		bne.w   TitleSequenceTick_Exit                    ; $02ac4
 		clr.w   (TitleStepDone).w                         ; $02ac8
 		addq.w  #$1,(TitleStep).w                         ; $02acc
 		clr.w   (TitleStepFrames).w                       ; $02ad0
@@ -453,14 +453,14 @@ L_02ad4:
 		cmpi.w  #$80,d0                                   ; $02ada
 		blt.w   L_02aec                                   ; $02ade
 		move.w  #$1,(TitleFinished).w                     ; $02ae2
-		bra.w   L_02b00                                   ; $02ae8
+		bra.w   TitleSequenceTick_Exit                    ; $02ae8
 L_02aec:
 		lea.l   (TitleStepTable).l,a0                     ; $02aec
 		movea.l (a0,d0.w),a0                              ; $02af2
 		tst.w   (PauseFlag).w                             ; $02af6
-		bne.w   L_02b00                                   ; $02afa
+		bne.w   TitleSequenceTick_Exit                    ; $02afa
 		jsr     (a0)                                      ; $02afe
-L_02b00:
+TitleSequenceTick_Exit:
 		rts                                               ; $02b00
 TitleStepTable:
 		dc.l	L_02b86		; $02b02
@@ -540,10 +540,10 @@ L_02bf0:
 		cmpi.w  #$a0,(CopperBandLine).w                   ; $02bfa
 		bgt.w   L_02c0c                                   ; $02c00
 		addq.w  #$1,(CopperBandLine).w                    ; $02c04
-		bra.w   L_02c52                                   ; $02c08
+		bra.w   TStep02_RevealLogo_Exit                   ; $02c08
 L_02c0c:
 		cmpi.w  #$12c,(TitleStepFrames).w                 ; $02c0c
-		blt.w   L_02c52                                   ; $02c12
+		blt.w   TStep02_RevealLogo_Exit                   ; $02c12
 		bne.w   L_02c20                                   ; $02c16
 		jsr     (ShuffleSparkles).l                       ; $02c1a
 L_02c20:
@@ -554,10 +554,10 @@ L_02c20:
 L_02c3a:
 		movem.l d0-d3,(TitleColours).w                    ; $02c3a
 		movem.l d0-d3,$dff190.l                           ; $02c40
-		bra.w   L_02c52                                   ; $02c48
+		bra.w   TStep02_RevealLogo_Exit                   ; $02c48
 L_02c4c:
 		move.w  #$1,(TitleStepDone).w                     ; $02c4c
-L_02c52:
+TStep02_RevealLogo_Exit:
 		rts                                               ; $02c52
 LogoShimmer1:
 		dc.b	$00,$00,$06,$00,$08,$00,$0a,$00,$0c,$00,$0a,$a0,$00,$00,$0e,$0e	; $02c54
@@ -751,18 +751,18 @@ ShuffleSparkles:
 		movea.l (a2,d0.w),a0                              ; $02ff6
 		lea.l   (WorkBuffers).l,a1                        ; $02ffa
 		move.w  #$18,d7                                   ; $03000
-L_03004:
+ShuffleSparkles_Loop:
 		jsr     (Random).l                                ; $03004
 		andi.w  #$c,d0                                    ; $0300a
 		move.w  (a0,d0.w),$4(a1)                          ; $0300e
 		move.w  $2(a0,d0.w),$6(a1)                        ; $03014
 		lea.l   $c(a1),a1                                 ; $0301a
-		dbra    d7,L_03004                                ; $0301e
+		dbra    d7,ShuffleSparkles_Loop                   ; $0301e
 		rts                                               ; $03022
 L_03024:
 		lea.l   (WorkBuffers).l,a1                        ; $03024
 		move.w  #$18,d7                                   ; $0302a
-L_0302e:
+ShuffleSparkles_Loop2:
 		jsr     (Random).l                                ; $0302e
 		andi.w  #$7f,d0                                   ; $03034
 		ori.w   #$20,d0                                   ; $03038
@@ -779,7 +779,7 @@ L_03046:
 L_0305e:
 		move.w  d0,$6(a1)                                 ; $0305e
 		lea.l   $c(a1),a1                                 ; $03062
-		dbra    d7,L_0302e                                ; $03066
+		dbra    d7,ShuffleSparkles_Loop2                  ; $03066
 		rts                                               ; $0306a
 		dc.b	$00,$00	; $0306c
 PixelBits:
@@ -801,30 +801,30 @@ L_030a2:
 		not.w   d4                                        ; $030a6
 		and.w   d4,(a1,d5.w)                              ; $030a8
 		cmpi.w  #$12c,(TitleStepFrames).w                 ; $030ac
-		blt.w   L_030ce                                   ; $030b2
+		blt.w   MoveSparkles_Loop                         ; $030b2
 		cmpi.w  #$113,d7                                  ; $030b6
 		blt.w   L_03122                                   ; $030ba
 		cmpi.w  #$186,(TitleStepFrames).w                 ; $030be
-		blt.w   L_030ce                                   ; $030c4
+		blt.w   MoveSparkles_Loop                         ; $030c4
 		not.w   d4                                        ; $030c8
 		or.w    d4,(a1,d5.w)                              ; $030ca
-L_030ce:
+MoveSparkles_Loop:
 		add.w   d2,d0                                     ; $030ce
 		cmpi.w  #$1540,d0                                 ; $030d0
 		bge.w   L_030dc                                   ; $030d4
 L_030d8:
 		neg.w   d2                                        ; $030d8
-		bra.b   L_030ce                                   ; $030da
+		bra.b   MoveSparkles_Loop                         ; $030da
 L_030dc:
 		cmpi.w  #$3980,d0                                 ; $030dc
 		bge.b   L_030d8                                   ; $030e0
-L_030e2:
+MoveSparkles_Loop2:
 		add.w   d3,d1                                     ; $030e2
 		cmpi.w  #$b40,d1                                  ; $030e4
 		bge.w   L_030f0                                   ; $030e8
 L_030ec:
 		neg.w   d3                                        ; $030ec
-		bra.b   L_030e2                                   ; $030ee
+		bra.b   MoveSparkles_Loop2                        ; $030ee
 L_030f0:
 		cmpi.w  #$2580,d1                                 ; $030f0
 		bge.b   L_030ec                                   ; $030f4
@@ -855,9 +855,9 @@ WorkBuffers:
 TStep03_Sparkles:
 		jsr     (MoveSparkles).w                          ; $04e20
 		cmpi.w  #$5,(TitleStepFrames).w                   ; $04e24
-		blt.w   L_04e34                                   ; $04e2a
+		blt.w   TStep03_Sparkles_Exit                     ; $04e2a
 		move.w  #$1,(TitleStepDone).w                     ; $04e2e
-L_04e34:
+TStep03_Sparkles_Exit:
 		rts                                               ; $04e34
 FadeTo04:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04e36
@@ -889,12 +889,12 @@ TStep06_ClearScreen:
 		suba.l  a0,a0                                     ; $04eb6
 		suba.l  a1,a1                                     ; $04eb8
 		suba.l  a2,a2                                     ; $04eba
-L_04ebc:
+TStep06_ClearScreen_Loop:
 		movem.l d0-d6/a0-a2,-(a4)                         ; $04ebc
 		movem.l d0-d6/a0-a2,-(a4)                         ; $04ec0
 		movem.l d0-d6/a0-a2,-(a4)                         ; $04ec4
 		movem.l d0-d6/a0-a2,-(a4)                         ; $04ec8
-		dbra    d7,L_04ebc                                ; $04ecc
+		dbra    d7,TStep06_ClearScreen_Loop               ; $04ecc
 		move.w  #$1,(TitleStepDone).w                     ; $04ed0
 		rts                                               ; $04ed6
 TStep07_DrawLogo:
@@ -941,15 +941,15 @@ TStep13_FadeIn:
 		move.w  #$2,d0                                    ; $04fb6
 		jsr     (FadePalette).l                           ; $04fba
 		tst.w   (TitleStepDone).w                         ; $04fc0
-		beq.w   L_04fce                                   ; $04fc4
+		beq.w   TStep13_FadeIn_Exit                       ; $04fc4
 		move.w  #$1,(EchoesOn).w                          ; $04fc8
-L_04fce:
+TStep13_FadeIn_Exit:
 		rts                                               ; $04fce
 TStep14_Hold:
 		cmpi.w  #$12c,(TitleStepFrames).w                 ; $04fd0
-		blt.w   L_04fe0                                   ; $04fd6
+		blt.w   TStep14_Hold_Exit                         ; $04fd6
 		move.w  #$1,(TitleStepDone).w                     ; $04fda
-L_04fe0:
+TStep14_Hold_Exit:
 		rts                                               ; $04fe0
 FadeTo15:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $04fe2
@@ -979,9 +979,9 @@ TStep17_CreditsOnly:
 		rts                                               ; $05080
 TStep18_Hold:
 		cmpi.w  #$32,(TitleStepFrames).w                  ; $05082
-		blt.w   L_05092                                   ; $05088
+		blt.w   TStep18_Hold_Exit                         ; $05088
 		move.w  #$1,(TitleStepDone).w                     ; $0508c
-L_05092:
+TStep18_Hold_Exit:
 		rts                                               ; $05092
 TStep19_Fade:
 		lea.l   (FadeTo12).w,a1                           ; $05094
@@ -990,33 +990,33 @@ TStep19_Fade:
 		rts                                               ; $050a2
 TStep29_Wait:
 		cmpi.w  #$32,(TitleStepFrames).w                  ; $050a4
-		blt.w   L_050c0                                   ; $050aa
+		blt.w   TStep29_Wait_Exit                         ; $050aa
 		move.w  #$1,(TitleStepDone).w                     ; $050ae
 		clr.w   (HelpCycleIndex).w                        ; $050b4
 		clr.w   (HelpCycleHold).w                         ; $050b8
 		clr.w   (HelpCycleRepeat).w                       ; $050bc
-L_050c0:
+TStep29_Wait_Exit:
 		rts                                               ; $050c0
 TStep_ClearBox:
 		lea.l   $7190a.l,a4                               ; $050c2
 		move.w  #$77,d7                                   ; $050c8
 		movem.l (Palette).w,d0-d4                         ; $050cc
-L_050d2:
+TStep_ClearBox_Loop:
 		movem.l d0-d4,(a4)                                ; $050d2
 		movem.l d0-d4,$28(a4)                             ; $050d6
 		movem.l d0-d4,$50(a4)                             ; $050dc
 		movem.l d0-d4,$78(a4)                             ; $050e2
 		lea.l   $a0(a4),a4                                ; $050e8
-		dbra    d7,L_050d2                                ; $050ec
+		dbra    d7,TStep_ClearBox_Loop                    ; $050ec
 		movem.l (Palette).w,d0-d3                         ; $050f0
 		movem.l d0-d3,(TitleColours).w                    ; $050f6
 		move.w  #$1,(TitleStepDone).w                     ; $050fc
 		rts                                               ; $05102
 TStep21_Wait:
 		cmpi.w  #$14,(TitleStepFrames).w                  ; $05104
-		blt.w   L_05114                                   ; $0510a
+		blt.w   TStep21_Wait_Exit                         ; $0510a
 		move.w  #$1,(TitleStepDone).w                     ; $0510e
-L_05114:
+TStep21_Wait_Exit:
 		rts                                               ; $05114
 PaletteTitle:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05116
@@ -1080,14 +1080,14 @@ L_05230:
 		lea.l   $7262a.l,a0                               ; $05246
 		jsr     (TileAddress).l                           ; $0524c
 		move.w  #$c,d2                                    ; $05252
-L_05256:
+TStep23_TileReveal_Loop:
 		move.w  (a1),(a0)                                 ; $05256
 		move.w  $28(a1),$28(a0)                           ; $05258
 		move.w  $50(a1),$50(a0)                           ; $0525e
 		move.w  $78(a1),$78(a0)                           ; $05264
 		lea.l   $a0(a0),a0                                ; $0526a
 		lea.l   $a0(a1),a1                                ; $0526e
-		dbra    d2,L_05256                                ; $05272
+		dbra    d2,TStep23_TileReveal_Loop                ; $05272
 		add.w   (TileStride).w,d6                         ; $05276
 		cmpi.w  #$3c,d6                                   ; $0527a
 		blt.w   L_05286                                   ; $0527e
@@ -1162,7 +1162,7 @@ TStep24_PanelEffects:
 		jsr     (CycleCoinColours).l                      ; $053ca
 		move.b  (FrameCounter).w,d0                       ; $053d0
 		andi.w  #$0,d0                                    ; $053d4
-		bne.w   L_0546e                                   ; $053d8
+		bne.w   TStep24_PanelEffects_Exit                 ; $053d8
 		move.w  #$e,d7                                    ; $053dc
 		lea.l   (EffectColumn).w,a3                       ; $053e0
 		lea.l   (EffectRow).w,a4                          ; $053e4
@@ -1180,7 +1180,7 @@ L_0540c:
 		cmp.w   d7,d0                                     ; $05410
 		blt.w   L_05420                                   ; $05412
 		move.w  #$1,(TitleStepDone).w                     ; $05416
-		bra.w   L_0546e                                   ; $0541c
+		bra.w   TStep24_PanelEffects_Exit                 ; $0541c
 L_05420:
 		add.w   d0,d0                                     ; $05420
 		move.w  (a5,d0.w),d7                              ; $05422
@@ -1198,42 +1198,42 @@ L_05420:
 		movea.l (a0,d1.w),a0                              ; $05454
 		jsr     (a0)                                      ; $05458
 		tst.w   (EffectDone).w                            ; $0545a
-		beq.w   L_0546e                                   ; $0545e
+		beq.w   TStep24_PanelEffects_Exit                 ; $0545e
 		clr.w   (EffectDone).w                            ; $05462
 		addq.w  #$1,(EffectIndex).w                       ; $05466
 		clr.w   (EffectFrame).w                           ; $0546a
-L_0546e:
+TStep24_PanelEffects_Exit:
 		rts                                               ; $0546e
 L_05470:
 		move.w  #$c,d6                                    ; $05470
-L_05474:
+TStep24_PanelEffects_Loop:
 		movea.l a2,a1                                     ; $05474
 		move.w  #$3,d5                                    ; $05476
-L_0547a:
+TStep24_PanelEffects_Loop2:
 		movea.l a1,a0                                     ; $0547a
 		move.w  d7,d4                                     ; $0547c
 		subq.w  #$1,d4                                    ; $0547e
 		lsr.w   (a0)                                      ; $05480
-L_05482:
+TStep24_PanelEffects_Loop3:
 		roxr.w  $2(a0)                                    ; $05482
 		lea.l   $2(a0),a0                                 ; $05486
-		dbra    d4,L_05482                                ; $0548a
+		dbra    d4,TStep24_PanelEffects_Loop3             ; $0548a
 		lea.l   $28(a1),a1                                ; $0548e
-		dbra    d5,L_0547a                                ; $05492
+		dbra    d5,TStep24_PanelEffects_Loop2             ; $05492
 		lea.l   $a0(a2),a2                                ; $05496
-		dbra    d6,L_05474                                ; $0549a
+		dbra    d6,TStep24_PanelEffects_Loop              ; $0549a
 		addq.w  #$1,(EffectFrame).w                       ; $0549e
 		cmpi.w  #$10,(EffectFrame).w                      ; $054a2
-		blt.w   L_054b2                                   ; $054a8
+		blt.w   TStep24_PanelEffects_Exit2                ; $054a8
 		move.w  #$1,(EffectDone).w                        ; $054ac
-L_054b2:
+TStep24_PanelEffects_Exit2:
 		rts                                               ; $054b2
 L_054b4:
 		move.w  #$c,d6                                    ; $054b4
-L_054b8:
+TStep24_PanelEffects_Loop4:
 		movea.l a2,a1                                     ; $054b8
 		move.w  #$3,d5                                    ; $054ba
-L_054be:
+TStep24_PanelEffects_Loop5:
 		movea.l a1,a0                                     ; $054be
 		move.w  d7,d4                                     ; $054c0
 		subq.w  #$1,d4                                    ; $054c2
@@ -1242,41 +1242,41 @@ L_054be:
 		move.w  d7,d4                                     ; $054cc
 		subq.w  #$1,d4                                    ; $054ce
 		lsl.w   (a0)                                      ; $054d0
-L_054d2:
+TStep24_PanelEffects_Loop6:
 		roxl.w  -$2(a0)                                   ; $054d2
 		lea.l   -$2(a0),a0                                ; $054d6
-		dbra    d4,L_054d2                                ; $054da
+		dbra    d4,TStep24_PanelEffects_Loop6             ; $054da
 		lea.l   $28(a1),a1                                ; $054de
-		dbra    d5,L_054be                                ; $054e2
+		dbra    d5,TStep24_PanelEffects_Loop5             ; $054e2
 		lea.l   $a0(a2),a2                                ; $054e6
-		dbra    d6,L_054b8                                ; $054ea
+		dbra    d6,TStep24_PanelEffects_Loop4             ; $054ea
 		addq.w  #$1,(EffectFrame).w                       ; $054ee
 		cmpi.w  #$10,(EffectFrame).w                      ; $054f2
-		blt.w   L_05502                                   ; $054f8
+		blt.w   TStep24_PanelEffects_Exit3                ; $054f8
 		move.w  #$1,(EffectDone).w                        ; $054fc
-L_05502:
+TStep24_PanelEffects_Exit3:
 		rts                                               ; $05502
 L_05504:
 		lea.l   -$820(a2),a2                              ; $05504
 		addq.w  #$1,d7                                    ; $05508
 		mulu.w  #$d,d7                                    ; $0550a
 		subq.w  #$2,d7                                    ; $0550e
-L_05510:
+TStep24_PanelEffects_Loop7:
 		move.w  $a0(a2),(a2)                              ; $05510
 		move.w  $c8(a2),$28(a2)                           ; $05514
 		move.w  $f0(a2),$50(a2)                           ; $0551a
 		move.w  $118(a2),$78(a2)                          ; $05520
 		lea.l   $a0(a2),a2                                ; $05526
-		dbra    d7,L_05510                                ; $0552a
+		dbra    d7,TStep24_PanelEffects_Loop7             ; $0552a
 		clr.w   (a2)                                      ; $0552e
 		clr.w   $28(a2)                                   ; $05530
 		clr.w   $50(a2)                                   ; $05534
 		clr.w   $78(a2)                                   ; $05538
 		addq.w  #$1,(EffectFrame).w                       ; $0553c
 		cmpi.w  #$d,(EffectFrame).w                       ; $05540
-		blt.w   L_05550                                   ; $05546
+		blt.w   TStep24_PanelEffects_Exit4                ; $05546
 		move.w  #$1,(EffectDone).w                        ; $0554a
-L_05550:
+TStep24_PanelEffects_Exit4:
 		rts                                               ; $05550
 L_05552:
 		addq.w  #$1,d7                                    ; $05552
@@ -1286,7 +1286,7 @@ L_05552:
 		clr.w   d1                                        ; $0555c
 		clr.w   d2                                        ; $0555e
 		clr.w   d3                                        ; $05560
-L_05562:
+TStep24_PanelEffects_Loop8:
 		move.w  (a2),d4                                   ; $05562
 		move.w  d0,(a2)                                   ; $05564
 		move.w  d4,d0                                     ; $05566
@@ -1300,19 +1300,19 @@ L_05562:
 		move.w  d3,$78(a2)                                ; $05580
 		move.w  d4,d3                                     ; $05584
 		lea.l   $a0(a2),a2                                ; $05586
-		dbra    d7,L_05562                                ; $0558a
+		dbra    d7,TStep24_PanelEffects_Loop8             ; $0558a
 		addq.w  #$1,(EffectFrame).w                       ; $0558e
 		cmpi.w  #$d,(EffectFrame).w                       ; $05592
-		blt.w   L_055a2                                   ; $05598
+		blt.w   TStep24_PanelEffects_Exit5                ; $05598
 		move.w  #$1,(EffectDone).w                        ; $0559c
-L_055a2:
+TStep24_PanelEffects_Exit5:
 		rts                                               ; $055a2
 TStep25_Hold:
 		jsr     (CycleCoinColours).l                      ; $055a4
 		cmpi.w  #$c8,(TitleStepFrames).w                  ; $055aa
-		blt.w   L_055ba                                   ; $055b0
+		blt.w   TStep25_Hold_Exit                         ; $055b0
 		move.w  #$1,(TitleStepDone).w                     ; $055b4
-L_055ba:
+TStep25_Hold_Exit:
 		rts                                               ; $055ba
 
 ;-----------------------------------------------------------------------------
@@ -1323,11 +1323,11 @@ L_055ba:
 CycleCoinColours:
 		move.b  (FrameCounter).w,d0                       ; $055bc
 		andi.w  #$3,d0                                    ; $055c0
-		bne.w   L_055d8                                   ; $055c4
+		bne.w   CycleCoinColours_Exit                     ; $055c4
 		movem.w (TitleColours+2).w,d0-d6                  ; $055c8
 		movem.w d0-d5,(TitleColours+4).w                  ; $055ce
 		move.w  d6,(TitleColours+2).w                     ; $055d4
-L_055d8:
+CycleCoinColours_Exit:
 		rts                                               ; $055d8
 SplitTimer:
 		dc.b	$00,$00	; $055da
@@ -1352,21 +1352,21 @@ TStep27_SplitPanel:
 		jsr     (SplitColumns).l                          ; $0560a
 L_05610:
 		subq.w  #$1,(SplitTimer).w                        ; $05610
-		bne.w   L_0562c                                   ; $05614
+		bne.w   TStep27_SplitPanel_Exit                   ; $05614
 		move.w  #$50,(SplitTimer).w                       ; $05618
 		subq.w  #$1,(SplitPhase).w                        ; $0561e
-		bne.w   L_0562c                                   ; $05622
+		bne.w   TStep27_SplitPanel_Exit                   ; $05622
 		move.w  #$1,(TitleStepDone).w                     ; $05626
-L_0562c:
+TStep27_SplitPanel_Exit:
 		rts                                               ; $0562c
 ; --- SplitRows: called from TStep27_SplitPanel
 SplitRows:
 		move.w  #$4e,d7                                   ; $0562e
 		lea.l   $72652.l,a0                               ; $05632
 		cmpi.w  #$1,(SplitPhase).w                        ; $05638
-		bne.w   L_0567a                                   ; $0563e
+		bne.w   SplitRows_Loop2                           ; $0563e
 		lea.l   $726a2.l,a0                               ; $05642
-L_05648:
+SplitRows_Loop:
 		lsl.w   $12(a0)                                   ; $05648
 		roxl.w  $10(a0)                                   ; $0564c
 		roxl.w  $e(a0)                                    ; $05650
@@ -1378,9 +1378,9 @@ L_05648:
 		roxr.w  $6(a0)                                    ; $05666
 		roxr.w  $8(a0)                                    ; $0566a
 		lea.l   $a0(a0),a0                                ; $0566e
-		dbra    d7,L_05648                                ; $05672
-		bra.w   L_056a8                                   ; $05676
-L_0567a:
+		dbra    d7,SplitRows_Loop                         ; $05672
+		bra.w   SplitRows_Exit                            ; $05676
+SplitRows_Loop2:
 		lsl.w   $8(a0)                                    ; $0567a
 		roxl.w  $6(a0)                                    ; $0567e
 		roxl.w  $4(a0)                                    ; $05682
@@ -1392,8 +1392,8 @@ L_0567a:
 		roxr.w  $10(a0)                                   ; $05698
 		roxr.w  $12(a0)                                   ; $0569c
 		lea.l   $a0(a0),a0                                ; $056a0
-		dbra    d7,L_0567a                                ; $056a4
-L_056a8:
+		dbra    d7,SplitRows_Loop2                        ; $056a4
+SplitRows_Exit:
 		rts                                               ; $056a8
 ; --- SplitColumns: called from TStep27_SplitPanel
 SplitColumns:
@@ -1409,19 +1409,19 @@ SplitColumns:
 		lea.l   (a0),a3                                   ; $056de
 L_056e0:
 		move.w  #$26,d7                                   ; $056e0
-L_056e4:
+SplitColumns_Loop:
 		movem.l $a0(a0),d0-d4                             ; $056e4
 		movem.l d0-d4,(a0)                                ; $056ea
 		movem.l (a1),d0-d4                                ; $056ee
 		movem.l d0-d4,$a0(a1)                             ; $056f2
 		lea.l   $a0(a0),a0                                ; $056f8
 		lea.l   -$a0(a1),a1                               ; $056fc
-		dbra    d7,L_056e4                                ; $05700
+		dbra    d7,SplitColumns_Loop                      ; $05700
 		move.w  #$4,d7                                    ; $05704
-L_05708:
+SplitColumns_Loop2:
 		clr.l   (a2)+                                     ; $05708
 		clr.l   (a3)+                                     ; $0570a
-		dbra    d7,L_05708                                ; $0570c
+		dbra    d7,SplitColumns_Loop2                     ; $0570c
 		rts                                               ; $05710
 TStep30_DrawHelpPage:
 		jsr     (DrawHelpPage).l                          ; $05712
@@ -1440,7 +1440,7 @@ FadePalette:
 		andi.w  #$f,(FadeDelay).w                         ; $05726
 		move.w  (FadeDelay).w,d1                          ; $0572c
 		cmp.w   d0,d1                                     ; $05730
-		blt.w   L_0578a                                   ; $05732
+		blt.w   FadePalette_Exit                          ; $05732
 		clr.w   (FadeDelay).w                             ; $05736
 		lea.l   (PaletteWork).w,a0                        ; $0573a
 		move.w  #$f,d7                                    ; $0573e
@@ -1470,9 +1470,9 @@ L_0576a:
 		lea.l   $2(a1),a1                                 ; $05776
 		dbra    d7,L_05742                                ; $0577a
 		tst.w   d5                                        ; $0577e
-		bne.w   L_0578a                                   ; $05780
+		bne.w   FadePalette_Exit                          ; $05780
 		move.w  #$1,(TitleStepDone).w                     ; $05784
-L_0578a:
+FadePalette_Exit:
 		rts                                               ; $0578a
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0578c
 HelpColourTable:
@@ -1506,13 +1506,13 @@ HelpColourTable:
 TStep31_HelpColours:
 		andi.w  #$f,(HelpCycleTimer).w                    ; $058e0
 		subq.w  #$1,(HelpCycleTimer).w                    ; $058e6
-		bne.w   L_05972                                   ; $058ea
+		bne.w   TStep31_HelpColours_Exit                  ; $058ea
 		move.w  #$3,(HelpCycleTimer).w                    ; $058ee
 		move.w  (HelpCycleIndex).w,d0                     ; $058f4
 		cmpi.w  #$134,d0                                  ; $058f8
 		blt.w   L_0590a                                   ; $058fc
 		move.w  #$1,(TitleStepDone).w                     ; $05900
-		bra.w   L_05972                                   ; $05906
+		bra.w   TStep31_HelpColours_Exit                  ; $05906
 L_0590a:
 		tst.w   (HelpCycleHold).w                         ; $0590a
 		beq.w   L_05940                                   ; $0590e
@@ -1521,11 +1521,11 @@ L_0590a:
 		movem.w d1-d7,(TitleColours).w                    ; $0591c
 		move.w  d0,(TitleColours+14).w                    ; $05922
 		subq.w  #$1,(HelpCycleRepeat).w                   ; $05926
-		bne.w   L_05972                                   ; $0592a
+		bne.w   TStep31_HelpColours_Exit                  ; $0592a
 		subq.w  #$1,(HelpCycleHold).w                     ; $0592e
-		beq.w   L_05972                                   ; $05932
+		beq.w   TStep31_HelpColours_Exit                  ; $05932
 		move.w  #$8,(HelpCycleRepeat).w                   ; $05936
-		bra.w   L_05972                                   ; $0593c
+		bra.w   TStep31_HelpColours_Exit                  ; $0593c
 L_05940:
 		move.w  (HelpCycleIndex).w,d0                     ; $05940
 		addq.w  #$2,(HelpCycleIndex).w                    ; $05944
@@ -1534,12 +1534,12 @@ L_05940:
 		movem.l d4-d7,(TitleColours).w                    ; $05952
 		move.w  (a0,d0.w),d0                              ; $05958
 		andi.w  #$f000,d0                                 ; $0595c
-		beq.w   L_05972                                   ; $05960
+		beq.w   TStep31_HelpColours_Exit                  ; $05960
 		lsr.w   #$8,d0                                    ; $05964
 		lsr.w   #$4,d0                                    ; $05966
 		move.w  d0,(HelpCycleHold).w                      ; $05968
 		move.w  #$8,(HelpCycleRepeat).w                   ; $0596c
-L_05972:
+TStep31_HelpColours_Exit:
 		rts                                               ; $05972
 
 ;-----------------------------------------------------------------------------
@@ -1552,7 +1552,7 @@ DrawTitleLogo:
 		lea.l   (TitlePicture).l,a0                       ; $05974
 		lea.l   $7190a.l,a1                               ; $0597a
 		move.w  #$78,d7                                   ; $05980
-L_05984:
+DrawTitleLogo_Loop:
 		movem.l (a0),d0-d4                                ; $05984
 		movem.l d0-d4,(a1)                                ; $05988
 		movem.l $28(a0),d0-d4                             ; $0598c
@@ -1563,7 +1563,7 @@ L_05984:
 		movem.l d0-d4,$78(a1)                             ; $059aa
 		lea.l   $a0(a0),a0                                ; $059b0
 		lea.l   $a0(a1),a1                                ; $059b4
-		dbra    d7,L_05984                                ; $059b8
+		dbra    d7,DrawTitleLogo_Loop                     ; $059b8
 		rts                                               ; $059bc
 ; --- OverlayCredits: called from TStep08_DrawCredits
 OverlayCredits:
@@ -1578,7 +1578,7 @@ OverlayMusicCredit:
 		move.w  #$28,d7                                   ; $059de
 L_059e2:
 		move.w  #$4,d6                                    ; $059e2
-L_059e6:
+OverlayMusicCredit_Loop:
 		move.l  (a0),d0                                   ; $059e6
 		or.l    $28(a0),d0                                ; $059e8
 		or.l    $50(a0),d0                                ; $059ec
@@ -1602,7 +1602,7 @@ L_059e6:
 		move.l  d1,$78(a1)                                ; $05a24
 		addq.l  #$4,a0                                    ; $05a28
 		addq.l  #$4,a1                                    ; $05a2a
-		dbra    d6,L_059e6                                ; $05a2c
+		dbra    d6,OverlayMusicCredit_Loop                ; $05a2c
 		lea.l   $8c(a0),a0                                ; $05a30
 		lea.l   $8c(a1),a1                                ; $05a34
 		dbra    d7,L_059e2                                ; $05a38
@@ -1612,26 +1612,26 @@ CreditsOnly:
 		lea.l   (TitleCredits).l,a0                       ; $05a3e
 		lea.l   $726ca.l,a1                               ; $05a44
 		move.w  #$50,d7                                   ; $05a4a
-L_05a4e:
+CreditsOnly_Loop:
 		move.w  #$4,d6                                    ; $05a4e
-L_05a52:
+CreditsOnly_Loop2:
 		move.l  (a0),(a1)                                 ; $05a52
 		move.l  $28(a0),$28(a1)                           ; $05a54
 		move.l  $50(a0),$50(a1)                           ; $05a5a
 		move.l  $78(a0),$78(a1)                           ; $05a60
 		addq.l  #$4,a0                                    ; $05a66
 		addq.l  #$4,a1                                    ; $05a68
-		dbra    d6,L_05a52                                ; $05a6a
+		dbra    d6,CreditsOnly_Loop2                      ; $05a6a
 		lea.l   $8c(a0),a0                                ; $05a6e
 		lea.l   $8c(a1),a1                                ; $05a72
-		dbra    d7,L_05a4e                                ; $05a76
+		dbra    d7,CreditsOnly_Loop                       ; $05a76
 		lea.l   $7190a.l,a0                               ; $05a7a
 		lea.l   $7582a.l,a1                               ; $05a80
 		move.l  #$0,d0                                    ; $05a86
 		move.w  #$15,d7                                   ; $05a8c
-L_05a90:
+CreditsOnly_Loop3:
 		move.w  #$4,d6                                    ; $05a90
-L_05a94:
+CreditsOnly_Loop4:
 		move.l  d0,(a0)                                   ; $05a94
 		move.l  d0,$28(a0)                                ; $05a96
 		move.l  d0,$50(a0)                                ; $05a9a
@@ -1642,45 +1642,45 @@ L_05a94:
 		move.l  d0,$78(a1)                                ; $05aac
 		addq.l  #$4,a0                                    ; $05ab0
 		addq.l  #$4,a1                                    ; $05ab2
-		dbra    d6,L_05a94                                ; $05ab4
+		dbra    d6,CreditsOnly_Loop4                      ; $05ab4
 		lea.l   $8c(a0),a0                                ; $05ab8
 		lea.l   $8c(a1),a1                                ; $05abc
-		dbra    d7,L_05a90                                ; $05ac0
+		dbra    d7,CreditsOnly_Loop3                      ; $05ac0
 		rts                                               ; $05ac4
 ; --- SolidifyText: called from TStep17_CreditsOnly
 SolidifyText:
 		lea.l   $726ca.l,a0                               ; $05ac6
 		move.w  #$50,d7                                   ; $05acc
-L_05ad0:
+SolidifyText_Loop:
 		move.w  #$4,d6                                    ; $05ad0
-L_05ad4:
+SolidifyText_Loop2:
 		move.l  (a0),d0                                   ; $05ad4
 		or.l    $28(a0),d0                                ; $05ad6
 		or.l    $50(a0),d0                                ; $05ada
 		or.l    d0,$78(a0)                                ; $05ade
 		addq.l  #$4,a0                                    ; $05ae2
-		dbra    d6,L_05ad4                                ; $05ae4
+		dbra    d6,SolidifyText_Loop2                     ; $05ae4
 		lea.l   $8c(a0),a0                                ; $05ae8
-		dbra    d7,L_05ad0                                ; $05aec
+		dbra    d7,SolidifyText_Loop                      ; $05aec
 		rts                                               ; $05af0
 ; --- DrawHelpPage: called from TStep30_DrawHelpPage
 DrawHelpPage:
 		lea.l   $7190a.l,a0                               ; $05af2
 		lea.l   (TitleHelpPage).l,a1                      ; $05af8
 		move.w  #$77,d7                                   ; $05afe
-L_05b02:
+DrawHelpPage_Loop:
 		move.w  #$4,d6                                    ; $05b02
-L_05b06:
+DrawHelpPage_Loop2:
 		move.l  (a1),(a0)                                 ; $05b06
 		move.l  $28(a1),$28(a0)                           ; $05b08
 		move.l  $50(a1),$50(a0)                           ; $05b0e
 		move.l  $78(a1),$78(a0)                           ; $05b14
 		addq.l  #$4,a0                                    ; $05b1a
 		addq.l  #$4,a1                                    ; $05b1c
-		dbra    d6,L_05b06                                ; $05b1e
+		dbra    d6,DrawHelpPage_Loop2                     ; $05b1e
 		lea.l   $8c(a0),a0                                ; $05b22
 		lea.l   $8c(a1),a1                                ; $05b26
-		dbra    d7,L_05b02                                ; $05b2a
+		dbra    d7,DrawHelpPage_Loop                      ; $05b2a
 		rts                                               ; $05b2e
 PauseStartX:
 		dc.b	$4c,$38,$24	; $05b30

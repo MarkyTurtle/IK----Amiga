@@ -12,7 +12,7 @@
 ; Called from Init
 ConvertPictures:
 		tst.w   (PicturesConverted).w                     ; $01bca
-		bne.w   L_01bf6                                   ; $01bce
+		bne.w   ConvertPictures_Exit                      ; $01bce
 		move.w  #$ffff,(PicturesConverted).w              ; $01bd2
 		lea.l   (ArenaPicture).l,a0                       ; $01bd8
 		bsr.w   ConvertPictureST                          ; $01bde
@@ -20,30 +20,30 @@ ConvertPictures:
 		bsr.w   ConvertPictureST                          ; $01be8
 		lea.l   (TitlePicture).l,a0                       ; $01bec
 		bsr.w   ConvertPictureST                          ; $01bf2
-L_01bf6:
+ConvertPictures_Exit:
 		rts                                               ; $01bf6
 ; --- ConvertPictureST: called from ConvertPictures
 ConvertPictureST:
 		move.w  #$c7,d6                                   ; $01bf8
 		movea.l a0,a5                                     ; $01bfc
-L_01bfe:
+ConvertPictureST_Loop:
 		lea.l   (ConvertLineBuffer).l,a1                  ; $01bfe
 		lea.l   $28(a1),a2                                ; $01c04
 		lea.l   $50(a1),a3                                ; $01c08
 		lea.l   $78(a1),a4                                ; $01c0c
 		move.w  #$13,d7                                   ; $01c10
-L_01c14:
+ConvertPictureST_Loop2:
 		move.w  (a0)+,(a1)+                               ; $01c14
 		move.w  (a0)+,(a2)+                               ; $01c16
 		move.w  (a0)+,(a3)+                               ; $01c18
 		move.w  (a0)+,(a4)+                               ; $01c1a
-		dbra    d7,L_01c14                                ; $01c1c
+		dbra    d7,ConvertPictureST_Loop2                 ; $01c1c
 		move.w  #$4f,d7                                   ; $01c20
 		lea.l   (ConvertLineBuffer).l,a1                  ; $01c24
-L_01c2a:
+ConvertPictureST_Loop3:
 		move.w  (a1)+,(a5)+                               ; $01c2a
-		dbra    d7,L_01c2a                                ; $01c2c
-		dbra    d6,L_01bfe                                ; $01c30
+		dbra    d7,ConvertPictureST_Loop3                 ; $01c2c
+		dbra    d6,ConvertPictureST_Loop                  ; $01c30
 		rts                                               ; $01c34
 ConvertLineBuffer:
 		dcb.b	160,0			; $01c36-$01cd5
@@ -53,10 +53,10 @@ CopyArenaToScreens:
 		lea.l   $70000.l,a2                               ; $01cdc
 		lea.l   (ArenaPicture).l,a0                       ; $01ce2
 		move.w  #$3e7f,d0                                 ; $01ce8
-L_01cec:
+CopyArenaToScreens_Loop:
 		move.w  (a0),(a1)+                                ; $01cec
 		move.w  (a0)+,(a2)+                               ; $01cee
-		dbra    d0,L_01cec                                ; $01cf0
+		dbra    d0,CopyArenaToScreens_Loop                ; $01cf0
 		rts                                               ; $01cf4
 
 ;-----------------------------------------------------------------------------
@@ -69,7 +69,7 @@ BuildMirroredFighters:
 		lea.l   (FighterFrameTable).l,a0                  ; $01cf6
 		lea.l   (FighterFrameTableMirrored).l,a1          ; $01cfc
 		move.w  #$5f,d7                                   ; $01d02
-L_01d06:
+BuildMirroredFighters_Loop:
 		clr.l   d0                                        ; $01d06
 		move.l  (a0)+,d0                                  ; $01d08
 		tst.l   d0                                        ; $01d0a
@@ -77,11 +77,11 @@ L_01d06:
 		addi.l  #$f600,d0                                 ; $01d10
 L_01d16:
 		move.l  d0,(a1)+                                  ; $01d16
-		dbra    d7,L_01d06                                ; $01d18
+		dbra    d7,BuildMirroredFighters_Loop             ; $01d18
 		lea.l   (ShadowFrames).l,a0                       ; $01d1c
 		lea.l   (LeftoverMemory+$190).l,a1                ; $01d22
 		move.w  #$2ff,d7                                  ; $01d28
-L_01d2c:
+BuildMirroredFighters_Loop2:
 		move.w  (a0)+,d0                                  ; $01d2c
 		jsr     (ReverseBits16).l                         ; $01d2e
 		move.w  d0,$8(a1)                                 ; $01d34
@@ -98,7 +98,7 @@ L_01d2c:
 		jsr     (ReverseBits16).l                         ; $01d5e
 		move.w  d0,(a1)                                   ; $01d64
 		lea.l   $a(a1),a1                                 ; $01d66
-		dbra    d7,L_01d2c                                ; $01d6a
+		dbra    d7,BuildMirroredFighters_Loop2            ; $01d6a
 		move.w  #$0,d6                                    ; $01d6e
 L_01d72:
 		lea.l   (FighterFrameTable).l,a0                  ; $01d72
@@ -125,7 +125,7 @@ L_01db8:
 		move.w  d0,(a1)+                                  ; $01dbe
 		move.w  d7,(a1)+                                  ; $01dc0
 		subq.w  #$1,d7                                    ; $01dc2
-L_01dc4:
+BuildMirroredFighters_Loop3:
 		move.w  (a0)+,d0                                  ; $01dc4
 		jsr     (ReverseBits16).l                         ; $01dc6
 		move.w  d0,(a1)+                                  ; $01dcc
@@ -135,7 +135,7 @@ L_01dc4:
 		move.w  (a0)+,d0                                  ; $01dd8
 		jsr     (ReverseBits16).l                         ; $01dda
 		move.w  d0,(a1)+                                  ; $01de0
-		dbra    d7,L_01dc4                                ; $01de2
+		dbra    d7,BuildMirroredFighters_Loop3            ; $01de2
 		jmp     (L_01d92).w                               ; $01de6
 L_01dea:
 		addq.w  #$4,d6                                    ; $01dea
@@ -159,10 +159,10 @@ ReverseBits16:
 		movem.w d1-d2,-(a7)                               ; $01e10
 		move.w  #$f,d2                                    ; $01e14
 		clr.w   d1                                        ; $01e18
-L_01e1a:
+ReverseBits16_Loop:
 		roxr.w  #$1,d0                                    ; $01e1a
 		roxl.w  #$1,d1                                    ; $01e1c
-		dbra    d2,L_01e1a                                ; $01e1e
+		dbra    d2,ReverseBits16_Loop                     ; $01e1e
 		move.w  d1,d0                                     ; $01e22
 		movem.w (a7)+,d1-d2                               ; $01e24
 		rts                                               ; $01e28

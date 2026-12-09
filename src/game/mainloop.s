@@ -36,9 +36,9 @@ InstallExceptionVectors:
 		movem.l d7/a0-a1,-(a7)                            ; $00b16
 		move.w  #$d,d7                                    ; $00b1a
 		lea.l   $8.w,a0                                   ; $00b1e
-L_00b22:
+InstallExceptionVectors_Loop:
 		move.l  #SoftRestart,(a0)+                        ; $00b22
-		dbra    d7,L_00b22                                ; $00b28
+		dbra    d7,InstallExceptionVectors_Loop           ; $00b28
 		movem.l (a7)+,d7/a0-a1                            ; $00b2c
 		rts                                               ; $00b30
 		dc.b	$4e,$71,$4e,$75,$4e,$75	; $00b32

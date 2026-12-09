@@ -57,9 +57,9 @@ AudioInterrupt:
 		beq.w   L_0132e                                   ; $012d8
 		move.w  #$400,$dff09c.l                           ; $012dc
 		move.w  #$c,d0                                    ; $012e4
-L_012e8:
+AudioInterrupt_Loop:
 		move.l  $78000.l,d1                               ; $012e8
-		dbra    d0,L_012e8                                ; $012ee
+		dbra    d0,AudioInterrupt_Loop                    ; $012ee
 		subq.w  #$1,(SfxStartCount).w                     ; $012f2
 		cmpi.w  #$1,(SfxStartCount).w                     ; $012f6
 		beq.w   L_0132e                                   ; $012fc
@@ -85,12 +85,12 @@ MusicTick:
 		cmpi.b  #$6,(MusicSlowCount).w                    ; $01348
 		blt.w   L_01358                                   ; $0134e
 		clr.b   (MusicSlowCount).w                        ; $01352
-		bra.b   L_01366                                   ; $01356
+		bra.b   MusicTick_Exit                            ; $01356
 L_01358:
 		tst.b   (MusicEnabled).w                          ; $01358
-		beq.w   L_01366                                   ; $0135c
+		beq.w   MusicTick_Exit                            ; $0135c
 		jsr     (MusicPlayer).l                           ; $01360
-L_01366:
+MusicTick_Exit:
 		rts                                               ; $01366
 ; --- StopAllAudio: called from KeyCommands
 StopAllAudio:
@@ -130,10 +130,10 @@ SfxFromAnimation:
 		clr.w   d1                                        ; $013f8
 		clr.w   d2                                        ; $013fa
 		tst.b   (SfxEnabled).w                            ; $013fc
-		beq.w   L_0145a                                   ; $01400
+		beq.w   SfxFromAnimation_Exit                     ; $01400
 		move.b  #$2,(SfxFighterLoop).w                    ; $01404
 		move.b  #$ff,(SfxPick).w                          ; $0140a
-L_01410:
+SfxFromAnimation_Loop:
 		clr.w   d2                                        ; $01410
 		move.b  (SfxFighterLoop).w,d2                     ; $01412
 		lea.l   (FighterFrame).w,a0                       ; $01416
@@ -150,11 +150,11 @@ L_01410:
 		jsr     (PickFrameSfx).l                          ; $01440
 L_01446:
 		subq.b  #$1,(SfxFighterLoop).w                    ; $01446
-		bpl.b   L_01410                                   ; $0144a
+		bpl.b   SfxFromAnimation_Loop                     ; $0144a
 		move.b  (SfxPick).w,d1                            ; $0144c
-		bmi.w   L_0145a                                   ; $01450
+		bmi.w   SfxFromAnimation_Exit                     ; $01450
 		jsr     (PlaySfx).l                               ; $01454
-L_0145a:
+SfxFromAnimation_Exit:
 		rts                                               ; $0145a
 SfxEventTable:
 		dc.b	$1b,$07,$0e,$06,$10,$12,$14,$15,$45,$20,$2f,$2b,$27,$43,$3d,$44	; $0145c
@@ -176,14 +176,14 @@ SfxEventTable:
 PickFrameSfx:
 		clr.w   d2                                        ; $014e6
 		move.b  (SfxFrame).w,d0                           ; $014e8
-L_014ec:
+PickFrameSfx_Loop:
 		lea.l   (SfxEventTable).w,a0                      ; $014ec
 		cmp.b   (a0,d2.w),d0                              ; $014f0
 		beq.w   L_01506                                   ; $014f4
 		addq.b  #$1,d2                                    ; $014f8
 		cmpi.b  #$11,d2                                   ; $014fa
-		blt.b   L_014ec                                   ; $014fe
-		jmp     (L_01598).l                               ; $01500
+		blt.b   PickFrameSfx_Loop                         ; $014fe
+		jmp     (PickFrameSfx_Exit).l                     ; $01500
 L_01506:
 		move.b  (SfxFighterLoop).w,d1                     ; $01506
 		lea.l   (ScoredHit).w,a0                          ; $0150a
@@ -209,7 +209,7 @@ L_01542:
 L_0155c:
 		move.b  (SfxStepFlags).w,d0                       ; $0155c
 		andi.w  #$4d,d0                                   ; $01560
-		beq.w   L_01598                                   ; $01564
+		beq.w   PickFrameSfx_Exit                         ; $01564
 		lea.l   (SfxEventTable+$11).w,a0                  ; $01568
 		move.b  (a0,d2.w),d0                              ; $0156c
 		lea.l   (SfxEventTable+$22).w,a0                  ; $01570
@@ -221,9 +221,9 @@ L_0155c:
 		move.b  (a0,d2.w),(DelayedSfx).w                  ; $01588
 L_0158e:
 		tst.b   d0                                        ; $0158e
-		bmi.w   L_01598                                   ; $01590
+		bmi.w   PickFrameSfx_Exit                         ; $01590
 		move.b  d0,(SfxPick).w                            ; $01594
-L_01598:
+PickFrameSfx_Exit:
 		rts                                               ; $01598
 
 ;-----------------------------------------------------------------------------
@@ -233,18 +233,18 @@ L_01598:
 PlaySfx:
 		andi.w  #$1f,d1                                   ; $0159a
 		cmpi.b  #$12,d1                                   ; $0159e
-		bge.w   L_015d6                                   ; $015a2
+		bge.w   PlaySfx_Exit                              ; $015a2
 		tst.b   (SfxEnabled).w                            ; $015a6
-		beq.w   L_015d6                                   ; $015aa
+		beq.w   PlaySfx_Exit                              ; $015aa
 		tst.b   (InVBlank).w                              ; $015ae
 		beq.w   L_015c8                                   ; $015b2
 		move.w  d1,(SfxQueuedNum2).l                      ; $015b6
 		move.w  #$1,(SfxQueued2).l                        ; $015bc
-		bra.w   L_015d6                                   ; $015c4
+		bra.w   PlaySfx_Exit                              ; $015c4
 L_015c8:
 		move.w  d1,(SfxQueuedNum).l                       ; $015c8
 		move.w  #$1,(SfxQueued).l                         ; $015ce
-L_015d6:
+PlaySfx_Exit:
 		rts                                               ; $015d6
 CopperIntCount:
 		dc.b	$00,$00	; $015d8
@@ -270,14 +270,14 @@ L_015fa:
 		move.w  #$ffff,(SfxBusy).w                        ; $015fa
 		move.w  #$400,$dff09a.l                           ; $01600
 		move.w  #$8,$dff096.l                             ; $01608
-		bra.w   L_0162a                                   ; $01610
+		bra.w   SfxStartQueued_Exit                       ; $01610
 L_01614:
 		move.w  (SfxQueued2).w,(SfxPending).w             ; $01614
-		beq.w   L_0162a                                   ; $0161a
+		beq.w   SfxStartQueued_Exit                       ; $0161a
 		clr.w   (SfxQueued2).w                            ; $0161e
 		move.w  (SfxQueuedNum2).w,(SfxPendingNum).w       ; $01622
 		bra.b   L_015fa                                   ; $01628
-L_0162a:
+SfxStartQueued_Exit:
 		rts                                               ; $0162a
 
 ;-----------------------------------------------------------------------------
@@ -293,7 +293,7 @@ SfxStartSample:
 		blt.w   L_01648                                   ; $01638
 		clr.w   (SfxPending).w                            ; $0163c
 		clr.w   (SfxQueued).w                             ; $01640
-		bra.w   L_016f0                                   ; $01644
+		bra.w   SfxStartSample_Exit                       ; $01644
 L_01648:
 		lsl.w   #$2,d1                                    ; $01648
 		lea.l   (SfxStartTable).l,a6                      ; $0164a
@@ -336,5 +336,5 @@ L_016d2:
 		move.w  #$40,$dff0d8.l                            ; $016d8
 		move.w  #$8400,$dff09a.l                          ; $016e0
 		move.w  #$8208,$dff096.l                          ; $016e8
-L_016f0:
+SfxStartSample_Exit:
 		rts                                               ; $016f0

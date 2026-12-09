@@ -31,13 +31,13 @@ DrawCurrentFighter:
 		move.b  (a0,d2.w),d2                              ; $09398
 		move.w  d2,(DrawingFrame).w                       ; $0939c
 		cmpi.w  #$24,(DrawingFrame).w                     ; $093a0
-		blt.w   L_093c6                                   ; $093a6
+		blt.w   DrawCurrentFighter_Exit                   ; $093a6
 		cmpi.w  #$2f,(DrawingFrame).w                     ; $093aa
-		bgt.w   L_093c6                                   ; $093b0
+		bgt.w   DrawCurrentFighter_Exit                   ; $093b0
 		jsr     (DrawScorePopup).l                        ; $093b4
 		jsr     (DrawDazedStars).l                        ; $093ba
 		jsr     (DrawImpactFlash).l                       ; $093c0
-L_093c6:
+DrawCurrentFighter_Exit:
 		rts                                               ; $093c6
 
 ;-----------------------------------------------------------------------------
@@ -63,7 +63,7 @@ DrawFighterWhite:
 L_093e6:
 		move.l  (a0,d0.w),d0                              ; $093e6
 		tst.l   d0                                        ; $093ea
-		beq.w   L_094c6                                   ; $093ec
+		beq.w   DrawFighterWhite_Exit                     ; $093ec
 		addi.l  #$48220,d0                                ; $093f0
 		movea.l d0,a0                                     ; $093f6
 		clr.w   d7                                        ; $093f8
@@ -79,7 +79,7 @@ L_093e6:
 		movea.l d0,a5                                     ; $0941e
 		movea.l (EraseListWrite).w,a3                     ; $09420
 		move.w  (RecordFighterMask).l,d5                  ; $09424
-L_0942a:
+DrawFighterWhite_Loop:
 		movea.w (a0)+,a1                                  ; $0942a
 		move.w  (a0)+,d6                                  ; $0942c
 		beq.w   L_094b4                                   ; $0942e
@@ -97,7 +97,7 @@ L_0942a:
 		add.w   d1,d0                                     ; $09450
 		add.l   (HitMaskFightersNext).l,d0                ; $09452
 		movea.l d0,a4                                     ; $09458
-L_0945a:
+DrawFighterWhite_Loop2:
 		moveq   #0,d0                                     ; $0945a
 		moveq   #0,d1                                     ; $0945c
 		moveq   #0,d2                                     ; $0945e
@@ -133,14 +133,14 @@ L_09484:
 		or.l    d2,d3                                     ; $094a4
 		move.l  d3,$78(a1)                                ; $094a6
 		adda.l  a2,a1                                     ; $094aa
-		dbra    d6,L_0945a                                ; $094ac
-		bra.w   L_0942a                                   ; $094b0
+		dbra    d6,DrawFighterWhite_Loop2                 ; $094ac
+		bra.w   DrawFighterWhite_Loop                     ; $094b0
 L_094b4:
 		move.l  a3,(EraseListWrite).w                     ; $094b4
 		move.b  (FighterFrame).w,d0                       ; $094b8
 		move.b  (FighterFacing).w,d1                      ; $094bc
 		jsr     (DrawShadow).l                            ; $094c0
-L_094c6:
+DrawFighterWhite_Exit:
 		rts                                               ; $094c6
 DrawFighterRed:
 		clr.w   d0                                        ; $094c8
@@ -154,7 +154,7 @@ DrawFighterRed:
 L_094e6:
 		move.l  (a0,d0.w),d0                              ; $094e6
 		tst.l   d0                                        ; $094ea
-		beq.w   L_095cc                                   ; $094ec
+		beq.w   DrawFighterRed_Exit                       ; $094ec
 		addi.l  #$48220,d0                                ; $094f0
 		movea.l d0,a0                                     ; $094f6
 		clr.w   d7                                        ; $094f8
@@ -170,7 +170,7 @@ L_094e6:
 		movea.l d0,a5                                     ; $0951e
 		movea.l (EraseListWrite).w,a3                     ; $09520
 		move.w  (RecordFighterMask).l,d5                  ; $09524
-L_0952a:
+DrawFighterRed_Loop:
 		movea.w (a0)+,a1                                  ; $0952a
 		move.w  (a0)+,d6                                  ; $0952c
 		beq.w   L_095ba                                   ; $0952e
@@ -188,7 +188,7 @@ L_0952a:
 		add.w   d1,d0                                     ; $09550
 		add.l   (HitMaskFightersNext).l,d0                ; $09552
 		movea.l d0,a4                                     ; $09558
-L_0955a:
+DrawFighterRed_Loop2:
 		moveq   #0,d0                                     ; $0955a
 		moveq   #0,d1                                     ; $0955c
 		moveq   #0,d2                                     ; $0955e
@@ -227,14 +227,14 @@ L_09584:
 		or.l    d2,d3                                     ; $095aa
 		move.l  d3,$78(a1)                                ; $095ac
 		adda.l  a2,a1                                     ; $095b0
-		dbra    d6,L_0955a                                ; $095b2
-		bra.w   L_0952a                                   ; $095b6
+		dbra    d6,DrawFighterRed_Loop2                   ; $095b2
+		bra.w   DrawFighterRed_Loop                       ; $095b6
 L_095ba:
 		move.l  a3,(EraseListWrite).w                     ; $095ba
 		move.b  (FighterFrame+1).w,d0                     ; $095be
 		move.b  (FighterFacing+1).w,d1                    ; $095c2
 		jsr     (DrawShadow).l                            ; $095c6
-L_095cc:
+DrawFighterRed_Exit:
 		rts                                               ; $095cc
 ; --- DrawFighterBlue: called from DrawBlast
 DrawFighterBlue:
@@ -249,7 +249,7 @@ DrawFighterBlue:
 L_095ec:
 		move.l  (a0,d0.w),d0                              ; $095ec
 		tst.l   d0                                        ; $095f0
-		beq.w   L_096ca                                   ; $095f2
+		beq.w   DrawFighterBlue_Exit                      ; $095f2
 		addi.l  #$48220,d0                                ; $095f6
 		movea.l d0,a0                                     ; $095fc
 		clr.w   d7                                        ; $095fe
@@ -265,7 +265,7 @@ L_095ec:
 		movea.l d0,a5                                     ; $09624
 		movea.l (EraseListWrite).w,a3                     ; $09626
 		move.w  (RecordFighterMask).l,d5                  ; $0962a
-L_09630:
+DrawFighterBlue_Loop:
 		movea.w (a0)+,a1                                  ; $09630
 		move.w  (a0)+,d6                                  ; $09632
 		beq.w   L_096b8                                   ; $09634
@@ -283,7 +283,7 @@ L_09630:
 		add.w   d1,d0                                     ; $09656
 		add.l   (HitMaskFightersNext).l,d0                ; $09658
 		movea.l d0,a4                                     ; $0965e
-L_09660:
+DrawFighterBlue_Loop2:
 		moveq   #0,d0                                     ; $09660
 		moveq   #0,d1                                     ; $09662
 		moveq   #0,d2                                     ; $09664
@@ -319,14 +319,14 @@ L_0968a:
 		or.l    d2,d3                                     ; $096a8
 		move.l  d3,$78(a1)                                ; $096aa
 		adda.l  a2,a1                                     ; $096ae
-		dbra    d6,L_09660                                ; $096b0
-		bra.w   L_09630                                   ; $096b4
+		dbra    d6,DrawFighterBlue_Loop2                  ; $096b0
+		bra.w   DrawFighterBlue_Loop                      ; $096b4
 L_096b8:
 		move.l  a3,(EraseListWrite).w                     ; $096b8
 		move.b  (FighterFrame+2).w,d0                     ; $096bc
 		move.b  (FighterFacing+2).w,d1                    ; $096c0
 		jsr     (DrawShadow).l                            ; $096c4
-L_096ca:
+DrawFighterBlue_Exit:
 		rts                                               ; $096ca
 HitMaskFighters:
 		dc.b	$00,$00,$00,$00	; $096cc
@@ -365,7 +365,7 @@ ClearHitMasks:
 ; --- ClearMaskBuffer: called from ClearHitMasks
 ClearMaskBuffer:
 		clr.l   d1                                        ; $09722
-L_09724:
+ClearMaskBuffer_Loop:
 		move.l  d1,(a0)+                                  ; $09724
 		move.l  d1,(a0)+                                  ; $09726
 		move.l  d1,(a0)+                                  ; $09728
@@ -376,39 +376,39 @@ L_09724:
 		move.l  d1,(a0)+                                  ; $09732
 		move.l  d1,(a0)+                                  ; $09734
 		move.l  d1,(a0)+                                  ; $09736
-		dbra    d7,L_09724                                ; $09738
+		dbra    d7,ClearMaskBuffer_Loop                   ; $09738
 		rts                                               ; $0973c
 ShowFighterMask:
 		tst.w   (RecordFighterMask).l                     ; $0973e
-		beq.w   L_09762                                   ; $09744
+		beq.w   ShowFighterMask_Exit                      ; $09744
 		movea.l (HitMaskFighters).l,a0                    ; $09748
 		lea.l   $1180(a0),a0                              ; $0974e
 		move.w  #$4f,d7                                   ; $09752
 		lea.l   $78a00.l,a1                               ; $09756
 		jsr     (CopyMaskToScreen).l                      ; $0975c
-L_09762:
+ShowFighterMask_Exit:
 		rts                                               ; $09762
 ShowSpriteMask:
 		tst.w   (RecordSpriteMask).l                      ; $09764
-		beq.w   L_09788                                   ; $0976a
+		beq.w   ShowSpriteMask_Exit                       ; $0976a
 		movea.l (HitMaskSprites).l,a0                     ; $0976e
 		lea.l   $1180(a0),a0                              ; $09774
 		lea.l   $70a00.l,a1                               ; $09778
 		move.w  #$4f,d7                                   ; $0977e
 		jsr     (CopyMaskToScreen).l                      ; $09782
-L_09788:
+ShowSpriteMask_Exit:
 		rts                                               ; $09788
 ; --- CopyMaskToScreen: called from ShowFighterMask, ShowSpriteMask
 CopyMaskToScreen:
 		move.w  #$13,d6                                   ; $0978a
-L_0978e:
+CopyMaskToScreen_Loop:
 		move.w  (a0)+,d0                                  ; $0978e
 		move.w  d0,(a1)                                   ; $09790
 		move.w  d0,$28(a1)                                ; $09792
 		move.w  d0,$50(a1)                                ; $09796
 		move.w  d0,$78(a1)                                ; $0979a
 		lea.l   $2(a1),a1                                 ; $0979e
-		dbra    d6,L_0978e                                ; $097a2
+		dbra    d6,CopyMaskToScreen_Loop                  ; $097a2
 		lea.l   $78(a1),a1                                ; $097a6
 		dbra    d7,CopyMaskToScreen                       ; $097aa
 		rts                                               ; $097ae
@@ -579,7 +579,7 @@ L_09998:
 		move.b  (a0,d2.w),d0                              ; $099a6
 		beq.b   L_0995a                                   ; $099aa
 L_099ac:
-		jmp     (L_09c60).l                               ; $099ac
+		jmp     (AnimateFighter_Exit).l                   ; $099ac
 L_099b2:
 		lea.l   (FighterFacing).w,a0                      ; $099b2
 		move.b  (a0,d2.w),d0                              ; $099b6
@@ -621,7 +621,7 @@ L_09a2c:
 		lea.l   (CurrentMove).w,a0                        ; $09a3a
 		move.b  (a0,d2.w),d0                              ; $09a3e
 		bne.w   L_09a4c                                   ; $09a42
-L_09a46:
+AnimateFighter_Loop:
 		jsr     (NextMove).l                              ; $09a46
 L_09a4c:
 		lea.l   (CurrentMove).w,a0                        ; $09a4c
@@ -633,7 +633,7 @@ L_09a4c:
 		move.b  (a0,d1.w),d3                              ; $09a64
 		cmp.w   d3,d0                                     ; $09a68
 		blt.w   L_09a74                                   ; $09a6a
-		jmp     (L_09a46).l                               ; $09a6e
+		jmp     (AnimateFighter_Loop).l                   ; $09a6e
 L_09a74:
 		lea.l   (CurrentStep).w,a0                        ; $09a74
 		move.b  (a0,d2.w),d1                              ; $09a78
@@ -704,7 +704,7 @@ L_09b5e:
 		bge.w   L_09b78                                   ; $09b70
 		addq.b  #$1,(a0,d1.w)                             ; $09b74
 L_09b78:
-		jmp     (L_09c60).l                               ; $09b78
+		jmp     (AnimateFighter_Exit).l                   ; $09b78
 L_09b7e:
 		lea.l   (StepFlags).w,a0                          ; $09b7e
 		move.b  (a0,d2.w),d0                              ; $09b82
@@ -723,7 +723,7 @@ L_09b7e:
 		move.b  (a0,d2.w),d0                              ; $09bb6
 		beq.w   L_09be6                                   ; $09bba
 L_09bbe:
-		jmp     (L_09a46).l                               ; $09bbe
+		jmp     (AnimateFighter_Loop).l                   ; $09bbe
 L_09bc4:
 		move.w  #$3,d0                                    ; $09bc4
 		lea.l   (FighterFacing).w,a0                      ; $09bc8
@@ -733,7 +733,7 @@ L_09bc4:
 L_09bd8:
 		lea.l   (FighterX).w,a0                           ; $09bd8
 		add.b   d0,(a0,d2.w)                              ; $09bdc
-		jmp     (L_09a46).l                               ; $09be0
+		jmp     (AnimateFighter_Loop).l                   ; $09be0
 L_09be6:
 		lea.l   (StepFlags).w,a0                          ; $09be6
 		move.b  (a0,d2.w),d0                              ; $09bea
@@ -767,7 +767,7 @@ L_09c48:
 		addq.b  #$1,d1                                    ; $09c56
 		lea.l   (MoveFirstStep).w,a0                      ; $09c58
 		move.b  d1,(a0,d2.w)                              ; $09c5c
-L_09c60:
+AnimateFighter_Exit:
 		rts                                               ; $09c60
 L_09c62:
 		lea.l   (CurrentStep).w,a0                        ; $09c62
@@ -782,7 +782,7 @@ L_09c62:
 		move.b  (a0,d1.w),d3                              ; $09c82
 		cmp.w   d3,d0                                     ; $09c86
 		bge.w   L_09c92                                   ; $09c88
-		jmp     (L_09a46).l                               ; $09c8c
+		jmp     (AnimateFighter_Loop).l                   ; $09c8c
 L_09c92:
 		lea.l   (CurrentStep).w,a0                        ; $09c92
 		move.b  (a0,d2.w),d1                              ; $09c96
@@ -885,10 +885,10 @@ L_09dec:
 		clr.w   d0                                        ; $09df0
 		move.b  (a0,d2.w),d0                              ; $09df2
 		cmpi.w  #$d0,d0                                   ; $09df6
-		blt.w   L_09e08                                   ; $09dfa
+		blt.w   StepMoveXFacing_Exit                      ; $09dfa
 		lea.l   (FighterX).w,a0                           ; $09dfe
 		move.b  #$10,(a0,d2.w)                            ; $09e02
-L_09e08:
+StepMoveXFacing_Exit:
 		rts                                               ; $09e08
 
 ;-----------------------------------------------------------------------------

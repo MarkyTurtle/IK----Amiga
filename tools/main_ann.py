@@ -1589,3 +1589,6 @@ REFEXPR.update({
 })
 IMM_NUMBERS += [0x0284c, 0x02912, 0x028ce,    # echo buffer offsets $F1E0, $F1EA, $F1F4
                 0x01d8c]                      # FighterFrameTable + $F600: the mirrored frames
+
+# loops and exits inside named routines get Routine_Loop / Routine_Exit names (gen_main.py)
+AUTO_BRANCH_NAMES = True

@@ -28,9 +28,9 @@ GS5_BonusBalls:
 		move.b  #$1,(CurrentFighter).w                    ; $0b736
 		lea.l   (ObjScreenPtr).w,a0                       ; $0b73c
 		move.w  #$4,d7                                    ; $0b740
-L_0b744:
+GS5_BonusBalls_Loop:
 		clr.l   (a0)+                                     ; $0b744
-		dbra    d7,L_0b744                                ; $0b746
+		dbra    d7,GS5_BonusBalls_Loop                    ; $0b746
 L_0b74a:
 		move.b  (BonusPlayer).w,d2                        ; $0b74a
 		lea.l   (HumanControlled).w,a0                    ; $0b74e
@@ -68,14 +68,14 @@ L_0b74a:
 		move.b  #$1,(BonusObjectsOn).w                    ; $0b7e2
 		move.b  #$1,(BallsRunning).w                      ; $0b7e8
 		move.b  #$ff,(RequestedMessage).w                 ; $0b7ee
-L_0b7f4:
+GS5_BonusBalls_Loop2:
 		jsr     (BallsFrame).l                            ; $0b7f4
 		move.b  (BonusPlayerHit).w,d0                     ; $0b7fa
 		bne.w   L_0b84c                                   ; $0b7fe
 		move.b  (BonusAllLaunched).w,d0                   ; $0b802
-		beq.b   L_0b7f4                                   ; $0b806
+		beq.b   GS5_BonusBalls_Loop2                      ; $0b806
 		move.b  (ObjectsInPlay).w,d0                      ; $0b808
-		bne.b   L_0b7f4                                   ; $0b80c
+		bne.b   GS5_BonusBalls_Loop2                      ; $0b80c
 		move.b  d0,(ScoreLock).w                          ; $0b80e
 		move.w  #$50,d0                                   ; $0b812
 		move.b  d0,(MessageValue).w                       ; $0b816
@@ -98,7 +98,7 @@ L_0b84c:
 		lea.l   (RequestedMove).w,a0                      ; $0b866
 		move.b  d0,(a0,d2.w)                              ; $0b86a
 		jsr     (StartMove).l                             ; $0b86e
-L_0b874:
+GS5_BonusBalls_Loop3:
 		clr.w   d0                                        ; $0b874
 		clr.w   d1                                        ; $0b876
 		clr.w   d2                                        ; $0b878
@@ -113,7 +113,7 @@ L_0b890:
 		move.b  #$14,(FramesElapsed).w                    ; $0b89a
 		jsr     (BallsFrame).l                            ; $0b8a0
 		move.b  (ObjectsInPlay).w,d0                      ; $0b8a6
-		bne.b   L_0b874                                   ; $0b8aa
+		bne.b   GS5_BonusBalls_Loop3                      ; $0b8aa
 L_0b8ac:
 		move.b  (BonusPlayer).w,d1                        ; $0b8ac
 		subq.b  #$1,d1                                    ; $0b8b0
@@ -178,9 +178,9 @@ L_0b968:
 ; --- DrawShield: called from BallsFrame
 DrawShield:
 		tst.b   (ShieldShown).w                           ; $0b97a
-		beq.w   L_0ba00                                   ; $0b97e
+		beq.w   DrawShield_Exit                           ; $0b97e
 		tst.b   (ObjFlags+4).w                            ; $0b982
-		beq.w   L_0ba00                                   ; $0b986
+		beq.w   DrawShield_Exit                           ; $0b986
 		move.w  #$1,d0                                    ; $0b98a
 		movea.l (ScreenBack).w,a1                         ; $0b98e
 		clr.w   d1                                        ; $0b992
@@ -206,11 +206,11 @@ L_0b9e0:
 		suba.l  a5,a5                                     ; $0b9e0
 		jsr     (DrawSprite).l                            ; $0b9e2
 		cmpi.b  #$1,(ShieldSprite).w                      ; $0b9e8
-		bne.w   L_0ba00                                   ; $0b9ee
+		bne.w   DrawShield_Exit                           ; $0b9ee
 		addi.w  #$10,d1                                   ; $0b9f2
 		lea.l   $2(a0),a0                                 ; $0b9f6
 		jsr     (DrawSprite).l                            ; $0b9fa
-L_0ba00:
+DrawShield_Exit:
 		rts                                               ; $0ba00
 
 ;-----------------------------------------------------------------------------
@@ -220,7 +220,7 @@ L_0ba00:
 ; Called from GS5_BonusBalls, GS7_BonusBombs
 ClearObjects:
 		clr.l   d0                                        ; $0ba02
-L_0ba04:
+ClearObjects_Loop:
 		lea.l   (ObjFlags).w,a0                           ; $0ba04
 		move.b  d0,(a0,d1.w)                              ; $0ba08
 		lea.l   (ObjVX).w,a0                              ; $0ba0c
@@ -241,7 +241,7 @@ L_0ba04:
 		move.b  d0,(a0,d1.w)                              ; $0ba48
 		lea.l   (ObjXFrac).w,a0                           ; $0ba4c
 		move.b  d0,(a0,d1.w)                              ; $0ba50
-		dbra    d1,L_0ba04                                ; $0ba54
+		dbra    d1,ClearObjects_Loop                      ; $0ba54
 		rts                                               ; $0ba58
 
 ;-----------------------------------------------------------------------------
@@ -259,11 +259,11 @@ ThudOnLanding:
 		beq.w   L_0ba82                                   ; $0ba70
 		move.w  #$e,d1                                    ; $0ba74
 		cmpi.b  #$2a,(a0,d2.w)                            ; $0ba78
-		bne.w   L_0ba8c                                   ; $0ba7e
+		bne.w   ThudOnLanding_Exit                        ; $0ba7e
 L_0ba82:
 		move.b  d1,(DelayedSfx).w                         ; $0ba82
 		move.b  #$3,(DelayedSfxTimer).w                   ; $0ba86
-L_0ba8c:
+ThudOnLanding_Exit:
 		rts                                               ; $0ba8c
 
 ;-----------------------------------------------------------------------------
@@ -276,13 +276,13 @@ L_0ba8c:
 ; Called from VBlank
 BallsVBlank:
 		cmpi.b  #$5,(GameState).w                         ; $0ba8e
-		bne.w   L_0bc5c                                   ; $0ba94
+		bne.w   BallsVBlank_Exit                          ; $0ba94
 		clr.w   d0                                        ; $0ba98
 		clr.w   d1                                        ; $0ba9a
 		clr.w   d2                                        ; $0ba9c
 		move.b  (BallsRunning).w,d0                       ; $0ba9e
 		bne.w   L_0baac                                   ; $0baa2
-		jmp     (L_0bc5c).l                               ; $0baa6
+		jmp     (BallsVBlank_Exit).l                      ; $0baa6
 L_0baac:
 		jsr     (BallCollisions).l                        ; $0baac
 		clr.b   (ObjectsInPlay).w                         ; $0bab2
@@ -389,11 +389,11 @@ L_0bc3a:
 		subq.b  #$1,(ObjectIndex).w                       ; $0bc3a
 		bpl.w   L_0babc                                   ; $0bc3e
 		move.b  (BonusObjectsOn).w,d0                     ; $0bc42
-		beq.w   L_0bc5c                                   ; $0bc46
+		beq.w   BallsVBlank_Exit                          ; $0bc46
 		jsr     (DrawBalls).l                             ; $0bc4a
 		jsr     (DrawBallShadows).l                       ; $0bc50
 		jsr     (LaunchBall).l                            ; $0bc56
-L_0bc5c:
+BallsVBlank_Exit:
 		rts                                               ; $0bc5c
 BonusFallMoves:
 		dc.b	$11,$12	; $0bc5e
@@ -424,15 +424,15 @@ L_0bca2:
 		lea.l   (ObjFlags).w,a0                           ; $0bca2
 		move.b  (a0,d1.w),d0                              ; $0bca6
 		andi.w  #$20,d0                                   ; $0bcaa
-		beq.w   L_0bcd2                                   ; $0bcae
+		beq.w   SpinBall_Exit                             ; $0bcae
 		lea.l   (ObjType).w,a0                            ; $0bcb2
 		move.b  (FrameCounter).w,d0                       ; $0bcb6
 		andi.w  #$7,d0                                    ; $0bcba
-		bne.w   L_0bcd2                                   ; $0bcbe
+		bne.w   SpinBall_Exit                             ; $0bcbe
 		move.b  (a0,d1.w),d0                              ; $0bcc2
 		lea.l   (BallTypeCycle).l,a4                      ; $0bcc6
 		move.b  (a4,d0.w),(a0,d1.w)                       ; $0bccc
-L_0bcd2:
+SpinBall_Exit:
 		rts                                               ; $0bcd2
 BallTypeCycle:
 		dc.b	$01,$00,$02,$03,$04,$05,$06,$07	; $0bcd4
@@ -561,7 +561,7 @@ L_0be6e:
 		clr.b   (a0,d1.w)                                 ; $0be72
 		clr.b   -$1e(a0,d1.w)                             ; $0be76
 		clr.b   $3c(a0,d1.w)                              ; $0be7a
-		jmp     (L_0beb0).l                               ; $0be7e
+		jmp     (MoveObject_Exit).l                       ; $0be7e
 L_0be84:
 		lea.l   (ObjXFrac).w,a0                           ; $0be84
 		move.b  (a0,d1.w),d0                              ; $0be88
@@ -576,7 +576,7 @@ L_0be84:
 		bge.b   L_0be6e                                   ; $0bea8
 		cmpi.w  #$3,d0                                    ; $0beaa
 		blt.b   L_0be6e                                   ; $0beae
-L_0beb0:
+MoveObject_Exit:
 		rts                                               ; $0beb0
 ; --- NegateVY: called from BallsVBlank, FragmentHitsPlayer, MoveObject
 NegateVY:
@@ -645,7 +645,7 @@ LaunchBall:
 		clr.w   d1                                        ; $0bf40
 		clr.w   d2                                        ; $0bf42
 		move.b  (BonusPlayerHit).w,d0                     ; $0bf44
-		bne.w   L_0c122                                   ; $0bf48
+		bne.w   LaunchBall_Exit                           ; $0bf48
 		move.b  (LaunchTimer).w,d0                        ; $0bf4c
 		cmpi.w  #$2c,d0                                   ; $0bf50
 		bge.w   L_0bf78                                   ; $0bf54
@@ -656,23 +656,23 @@ LaunchBall:
 		move.b  (BallSpeed).w,d3                          ; $0bf68
 		addx.b  d3,d0                                     ; $0bf6c
 		move.b  d0,(LaunchTimer).w                        ; $0bf6e
-		jmp     (L_0c122).l                               ; $0bf72
+		jmp     (LaunchBall_Exit).l                       ; $0bf72
 L_0bf78:
 		move.w  #$3,d1                                    ; $0bf78
-L_0bf7c:
+LaunchBall_Loop:
 		lea.l   (ObjFlags).w,a0                           ; $0bf7c
 		move.b  (a0,d1.w),d0                              ; $0bf80
 		beq.w   L_0bf92                                   ; $0bf84
 		subq.b  #$1,d1                                    ; $0bf88
-		bpl.b   L_0bf7c                                   ; $0bf8a
-		jmp     (L_0c122).l                               ; $0bf8c
+		bpl.b   LaunchBall_Loop                           ; $0bf8a
+		jmp     (LaunchBall_Exit).l                       ; $0bf8c
 L_0bf92:
 		move.b  d1,(ObjectIndex).w                        ; $0bf92
 		move.b  (BonusLaunched).w,d0                      ; $0bf96
 		cmpi.b  #$40,d0                                   ; $0bf9a
 		blt.w   L_0bfae                                   ; $0bf9e
 		move.b  #$1,(BonusAllLaunched).w                  ; $0bfa2
-		jmp     (L_0c122).l                               ; $0bfa8
+		jmp     (LaunchBall_Exit).l                       ; $0bfa8
 L_0bfae:
 		addq.b  #$1,(BonusLaunched).w                     ; $0bfae
 		clr.w   d1                                        ; $0bfb2
@@ -757,7 +757,7 @@ L_0c0b2:
 		lea.l   (BallPlainSlots).l,a0                     ; $0c0d4
 		move.b  (a0,d2.w),d3                              ; $0c0da
 		cmp.w   d3,d0                                     ; $0c0de
-		blt.w   L_0c122                                   ; $0c0e0
+		blt.w   LaunchBall_Exit                           ; $0c0e0
 		lea.l   (ObjFlags).w,a0                           ; $0c0e4
 		move.b  #$31,(a0,d1.w)                            ; $0c0e8
 		move.b  (FrameCounter).w,d0                       ; $0c0ee
@@ -771,7 +771,7 @@ L_0c0b2:
 		lea.l   (BallStartY).l,a0                         ; $0c112
 		lea.l   (ObjY).w,a1                               ; $0c118
 		move.b  (a0,d2.w),(a1,d1.w)                       ; $0c11c
-L_0c122:
+LaunchBall_Exit:
 		rts                                               ; $0c122
 BallStartY:
 		dc.b	$20,$30,$40,$20,$30,$40,$20,$20	; $0c124
@@ -795,10 +795,10 @@ DrawBallShadows:
 		addi.l  #$7800,d7                                 ; $0c170
 		subq.l  #$4,d7                                    ; $0c176
 		movea.l d7,a6                                     ; $0c178
-L_0c17a:
+DrawBallShadows_Loop:
 		jsr     (DrawObjShadow).l                         ; $0c17a
 		subq.b  #$1,(ObjectIndex).w                       ; $0c180
-		bpl.b   L_0c17a                                   ; $0c184
+		bpl.b   DrawBallShadows_Loop                      ; $0c184
 		rts                                               ; $0c186
 ; --- DrawBombShadow: called from DrawBomb
 DrawBombShadow:
@@ -839,7 +839,7 @@ L_0c1f2:
 		lea.l   (ObjShadowPtr).w,a3                       ; $0c1fe
 		clr.l   (a3,d5.w)                                 ; $0c202
 		cmpi.w  #$8,d0                                    ; $0c206
-		bge.w   L_0c2c4                                   ; $0c20a
+		bge.w   DrawObjShadow_Exit                        ; $0c20a
 		add.w   d0,d0                                     ; $0c20e
 		lea.l   (ShadowShape).l,a0                        ; $0c210
 		suba.w  d0,a0                                     ; $0c216
@@ -851,14 +851,14 @@ L_0c1f2:
 		bge.w   L_0c240                                   ; $0c22c
 		lea.l   (EdgeMaskLeft).l,a4                       ; $0c230
 		cmpi.w  #$8,d1                                    ; $0c236
-		blt.w   L_0c2c4                                   ; $0c23a
+		blt.w   DrawObjShadow_Exit                        ; $0c23a
 		bra.b   L_0c256                                   ; $0c23e
 L_0c240:
 		cmpi.w  #$a8,d1                                   ; $0c240
 		blt.w   L_0c256                                   ; $0c244
 		lea.l   (EdgeMaskRight).l,a4                      ; $0c248
 		cmpi.w  #$b0,d1                                   ; $0c24e
-		bge.w   L_0c2c4                                   ; $0c252
+		bge.w   DrawObjShadow_Exit                        ; $0c252
 L_0c256:
 		move.b  d1,d7                                     ; $0c256
 		andi.w  #$7,d7                                    ; $0c258
@@ -869,16 +869,16 @@ L_0c256:
 		adda.w  d1,a1                                     ; $0c266
 		move.w  #$7,d6                                    ; $0c268
 		cmpi.b  #$7,(GameState).w                         ; $0c26c
-		bne.w   L_0c294                                   ; $0c272
+		bne.w   DrawObjShadow_Loop                        ; $0c272
 		move.b  (ObjectIndex).w,d1                        ; $0c276
 		lea.l   (ObjVX).w,a5                              ; $0c27a
 		move.b  (a5,d1.w),d0                              ; $0c27e
 		or.b    $a(a5,d1.w),d0                            ; $0c282
-		beq.w   L_0c294                                   ; $0c286
+		beq.w   DrawObjShadow_Loop                        ; $0c286
 		asl.w   #$2,d1                                    ; $0c28a
 		lea.l   (ObjShadowPtr).w,a5                       ; $0c28c
 		move.l  a1,(a5,d1.w)                              ; $0c290
-L_0c294:
+DrawObjShadow_Loop:
 		moveq   #0,d0                                     ; $0c294
 		move.w  (a0)+,d0                                  ; $0c296
 		move.l  (a4),d4                                   ; $0c298
@@ -898,8 +898,8 @@ L_0c294:
 		or.w    d0,d5                                     ; $0c2b6
 		move.w  d5,$2(a1)                                 ; $0c2b8
 		lea.l   $a0(a1),a1                                ; $0c2bc
-		dbra    d6,L_0c294                                ; $0c2c0
-L_0c2c4:
+		dbra    d6,DrawObjShadow_Loop                     ; $0c2c0
+DrawObjShadow_Exit:
 		rts                                               ; $0c2c4
 ; --- DrawBalls: called from BallsVBlank
 DrawBalls:
@@ -913,7 +913,7 @@ DrawBalls:
 		lea.l   (ObjY).w,a3                               ; $0c2dc
 		lea.l   (ObjScreenPtr).w,a6                       ; $0c2e0
 		move.w  #$3,d3                                    ; $0c2e4
-L_0c2e8:
+DrawBalls_Loop:
 		movea.l #SpriteSheetPicture+$1860,a0              ; $0c2e8
 		move.b  (a2,d3.w),d1                              ; $0c2ee
 		move.b  -$a(a2,d3.w),d4                           ; $0c2f2
@@ -933,7 +933,7 @@ L_0c2e8:
 		move.w  d3,d4                                     ; $0c31e
 		asl.w   #$2,d4                                    ; $0c320
 		move.l  a1,(a6,d4.w)                              ; $0c322
-		dbra    d3,L_0c2e8                                ; $0c326
+		dbra    d3,DrawBalls_Loop                         ; $0c326
 		rts                                               ; $0c32a
 
 ;-----------------------------------------------------------------------------
@@ -947,10 +947,10 @@ BallCollisions:
 		lea.l   (ObjHitShield).w,a1                       ; $0c330
 		clr.w   d0                                        ; $0c334
 		move.b  #$3,d0                                    ; $0c336
-L_0c33a:
+BallCollisions_Loop:
 		clr.b   (a0,d0.w)                                 ; $0c33a
 		clr.b   (a1,d0.w)                                 ; $0c33e
-		dbra    d0,L_0c33a                                ; $0c342
+		dbra    d0,BallCollisions_Loop                    ; $0c342
 		clr.w   d1                                        ; $0c346
 		clr.w   d2                                        ; $0c348
 		move.w  #$b,d6                                    ; $0c34a
@@ -959,7 +959,7 @@ L_0c33a:
 		lea.l   (ObjY).w,a3                               ; $0c354
 		lea.l   (ObjScreenPtr).w,a4                       ; $0c358
 		move.w  #$3,d3                                    ; $0c35c
-L_0c360:
+BallCollisions_Loop2:
 		move.w  d3,d4                                     ; $0c360
 		asl.w   #$2,d4                                    ; $0c362
 		move.l  (a4,d4.w),d4                              ; $0c364
@@ -1001,7 +1001,7 @@ L_0c3d6:
 		lea.l   (ObjHitShield).w,a1                       ; $0c3dc
 		move.b  #$1,(a1,d3.w)                             ; $0c3e0
 L_0c3e6:
-		dbra    d3,L_0c360                                ; $0c3e6
+		dbra    d3,BallCollisions_Loop2                   ; $0c3e6
 		rts                                               ; $0c3ea
 
 ;-----------------------------------------------------------------------------
@@ -1016,7 +1016,7 @@ ShieldControl:
 		clr.w   d1                                        ; $0c3ee
 		clr.w   d2                                        ; $0c3f0
 		tst.b   (BonusPlayerHit).w                        ; $0c3f2
-		bne.w   L_0c4bc                                   ; $0c3f6
+		bne.w   ShieldControl_Exit                        ; $0c3f6
 		move.b  (BonusPlayer).w,d2                        ; $0c3fa
 		lea.l   (Joy1State).w,a0                          ; $0c3fe
 		move.b  (a0,d2.w),d0                              ; $0c402
@@ -1060,7 +1060,7 @@ L_0c452:
 		lea.l   (FighterX).w,a1                           ; $0c4ac
 		move.b  (a0,d1.w),(a1,d2.w)                       ; $0c4b0
 		andi.b  #$f8,(a1,d2.w)                            ; $0c4b6
-L_0c4bc:
+ShieldControl_Exit:
 		rts                                               ; $0c4bc
 ShieldJoyDir:
 		dc.b	$00,$00,$00,$00,$00,$06,$04,$05,$00,$02,$00,$01,$00,$08,$07,$03	; $0c4be

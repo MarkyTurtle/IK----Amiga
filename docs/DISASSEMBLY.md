@@ -26,7 +26,7 @@ The companion documents are:
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Data labels | none left as `D_xxxxx`: every variable and table has a name, or is written as an offset into a named array or picture |
-| Not yet | local branch targets keep `L_xxxxx` labels; a few guesses are marked in the docs |
+| Not yet | 611 other branch targets inside routines keep `L_xxxxx` labels; a few guesses are marked in the docs |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -87,7 +87,9 @@ tools/main_ann.py ──────────────┼──> tools/gen
    Everything not reached is treated as data. About 40 KB is code, in two blocks:
    `$600`–`$D5D3` and `$1894C`–`$1C18D`.
 2. **`gen_main.py`** writes labelled source vasm can assemble:
-   - branch targets become `L_xxxxx`;
+   - branch targets become `L_xxxxx`, except that inside a named routine a loop head
+     (reached by a backward branch that its code flows into) is `Routine_Loop`, and a
+     target that only returns is `Routine_Exit` (`AUTO_BRANCH_NAMES`: 209 of them);
    - referenced data becomes `D_xxxxx` until it is named (every one is named now);
    - an address inside an array, inside an `incbin` picture or inside an instruction is
      written as `Name+offset` (`HumanControlled+1`, `SpriteSheetPicture+$5b58`), with no

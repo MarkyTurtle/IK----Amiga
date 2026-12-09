@@ -272,7 +272,7 @@ ShowMessage:
 		blt.w   L_08a54                                   ; $08a3e
 		move.b  #$3,(BubbleWidth).w                       ; $08a42
 		jsr     (ClearMessage).l                          ; $08a48
-		jmp     (L_08c28).l                               ; $08a4e
+		jmp     (ShowMessage_Exit).l                      ; $08a4e
 L_08a54:
 		clr.b   (TextDoubleHeight).w                      ; $08a54
 		clr.b   (SavedTextRow).w                          ; $08a58
@@ -300,11 +300,11 @@ L_08a9c:
 		cmpi.w  #$a,d0                                    ; $08aa8
 		bge.w   L_08ac6                                   ; $08aac
 		move.b  d0,d1                                     ; $08ab0
-L_08ab2:
+ShowMessage_Loop:
 		move.b  #$40,d0                                   ; $08ab2
 		jsr     (DrawChar).l                              ; $08ab6
 		subq.b  #$1,d1                                    ; $08abc
-		bne.b   L_08ab2                                   ; $08abe
+		bne.b   ShowMessage_Loop                          ; $08abe
 		jmp     (L_08c1a).l                               ; $08ac0
 L_08ac6:
 		cmpi.w  #$a,d0                                    ; $08ac6
@@ -324,7 +324,7 @@ L_08ac6:
 		move.w  d0,-(a7)                                  ; $08b00
 		lea.l   (NameColours).l,a0                        ; $08b02
 		move.b  (a0,d2.w),(TextColour).w                  ; $08b08
-L_08b0e:
+ShowMessage_Loop2:
 		move.b  (NameCharIndex).w,d2                      ; $08b0e
 		lea.l   (PlayerNames).l,a0                        ; $08b12
 		tst.w   (Language).w                              ; $08b18
@@ -335,7 +335,7 @@ L_08b26:
 		jsr     (DrawChar).l                              ; $08b2a
 		addq.b  #$1,(NameCharIndex).w                     ; $08b30
 		subq.b  #$1,d1                                    ; $08b34
-		bne.b   L_08b0e                                   ; $08b36
+		bne.b   ShowMessage_Loop2                         ; $08b36
 		move.w  (a7)+,d0                                  ; $08b38
 		move.b  d0,(TextColour).w                         ; $08b3a
 		jmp     (L_08c1a).l                               ; $08b3e
@@ -358,7 +358,7 @@ L_08b60:
 L_08b86:
 		cmpi.w  #$9b,d0                                   ; $08b86
 		bne.w   L_08b94                                   ; $08b8a
-		jmp     (L_08c28).l                               ; $08b8e
+		jmp     (ShowMessage_Exit).l                      ; $08b8e
 L_08b94:
 		cmpi.w  #$9c,d0                                   ; $08b94
 		bne.w   L_08bbe                                   ; $08b98
@@ -399,9 +399,9 @@ L_08bfc:
 		jmp     (L_08bb4).l                               ; $08c14
 L_08c1a:
 		addq.b  #$1,(MsgCharCount).w                      ; $08c1a
-		bmi.w   L_08c28                                   ; $08c1e
+		bmi.w   ShowMessage_Exit                          ; $08c1e
 		jmp     (L_08a9c).l                               ; $08c22
-L_08c28:
+ShowMessage_Exit:
 		rts                                               ; $08c28
 
 ;-----------------------------------------------------------------------------
@@ -433,7 +433,7 @@ DrawChar:
 		lea.l   (TextColourTable).l,a2                    ; $08c6e
 		movem.w (a2,d0.w),d4-d7                           ; $08c74
 		clr.w   d1                                        ; $08c7a
-L_08c7c:
+DrawChar_Loop:
 		move.b  (a1,d1.w),d0                              ; $08c7c
 		moveq   #0,d3                                     ; $08c80
 		jsr     (PlotBubbleByte).l                        ; $08c82
@@ -443,7 +443,7 @@ L_08c7c:
 L_08c96:
 		addq.b  #$1,d1                                    ; $08c96
 		cmp.w   #$5,d1                                    ; $08c98
-		blt.b   L_08c7c                                   ; $08c9c
+		blt.b   DrawChar_Loop                             ; $08c9c
 		addq.b  #$1,(TextColumn).w                        ; $08c9e
 		movem.l (a7)+,d0-d2                               ; $08ca2
 		rts                                               ; $08ca6
@@ -457,8 +457,8 @@ L_08c96:
 DrawBubble:
 		move.b  (BubbleWidth).w,d0                        ; $08ca8
 		subq.b  #$2,d0                                    ; $08cac
-		beq.w   L_08d5c                                   ; $08cae
-		bmi.w   L_08d5c                                   ; $08cb2
+		beq.w   DrawBubble_Exit                           ; $08cae
+		bmi.w   DrawBubble_Exit                           ; $08cb2
 		move.b  d0,(AiRowOffset).w                        ; $08cb6
 		move.b  (BubbleColumn).w,(AiPick).w               ; $08cba
 		move.b  (TextColour).w,d0                         ; $08cc0
@@ -476,14 +476,14 @@ DrawBubble:
 		move.w  #$0,d3                                    ; $08cf8
 		move.w  #$1,d0                                    ; $08cfc
 		jsr     (PlotBubbleByte).l                        ; $08d00
-L_08d06:
+DrawBubble_Loop:
 		addq.b  #$1,(AiPick).w                            ; $08d06
 		jsr     (BubbleAddress).l                         ; $08d0a
 		move.w  #$14,d3                                   ; $08d10
 		move.w  #$ff,d0                                   ; $08d14
 		jsr     (PlotBubbleByte).l                        ; $08d18
 		subq.b  #$1,(AiRowOffset).w                       ; $08d1e
-		bne.b   L_08d06                                   ; $08d22
+		bne.b   DrawBubble_Loop                           ; $08d22
 		addq.b  #$1,(AiPick).w                            ; $08d24
 		jsr     (BubbleAddress).l                         ; $08d28
 		move.w  #$0,d3                                    ; $08d2e
@@ -496,7 +496,7 @@ L_08d06:
 		move.w  #$80,d0                                   ; $08d4e
 		jsr     (PlotBubbleByte).l                        ; $08d52
 		jsr     (DrawBubbleTail).w                        ; $08d58
-L_08d5c:
+DrawBubble_Exit:
 		rts                                               ; $08d5c
 ; --- BubbleAddress: called from DrawBubble
 BubbleAddress:
@@ -509,7 +509,7 @@ BubbleAddress:
 ; --- PlotBubbleByte: called from DrawBubble, DrawChar
 PlotBubbleByte:
 		movem.w d0-d3,-(a7)                               ; $08d72
-L_08d76:
+PlotBubbleByte_Loop:
 		move.w  d0,d1                                     ; $08d76
 		not.w   d1                                        ; $08d78
 		and.b   (a0),d1                                   ; $08d7a
@@ -539,7 +539,7 @@ L_08d76:
 		or.w    d2,d1                                     ; $08db4
 		move.b  d1,$78(a0)                                ; $08db6
 		lea.l   $a0(a0),a0                                ; $08dba
-		dbra    d3,L_08d76                                ; $08dbe
+		dbra    d3,PlotBubbleByte_Loop                    ; $08dbe
 		movem.w (a7)+,d0-d3                               ; $08dc2
 		rts                                               ; $08dc6
 ; --- RestoreMessageBand: called from GS4_HallOfFame, HofDemo
@@ -559,7 +559,7 @@ RestoreMessageBandBack:
 		adda.l  (ScreenBack).w,a6                         ; $08ddc
 		adda.l  #ArenaPicture,a5                          ; $08de0
 		move.w  #$14,d7                                   ; $08de6
-L_08dea:
+RestoreMessageBandBack_Loop:
 		movem.l (a5)+,d0-d6/a0-a2                         ; $08dea
 		movem.l d0-d6/a0-a2,(a6)                          ; $08dee
 		movem.l (a5)+,d0-d6/a0-a2                         ; $08df2
@@ -569,7 +569,7 @@ L_08dea:
 		movem.l (a5)+,d0-d6/a0-a2                         ; $08e06
 		movem.l d0-d6/a0-a2,$78(a6)                       ; $08e0a
 		lea.l   $a0(a6),a6                                ; $08e10
-		dbra    d7,L_08dea                                ; $08e14
+		dbra    d7,RestoreMessageBandBack_Loop            ; $08e14
 		movem.l (a7)+,d0-d7/a0-a6                         ; $08e18
 		rts                                               ; $08e1c
 TextColourTable:
@@ -664,7 +664,7 @@ DrawDazedStars:
 		move.w  (DrawingFighter).w,d0                     ; $091d6
 		lea.l   (DownTimer).w,a0                          ; $091da
 		tst.b   (a0,d0.w)                                 ; $091de
-		beq.w   L_0928e                                   ; $091e2
+		beq.w   DrawDazedStars_Exit                       ; $091e2
 		lea.l   (StarPhase).w,a0                          ; $091e6
 		addq.b  #$1,(a0,d0.w)                             ; $091ea
 		cmpi.b  #$5,(a0,d0.w)                             ; $091ee
@@ -681,7 +681,7 @@ L_091fc:
 		beq.w   L_09226                                   ; $09216
 		addq.w  #$2,d3                                    ; $0921a
 		cmpi.w  #$2f,(DrawingFrame).w                     ; $0921c
-		bne.w   L_0928e                                   ; $09222
+		bne.w   DrawDazedStars_Exit                       ; $09222
 L_09226:
 		lea.l   (FighterFacing).w,a0                      ; $09226
 		tst.b   (a0,d0.w)                                 ; $0922a
@@ -711,7 +711,7 @@ L_09234:
 		addq.w  #$8,d1                                    ; $09284
 		movea.l a6,a0                                     ; $09286
 		jsr     (DrawSpriteW).l                           ; $09288
-L_0928e:
+DrawDazedStars_Exit:
 		rts                                               ; $0928e
 
 ;-----------------------------------------------------------------------------
@@ -728,7 +728,7 @@ DrawScorePopup:
 		lea.l   (PopupTimer).w,a0                         ; $09298
 		move.w  (DrawingFighter).w,d0                     ; $0929c
 		tst.b   (a0,d0.w)                                 ; $092a0
-		beq.w   L_092fc                                   ; $092a4
+		beq.w   DrawScorePopup_Exit                       ; $092a4
 		lea.l   (PopupValue).w,a0                         ; $092a8
 		clr.l   d3                                        ; $092ac
 		move.b  (a0,d0.w),d3                              ; $092ae
@@ -752,7 +752,7 @@ DrawScorePopup:
 		addq.w  #$8,d1                                    ; $092f0
 		lea.l   $2(a0),a0                                 ; $092f2
 		jsr     (DrawSpriteW).l                           ; $092f6
-L_092fc:
+DrawScorePopup_Exit:
 		rts                                               ; $092fc
 
 ;-----------------------------------------------------------------------------
@@ -764,13 +764,13 @@ DrawImpactFlash:
 		lea.l   (ImpactFlash).w,a0                        ; $092fe
 		move.w  (DrawingFighter).w,d0                     ; $09302
 		tst.b   (a0,d0.w)                                 ; $09306
-		beq.w   L_09364                                   ; $0930a
+		beq.w   DrawImpactFlash_Exit                      ; $0930a
 		clr.l   d3                                        ; $0930e
 		move.w  (DrawingFrame).w,d3                       ; $09310
 		cmpi.w  #$28,d3                                   ; $09314
-		blt.w   L_09364                                   ; $09318
+		blt.w   DrawImpactFlash_Exit                      ; $09318
 		cmpi.w  #$2b,d3                                   ; $0931c
-		bge.w   L_09364                                   ; $09320
+		bge.w   DrawImpactFlash_Exit                      ; $09320
 		subi.w  #$28,d3                                   ; $09324
 		mulu.w  #$4,d3                                    ; $09328
 		addi.l  #$23860,d3                                ; $0932c
@@ -788,5 +788,5 @@ DrawImpactFlash:
 		addq.w  #$8,d1                                    ; $0935a
 		movea.l a6,a0                                     ; $0935c
 		jsr     (DrawSpriteW).l                           ; $0935e
-L_09364:
+DrawImpactFlash_Exit:
 		rts                                               ; $09364

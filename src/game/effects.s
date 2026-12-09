@@ -33,7 +33,7 @@ RestoreFightAreaBack:
 		adda.l  #$4920,a0                                 ; $0adfe
 		adda.l  #$4920,a1                                 ; $0ae04
 		move.w  #$52,d7                                   ; $0ae0a
-L_0ae0e:
+RestoreFightAreaBack_Loop:
 		movem.l (a1),d0-d6/a2-a4                          ; $0ae0e
 		movem.l d0-d6/a2-a4,(a0)                          ; $0ae12
 		movem.l $28(a1),d0-d6/a2-a4                       ; $0ae16
@@ -44,7 +44,7 @@ L_0ae0e:
 		movem.l d0-d6/a2-a4,$78(a0)                       ; $0ae34
 		lea.l   $a0(a0),a0                                ; $0ae3a
 		lea.l   $a0(a1),a1                                ; $0ae3e
-		dbra    d7,L_0ae0e                                ; $0ae42
+		dbra    d7,RestoreFightAreaBack_Loop              ; $0ae42
 		rts                                               ; $0ae46
 		dc.b	$4e,$75	; $0ae48
 
@@ -66,7 +66,7 @@ EraseListed:
 		move.w  (RecordFighterMask).l,d4                  ; $0ae5e
 		move.w  (RecordSpriteMask).l,d5                   ; $0ae64
 		clr.l   d6                                        ; $0ae6a
-L_0ae6c:
+EraseListed_Loop:
 		addq.w  #$1,d3                                    ; $0ae6c
 		cmpi.w  #$3c,d3                                   ; $0ae6e
 		bge.w   L_0aef8                                   ; $0ae72
@@ -90,7 +90,7 @@ L_0ae6c:
 		andi.l  #$7ffe,d0                                 ; $0aeae
 		addi.l  #$2c5ca,d0                                ; $0aeb4
 		movea.l d0,a1                                     ; $0aeba
-L_0aebc:
+EraseListed_Loop2:
 		move.l  (a1),(a0)                                 ; $0aebc
 		move.l  $28(a1),$28(a0)                           ; $0aebe
 		move.l  $50(a1),$50(a0)                           ; $0aec4
@@ -107,8 +107,8 @@ L_0aedc:
 L_0aee8:
 		lea.l   $a0(a0),a0                                ; $0aee8
 		lea.l   $a0(a1),a1                                ; $0aeec
-		dbra    d1,L_0aebc                                ; $0aef0
-		bra.w   L_0ae6c                                   ; $0aef4
+		dbra    d1,EraseListed_Loop2                      ; $0aef0
+		bra.w   EraseListed_Loop                          ; $0aef4
 L_0aef8:
 		jsr     (ClearEraseList).l                        ; $0aef8
 		rts                                               ; $0aefe
@@ -154,7 +154,7 @@ ClearShadowStripAt:
 		lea.l   $7800(a0),a0                              ; $0af56
 		move.w  #$7,d1                                    ; $0af5a
 		moveq   #0,d0                                     ; $0af5e
-L_0af60:
+ClearShadowStripAt_Loop:
 		move.l  d0,(a0)+                                  ; $0af60
 		move.l  d0,(a0)+                                  ; $0af62
 		move.l  d0,(a0)+                                  ; $0af64
@@ -166,7 +166,7 @@ L_0af60:
 		move.l  d0,(a0)+                                  ; $0af70
 		move.l  d0,(a0)+                                  ; $0af72
 		lea.l   $78(a0),a0                                ; $0af74
-		dbra    d1,L_0af60                                ; $0af78
+		dbra    d1,ClearShadowStripAt_Loop                ; $0af78
 		rts                                               ; $0af7c
 
 ;-----------------------------------------------------------------------------
@@ -176,7 +176,7 @@ L_0af60:
 ; Called from DrawFighterBlue, DrawFighterRed, DrawFighterWhite
 DrawShadow:
 		cmpi.b  #$8,(GameState).w                         ; $0af7e
-		beq.w   L_0b008                                   ; $0af84
+		beq.w   DrawShadow_Exit                           ; $0af84
 		andi.w  #$ff,d0                                   ; $0af88
 		andi.w  #$ff,d1                                   ; $0af8c
 		mulu.w  #$50,d0                                   ; $0af90
@@ -188,7 +188,7 @@ L_0afa6:
 		lea.l   (a0,d0.w),a0                              ; $0afa6
 		lea.l   $3c00(a5),a1                              ; $0afaa
 		move.w  #$7,d6                                    ; $0afae
-L_0afb2:
+DrawShadow_Loop:
 		moveq   #0,d0                                     ; $0afb2
 		moveq   #0,d1                                     ; $0afb4
 		moveq   #0,d2                                     ; $0afb6
@@ -220,8 +220,8 @@ L_0afb2:
 		or.w    d3,$8(a1)                                 ; $0aff8
 		or.w    d4,$a(a1)                                 ; $0affc
 		lea.l   $a0(a1),a1                                ; $0b000
-		dbra    d6,L_0afb2                                ; $0b004
-L_0b008:
+		dbra    d6,DrawShadow_Loop                        ; $0b004
+DrawShadow_Exit:
 		rts                                               ; $0b008
 
 ;-----------------------------------------------------------------------------

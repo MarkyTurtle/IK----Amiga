@@ -16,7 +16,7 @@ GS1_Fight:
 		jsr     (BoutContinues).l                         ; $01e4a
 		bne.w   L_01e5c                                   ; $01e50
 		move.b  #$3,(GameState).w                         ; $01e54  bout over -> GS3_BoutOver
-		bra.b   L_01ea0                                   ; $01e5a
+		bra.b   GS1_Fight_Exit                            ; $01e5a
 L_01e5c:
 		jsr     (FighterControl).l                        ; $01e5c
 		tst.w   (CodeMsgTimer).w                          ; $01e62
@@ -31,9 +31,9 @@ L_01e86:
 		jsr     (CheckHits).l                             ; $01e86
 		jsr     (SfxFromAnimation).w                      ; $01e8c
 		jsr     (CheckPauseKey).l                         ; $01e90
-		bne.w   L_01ea0                                   ; $01e96
+		bne.w   GS1_Fight_Exit                            ; $01e96
 		move.b  #$6,(GameState).w                         ; $01e9a  space bar -> GS6_PauseMode
-L_01ea0:
+GS1_Fight_Exit:
 		rts                                               ; $01ea0
 ; --- CodeMessageFrame: called from GS1_Fight, WaitMessage
 CodeMessageFrame:
@@ -82,10 +82,10 @@ ShowCodeMessage:
 		move.w  (CodeMsgTimer).w,d6                       ; $01f3a
 		cmpi.w  #$32,d6                                   ; $01f3e
 		bgt.w   L_01f4e                                   ; $01f42
-L_01f46:
+ShowCodeMessage_Loop:
 		move.l  d0,(a0)+                                  ; $01f46
-		subq.l  #$1,(L_01366).w                           ; $01f48
-		bne.b   L_01f46                                   ; $01f4c
+		subq.l  #$1,(MusicTick_Exit).w                    ; $01f48
+		bne.b   ShowCodeMessage_Loop                      ; $01f4c
 L_01f4e:
 		lea.l   (CodeMessages).l,a0                       ; $01f4e
 		tst.w   (Language).w                              ; $01f54
@@ -96,12 +96,12 @@ L_01f62:
 		bne.w   L_01f76                                   ; $01f66
 		clr.w   (CodeMsgTimer).w                          ; $01f6a
 		clr.w   (CodeMsgNumber).w                         ; $01f6e
-		bra.w   L_0200c                                   ; $01f72
+		bra.w   ShowCodeMessage_Exit                      ; $01f72
 L_01f76:
 		movea.l d0,a0                                     ; $01f76
 		move.w  #$258,(CharBase).w                        ; $01f78
 		move.w  #$a0,(TextLineBytes).w                    ; $01f7e
-L_01f84:
+ShowCodeMessage_Loop2:
 		move.w  (CharBase).w,(CodeMsgLine).w              ; $01f84
 		clr.w   d2                                        ; $01f8a
 L_01f8c:
@@ -112,10 +112,10 @@ L_01f8c:
 		move.w  (CodeMsgLine).w,d1                        ; $01f98
 		addi.w  #$28,d1                                   ; $01f9c
 		move.w  d1,(CharBase).w                           ; $01fa0
-		bra.b   L_01f84                                   ; $01fa4
+		bra.b   ShowCodeMessage_Loop2                     ; $01fa4
 L_01fa6:
 		cmpi.w  #$9b,d0                                   ; $01fa6
-		beq.w   L_0200c                                   ; $01faa
+		beq.w   ShowCodeMessage_Exit                      ; $01faa
 		cmpi.w  #$14,d0                                   ; $01fae
 		bgt.w   L_01fba                                   ; $01fb2
 		add.w   d0,d2                                     ; $01fb6
@@ -146,7 +146,7 @@ L_01ff6:
 L_02008:
 		addq.w  #$1,d2                                    ; $02008
 		bra.b   L_01f8c                                   ; $0200a
-L_0200c:
+ShowCodeMessage_Exit:
 		rts                                               ; $0200c
 CodeMessages:
 		dc.l	CodeMsg00		; $0200e

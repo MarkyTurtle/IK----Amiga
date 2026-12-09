@@ -32,11 +32,11 @@ L_0a132:
 		clr.w   d2                                        ; $0a13e
 		clr.w   d0                                        ; $0a140
 		lea.l   (HofNewFlag).w,a0                         ; $0a142
-L_0a146:
+GS4_HallOfFame_Loop:
 		move.b  d0,(a0,d2.w)                              ; $0a146
 		addq.b  #$1,d2                                    ; $0a14a
 		cmpi.b  #$32,d2                                   ; $0a14c
-		blt.b   L_0a146                                   ; $0a150
+		blt.b   GS4_HallOfFame_Loop                       ; $0a150
 		move.b  (ThirdPlace).w,d2                         ; $0a152
 		beq.w   L_0a15e                                   ; $0a156
 		move.w  #$3,d2                                    ; $0a15a
@@ -74,14 +74,14 @@ L_0a1b2:
 L_0a1de:
 		jsr     (SortHof).l                               ; $0a1de
 		clr.w   d2                                        ; $0a1e4
-L_0a1e6:
+GS4_HallOfFame_Loop2:
 		lea.l   (HofNewFlag).w,a0                         ; $0a1e6
 		clr.w   d0                                        ; $0a1ea
 		move.b  (a0,d2.w),d0                              ; $0a1ec
 		bne.w   L_0a202                                   ; $0a1f0
 		addq.b  #$1,d2                                    ; $0a1f4
 		cmpi.b  #$32,d2                                   ; $0a1f6
-		blt.b   L_0a1e6                                   ; $0a1fa
+		blt.b   GS4_HallOfFame_Loop2                      ; $0a1fa
 		jmp     (L_0a1a2).l                               ; $0a1fc
 L_0a202:
 		move.b  d2,(HofNewPos).w                          ; $0a202
@@ -142,10 +142,10 @@ L_0a22c:
 		clr.w   d1                                        ; $0a2e0
 		clr.w   d2                                        ; $0a2e2
 		nop                                               ; $0a2e4
-L_0a2e6:
+GS4_HallOfFame_Loop3:
 		move.b  (SlowTimer).w,d0                          ; $0a2e6
 		cmpi.b  #$2,d0                                    ; $0a2ea
-		blt.b   L_0a2e6                                   ; $0a2ee
+		blt.b   GS4_HallOfFame_Loop3                      ; $0a2ee
 		clr.b   (AiInAttract).w                           ; $0a2f0
 		clr.w   (BorderOn).w                              ; $0a2f4
 		jsr     (RestoreFightArea).l                      ; $0a2f8
@@ -173,7 +173,7 @@ HofDemo:
 		move.w  #$2,d2                                    ; $0a32c
 		clr.w   d0                                        ; $0a330
 		clr.w   d1                                        ; $0a332
-L_0a334:
+HofDemo_Loop:
 		lea.l   (RequestedMove).w,a0                      ; $0a334
 		clr.b   (a0,d2.w)                                 ; $0a338
 		lea.l   (HitTaken).w,a0                           ; $0a33c
@@ -185,7 +185,7 @@ L_0a334:
 		lea.l   (FighterFrame).w,a0                       ; $0a356
 		move.b  d0,(a0,d2.w)                              ; $0a35a
 		subq.b  #$1,d2                                    ; $0a35e
-		bpl.b   L_0a334                                   ; $0a360
+		bpl.b   HofDemo_Loop                              ; $0a360
 		jsr     (Random).w                                ; $0a362
 		andi.w  #$1,d0                                    ; $0a366
 		move.b  d0,(HofDrawOrder).w                       ; $0a36a
@@ -203,7 +203,7 @@ L_0a334:
 		move.b  #$5,(AiAggression).w                      ; $0a3a8
 		jsr     (HofStart).l                              ; $0a3ae
 		move.b  #$6,(FramesElapsed).w                     ; $0a3b4
-L_0a3ba:
+HofDemo_Loop2:
 		jsr     (FighterControlNoInput).w                 ; $0a3ba
 		jsr     (HofFrame).l                              ; $0a3be
 		tst.b   (HofTopRow).w                             ; $0a3c4
@@ -214,13 +214,13 @@ L_0a3ba:
 		beq.w   L_0a436                                   ; $0a3dc
 		subq.b  #$1,(HofTopRow).w                         ; $0a3e0
 		cmpi.b  #$4,(SlowTimer).w                         ; $0a3e4
-		blt.b   L_0a3ba                                   ; $0a3ea
+		blt.b   HofDemo_Loop2                             ; $0a3ea
 L_0a3ec:
 		clr.b   (AiInAttract).w                           ; $0a3ec
 		jsr     (RestoreFightArea).l                      ; $0a3f0
 		jsr     (RestoreMessageBand).l                    ; $0a3f6
 		rts                                               ; $0a3fc
-L_0a3fe:
+HofDemo_Loop3:
 		jsr     (FighterControlNoInput).w                 ; $0a3fe
 		jsr     (HofFrame).l                              ; $0a402
 		cmpi.b  #$48,(LastKey).w                          ; $0a408
@@ -236,7 +236,7 @@ L_0a41e:
 		addq.b  #$1,(HofTopRow).w                         ; $0a432
 L_0a436:
 		cmpi.b  #$5,(SlowTimer).w                         ; $0a436
-		blt.b   L_0a3fe                                   ; $0a43c
+		blt.b   HofDemo_Loop3                             ; $0a43c
 		bra.b   L_0a3ec                                   ; $0a43e
 ; --- HofStart: called from GS4_HallOfFame, HofDemo
 HofStart:
@@ -281,7 +281,7 @@ L_0a4b2:
 ; Called from VBlank
 DrawEntryBorder:
 		tst.w   (BorderOn).w                              ; $0a4d0
-		beq.w   L_0a52e                                   ; $0a4d4
+		beq.w   DrawEntryBorder_Exit                      ; $0a4d4
 		move.w  #$0,d0                                    ; $0a4d8
 		move.w  #$50,d1                                   ; $0a4dc
 		add.w   (BorderShift).w,d1                        ; $0a4e0
@@ -301,7 +301,7 @@ L_0a516:
 		lea.l   (DrawSprite).l,a6                         ; $0a51c
 		clr.w   (BorderOffset).l                          ; $0a522
 		jsr     (BorderSprites).l                         ; $0a528
-L_0a52e:
+DrawEntryBorder_Exit:
 		rts                                               ; $0a52e
 ; --- BorderSprites: called from DrawEntryBorder
 BorderSprites:
@@ -309,37 +309,37 @@ BorderSprites:
 		add.w   (BorderShift).w,d1                        ; $0a534
 		move.w  #$78,d2                                   ; $0a538
 		move.w  #$3,d3                                    ; $0a53c
-L_0a540:
+BorderSprites_Loop:
 		jsr     (BorderSprite).l                          ; $0a540
 		addi.w  #$40,d1                                   ; $0a546
-		dbra    d3,L_0a540                                ; $0a54a
+		dbra    d3,BorderSprites_Loop                     ; $0a54a
 		move.w  #$150,d1                                  ; $0a54e
 		move.w  (BorderShift).w,d2                        ; $0a552
 		lsr.w   #$1,d2                                    ; $0a556
 		addi.w  #$78,d2                                   ; $0a558
 		move.w  #$1,d3                                    ; $0a55c
-L_0a560:
+BorderSprites_Loop2:
 		jsr     (BorderSprite).l                          ; $0a560
 		addi.w  #$20,d2                                   ; $0a566
-		dbra    d3,L_0a560                                ; $0a56a
+		dbra    d3,BorderSprites_Loop2                    ; $0a56a
 		move.w  #$b8,d2                                   ; $0a56e
 		move.w  #$150,d1                                  ; $0a572
 		sub.w   (BorderShift).w,d1                        ; $0a576
 		move.w  #$3,d3                                    ; $0a57a
-L_0a57e:
+BorderSprites_Loop3:
 		jsr     (BorderSprite).l                          ; $0a57e
 		subi.w  #$40,d1                                   ; $0a584
-		dbra    d3,L_0a57e                                ; $0a588
+		dbra    d3,BorderSprites_Loop3                    ; $0a588
 		move.w  #$50,d1                                   ; $0a58c
 		move.w  #$b8,d2                                   ; $0a590
 		move.w  (BorderShift).w,d3                        ; $0a594
 		lsr.w   #$1,d3                                    ; $0a598
 		sub.w   d3,d2                                     ; $0a59a
 		move.w  #$1,d3                                    ; $0a59c
-L_0a5a0:
+BorderSprites_Loop4:
 		jsr     (BorderSprite).l                          ; $0a5a0
 		subi.w  #$20,d2                                   ; $0a5a6
-		dbra    d3,L_0a5a0                                ; $0a5aa
+		dbra    d3,BorderSprites_Loop4                    ; $0a5aa
 		rts                                               ; $0a5ae
 BorderOffset:
 		dc.b	$00,$00	; $0a5b0
@@ -401,7 +401,7 @@ L_0a5f4:
 		movem.w (a3,d4.w),d4-d7                           ; $0a646
 		move.w  #$4,(CharLinesLeft).w                     ; $0a64c
 		clr.w   d0                                        ; $0a652
-L_0a654:
+DrawCharAt_Loop:
 		move.b  (a2),d0                                   ; $0a654
 		move.w  d0,d1                                     ; $0a656
 		lsr.w   #$1,d1                                    ; $0a658
@@ -452,7 +452,7 @@ L_0a654:
 		lea.l   $a0(a0),a0                                ; $0a6c8
 		lea.l   $a0(a1),a1                                ; $0a6cc
 		subq.w  #$1,(CharLinesLeft).w                     ; $0a6d0
-		bpl.w   L_0a654                                   ; $0a6d4
+		bpl.w   DrawCharAt_Loop                           ; $0a6d4
 		movem.l (a7)+,d0-d7/a0-a3                         ; $0a6d8
 		rts                                               ; $0a6dc
 EntryRowPos:
@@ -617,7 +617,7 @@ L_0a8fa:
 		jsr     (BeltFromScore).l                         ; $0a8fa
 		mulu.w  #$8,d1                                    ; $0a900
 		move.w  #$7,d4                                    ; $0a904
-L_0a908:
+PrintBeltName_Loop:
 		lea.l   (BeltNames).l,a0                          ; $0a908
 		tst.w   (Language).w                              ; $0a90e
 		beq.w   L_0a91c                                   ; $0a912
@@ -628,7 +628,7 @@ L_0a91c:
 		jsr     (DrawCharAt).l                            ; $0a924
 		addq.b  #$1,d1                                    ; $0a92a
 		addq.b  #$1,d2                                    ; $0a92c
-		dbra    d4,L_0a908                                ; $0a92e
+		dbra    d4,PrintBeltName_Loop                     ; $0a92e
 		movem.l (a7)+,d0-d4/a0-a2                         ; $0a932
 		rts                                               ; $0a936
 
@@ -644,7 +644,7 @@ SetBeltColours:
 		bne.w   L_0a958                                   ; $0a944
 		move.w  #$c00,(BeltColourWhite).w                 ; $0a948
 		move.w  #$e6e,(BeltColourRed).w                   ; $0a94e
-		bra.w   L_0a9ba                                   ; $0a954
+		bra.w   SetBeltColours_Exit                       ; $0a954
 L_0a958:
 		tst.b   (HumanControlled).w                       ; $0a958
 		bne.w   L_0a96a                                   ; $0a95c
@@ -663,7 +663,7 @@ L_0a98a:
 		tst.b   (HumanControlled+1).w                     ; $0a98a
 		bne.w   L_0a99c                                   ; $0a98e
 		move.w  #$e6e,(BeltColourRed).w                   ; $0a992
-		bra.w   L_0a9ba                                   ; $0a998
+		bra.w   SetBeltColours_Exit                       ; $0a998
 L_0a99c:
 		move.b  (PlayerScores+3).w,d7                     ; $0a99c
 		lsl.w   #$8,d7                                    ; $0a9a0
@@ -672,7 +672,7 @@ L_0a99c:
 		lsl.w   #$1,d1                                    ; $0a9ac
 		lea.l   (BeltColoursP2).l,a0                      ; $0a9ae
 		move.w  (a0,d1.w),(BeltColourRed).w               ; $0a9b4
-L_0a9ba:
+SetBeltColours_Exit:
 		rts                                               ; $0a9ba
 
 ;-----------------------------------------------------------------------------
@@ -685,13 +685,13 @@ BeltFromScore:
 		clr.w   d0                                        ; $0a9c0
 		clr.w   d1                                        ; $0a9c2
 		lea.l   (BeltThresholds).l,a0                     ; $0a9c4
-L_0a9ca:
+BeltFromScore_Loop:
 		move.w  (a0,d1.w),d0                              ; $0a9ca
 		cmp.w   d0,d7                                     ; $0a9ce
 		blt.w   L_0a9dc                                   ; $0a9d0
 		addq.w  #$2,d1                                    ; $0a9d4
 		cmpi.w  #$2e,d1                                   ; $0a9d6
-		blt.b   L_0a9ca                                   ; $0a9da
+		blt.b   BeltFromScore_Loop                        ; $0a9da
 L_0a9dc:
 		lsr.w   #$1,d1                                    ; $0a9dc
 		movem.l (a7)+,d0/a0                               ; $0a9de
@@ -735,7 +735,7 @@ DrawHofHeader:
 		clr.w   (TextLineBytes).w                         ; $0ab50
 		move.w  #$28a,(CharBase).w                        ; $0ab54
 		move.b  #$4,(CharColour).w                        ; $0ab5a
-L_0ab60:
+DrawHofHeader_Loop:
 		lea.l   (HofHeader).l,a0                          ; $0ab60
 		tst.w   (Language).w                              ; $0ab66
 		beq.w   L_0ab74                                   ; $0ab6a
@@ -749,7 +749,7 @@ L_0ab74:
 L_0ab8a:
 		addq.b  #$1,d2                                    ; $0ab8a
 		cmpi.b  #$1b,d2                                   ; $0ab8c
-		blt.b   L_0ab60                                   ; $0ab90
+		blt.b   DrawHofHeader_Loop                        ; $0ab90
 		rts                                               ; $0ab92
 
 ;-----------------------------------------------------------------------------
@@ -771,15 +771,15 @@ DrawHofTable:
 		move.b  (HofTopRow).w,(HofRowEntry).w             ; $0abbc
 		clr.w   d0                                        ; $0abc2
 		move.b  (HofTopRow).w,d2                          ; $0abc4
-L_0abc8:
+DrawHofTable_Loop:
 		beq.w   L_0abda                                   ; $0abc8
 		move.w  #$1,d3                                    ; $0abcc
 		abcd.b  d3,d0                                     ; $0abd0
 		subq.b  #$1,d2                                    ; $0abd2
-		jmp     (L_0abc8).l                               ; $0abd4
+		jmp     (DrawHofTable_Loop).l                     ; $0abd4
 L_0abda:
 		move.b  d0,(HofRowNumber).w                       ; $0abda
-L_0abde:
+DrawHofTable_Loop2:
 		move.b  (HofRowNumber).w,d0                       ; $0abde
 		move.w  #$1,d3                                    ; $0abe2
 		abcd.b  d3,d0                                     ; $0abe6
@@ -830,11 +830,11 @@ L_0abde:
 		abcd.b  d3,d0                                     ; $0ac9e
 		move.b  d0,(HofRowNumber).w                       ; $0aca0
 		cmpi.b  #$50,d0                                   ; $0aca4
-		bge.w   L_0acb8                                   ; $0aca8
+		bge.w   DrawHofTable_Exit                         ; $0aca8
 		move.b  (HitBand).w,d1                            ; $0acac
 		cmpi.b  #$6,d1                                    ; $0acb0
-		blt.w   L_0abde                                   ; $0acb4
-L_0acb8:
+		blt.w   DrawHofTable_Loop2                        ; $0acb4
+DrawHofTable_Exit:
 		rts                                               ; $0acb8
 
 ;-----------------------------------------------------------------------------
@@ -880,10 +880,10 @@ SortHof:
 		move.b  #$32,(SortPasses).w                       ; $0ad16
 		clr.w   d1                                        ; $0ad1c
 		clr.w   d2                                        ; $0ad1e
-L_0ad20:
+SortHof_Loop:
 		clr.w   d0                                        ; $0ad20
 		move.b  d0,(HitBand).w                            ; $0ad22
-L_0ad26:
+SortHof_Loop2:
 		move.b  (HitBand).w,d1                            ; $0ad26
 		move.w  d1,d2                                     ; $0ad2a
 		addq.w  #$1,d2                                    ; $0ad2c
@@ -894,9 +894,9 @@ L_0ad3e:
 		addq.b  #$1,(HitBand).w                           ; $0ad3e
 		move.b  (HitBand).w,d0                            ; $0ad42
 		cmp.b   (SortPasses).w,d0                         ; $0ad46
-		blt.b   L_0ad26                                   ; $0ad4a
+		blt.b   SortHof_Loop2                             ; $0ad4a
 		subq.b  #$1,(SortPasses).w                        ; $0ad4c
-		bne.b   L_0ad20                                   ; $0ad50
+		bne.b   SortHof_Loop                              ; $0ad50
 		rts                                               ; $0ad52
 ; --- CompareHof: called from GS4_HallOfFame, SortHof
 CompareHof:
@@ -906,19 +906,19 @@ CompareHof:
 		move.b  (a0,d1.w),d0                              ; $0ad5c
 		move.b  (a0,d2.w),d3                              ; $0ad60
 		cmp.w   d3,d0                                     ; $0ad64
-		blt.w   L_0ad7c                                   ; $0ad66
-		bne.w   L_0ad7c                                   ; $0ad6a
+		blt.w   CompareHof_Exit                           ; $0ad66
+		bne.w   CompareHof_Exit                           ; $0ad6a
 		lea.l   (HofScoreLow).w,a0                        ; $0ad6e
 		move.b  (a0,d1.w),d0                              ; $0ad72
 		move.b  (a0,d2.w),d3                              ; $0ad76
 		cmp.w   d3,d0                                     ; $0ad7a
-L_0ad7c:
+CompareHof_Exit:
 		rts                                               ; $0ad7c
 ; --- SwapHof: called from SortHof
 SwapHof:
 		movem.l d0-d3/a0-a3,-(a7)                         ; $0ad7e
 		move.b  #$6,(AiRowOffset).w                       ; $0ad82
-L_0ad88:
+SwapHof_Loop:
 		lea.l   (HofScoreHigh).w,a0                       ; $0ad88
 		move.b  (a0,d1.w),d3                              ; $0ad8c
 		move.b  (a0,d2.w),(a0,d1.w)                       ; $0ad90
@@ -926,6 +926,6 @@ L_0ad88:
 		addi.w  #$33,d2                                   ; $0ad9a
 		addi.w  #$33,d1                                   ; $0ad9e
 		subq.b  #$1,(AiRowOffset).w                       ; $0ada2
-		bne.b   L_0ad88                                   ; $0ada6
+		bne.b   SwapHof_Loop                              ; $0ada6
 		movem.l (a7)+,d0-d3/a0-a3                         ; $0ada8
 		rts                                               ; $0adac

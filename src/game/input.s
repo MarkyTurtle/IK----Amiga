@@ -30,9 +30,9 @@ ReadKeyboard:
 		btst.l  #$7,d0                                    ; $01a8a
 		bne.w   L_01aa0                                   ; $01a8e
 		move.w  #$3,d1                                    ; $01a92
-L_01a96:
+ReadKeyboard_Loop:
 		move.b  (a0,d1.w),$1(a0,d1.w)                     ; $01a96
-		dbra    d1,L_01a96                                ; $01a9c
+		dbra    d1,ReadKeyboard_Loop                      ; $01a9c
 L_01aa0:
 		move.b  d0,(a0)                                   ; $01aa0
 L_01aa2:
