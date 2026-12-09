@@ -36,7 +36,8 @@ seeds=[0x600,0xad4,0x12cc,0x1984,0x19b8,  # entry, restart, audio int, VBL, catc
        0xf8a,                                 # return address forced by exception handler
        0x1bca8,0x1bafe,                       # routines passed in a6 to $a5cc
        0x286a,0x2e9c,0x6530,0x973e,0x9764,0x1bfa8,0xc538,
-       0x1c18e]                               # dev fix-up for FighterFrameTable, never called  # unreferenced (dead) routines found by gap scan                       # routines passed in a6 to $a5cc
+       0x1c18e,                               # dev fix-up for FighterFrameTable, never called
+       0x2475c, 0x24850, 0x24890]             # the unused disk check, its interrupt, an unused head step  # unreferenced (dead) routines found by gap scan                       # routines passed in a6 to $a5cc
 MANUAL={0xd4ee:11, 0x191f4:8}                 # jump tables: jmp (a4) at $d4ec, jmp (a0) at $1922a
 for t,n in MANUAL.items(): seeds+= [L(t+4*i) for i in range(n)]
 tables={}

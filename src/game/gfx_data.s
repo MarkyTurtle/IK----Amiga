@@ -42,36 +42,135 @@ SpriteSheetPicture:
 		incbin	"data/bin/sprite_sheet_st.bin"		; $1ca5c-$2475b (32000 bytes)
 
 ;-----------------------------------------------------------------------------
-; DiskCodeUnused ($2475C-$248C9, 366 bytes) - not reached from the game.
-; It drives the floppy directly (its own level-1 disk-block interrupt,
-; DSKLEN, a sync word), so it is most likely part of the disk
-; protection. Left as bytes on purpose: the protection is out of
-; scope for this project.
+; DiskCheck - never called. A protection-style check of the track under
+; the head: it reads $1D00 raw words with no sync (ADKCON $9100: MFM
+; precomp, fast) into $78000, using its own disk-block interrupt, then
+; looks at all 16 bit offsets for the word $8944 followed by $2444
+; (shifted as found). Found: DiskCheckResult = 0; not found: $FFFF.
+; Then it turns the motor off. Nothing reads DiskCheckResult, and
+; nothing calls DiskCheck, so the game never checks the disk.
 ;-----------------------------------------------------------------------------
-DiskCodeUnused:
-		dc.b	$21,$fc,$00,$02,$48,$50,$00,$64,$41,$f9,$00,$07,$80,$00,$32,$3c	; $2475c
-		dc.b	$0b,$ff,$70,$00,$20,$c0,$51,$c9,$ff,$fc,$33,$fc,$00,$00,$00,$df	; $2476c
-		dc.b	$f1,$80,$4b,$f9,$00,$df,$f0,$00,$42,$79,$00,$02,$48,$c8,$4b,$f9	; $2477c
-		dc.b	$00,$df,$f0,$00,$3b,$7c,$c0,$02,$00,$9a,$3b,$7c,$7f,$ff,$00,$9e	; $2478c
-		dc.b	$3b,$7c,$91,$00,$00,$9e,$2b,$7c,$00,$07,$80,$00,$00,$20,$3b,$7c	; $2479c
-		dc.b	$82,$10,$00,$96,$3b,$7c,$00,$00,$00,$24,$3b,$7c,$9d,$00,$00,$24	; $247ac
-		dc.b	$3b,$7c,$9d,$00,$00,$24,$34,$3c,$00,$14,$4a,$79,$00,$02,$48,$c8	; $247bc
-		dc.b	$56,$c9,$ff,$f8,$56,$ca,$ff,$f4,$3b,$7c,$40,$00,$00,$24,$3b,$7c	; $247cc
-		dc.b	$00,$02,$00,$9c,$3b,$7c,$00,$10,$00,$96,$3b,$7c,$00,$02,$00,$9a	; $247dc
-		dc.b	$20,$3c,$89,$44,$00,$00,$22,$3c,$ff,$ff,$00,$00,$76,$00,$41,$f9	; $247ec
-		dc.b	$00,$07,$80,$00,$34,$3c,$1d,$00,$28,$10,$54,$48,$c8,$81,$b8,$80	; $247fc
-		dc.b	$57,$ca,$ff,$f6,$67,$1c,$e2,$88,$e2,$99,$52,$43,$b6,$7c,$00,$10	; $2480c
-		dc.b	$66,$dc,$41,$f8,$09,$62,$31,$7c,$ff,$ff,$fc,$b8,$61,$00,$00,$4e	; $2481c
-		dc.b	$4e,$75,$59,$48,$28,$10,$c8,$81,$20,$3c,$24,$44,$00,$00,$e6,$a8	; $2482c
-		dc.b	$b8,$80,$66,$de,$41,$f8,$09,$c6,$31,$7c,$00,$00,$fc,$54,$61,$00	; $2483c
-		dc.b	$00,$2c,$4e,$75,$48,$e7,$80,$02,$4d,$f9,$00,$df,$f0,$00,$30,$2e	; $2484c
-		dc.b	$00,$1e,$02,$40,$7f,$ff,$30,$3c,$00,$02,$3d,$40,$00,$9c,$33,$fc	; $2485c
-		dc.b	$ff,$ff,$00,$02,$48,$c8,$4c,$df,$40,$01,$4e,$73,$4b,$f9,$00,$bf	; $2486c
-		dc.b	$d1,$00,$08,$d5,$00,$03,$08,$d5,$00,$07,$08,$95,$00,$03,$08,$d5	; $2487c
-		dc.b	$00,$03,$4e,$75,$4b,$f9,$00,$bf,$d1,$00,$08,$d5,$00,$03,$08,$95	; $2488c
-		dc.b	$00,$07,$08,$95,$00,$03,$08,$d5,$00,$02,$08,$95,$00,$01,$61,$00	; $2489c
-		dc.b	$00,$14,$08,$95,$00,$00,$61,$00,$00,$0c,$08,$d5,$00,$00,$61,$00	; $248ac
-		dc.b	$00,$04,$4e,$75,$72,$ff,$51,$c9,$ff,$fe,$4e,$75,$00,$00	; $248bc
+DiskCheck:
+		move.l  #DiskCheckInterrupt,$64.w                 ; $2475c  level 1 autovector: our disk-block handler
+		lea.l   $78000.l,a0                               ; $24764  clear the $3000-byte track buffer
+		move.w  #$bff,d1                                  ; $2476a
+		moveq   #0,d0                                     ; $2476e
+DiskCheck_Loop:
+		move.l  d0,(a0)+                                  ; $24770
+		dbra    d1,DiskCheck_Loop                         ; $24772
+		move.w  #$0,$dff180.l                             ; $24776
+		lea.l   $dff000.l,a5                              ; $2477e
+		clr.w   (DiskBlockDone).l                         ; $24784
+		lea.l   $dff000.l,a5                              ; $2478a
+		move.w  #$c002,$9a(a5)                            ; $24790  INTENA: enable the disk-block interrupt
+		move.w  #$7fff,$9e(a5)                            ; $24796  ADKCON: clear everything (no WORDSYNC: read raw)
+		move.w  #$9100,$9e(a5)                            ; $2479c  ADKCON: MFM precompensation, fast (MFM) mode
+		move.l  #$78000,$20(a5)                           ; $247a2  DSKPT
+		move.w  #$8210,$96(a5)                            ; $247aa  DMACON: disk DMA on
+		move.w  #$0,$24(a5)                               ; $247b0
+		move.w  #$9d00,$24(a5)                            ; $247b6  DSKLEN written twice to start: read $1D00 words
+		move.w  #$9d00,$24(a5)                            ; $247bc
+		move.w  #$14,d2                                   ; $247c2  wait for DiskBlockDone, with a timeout
+DiskCheck_Wait:
+		tst.w   (DiskBlockDone).l                         ; $247c6
+		dbne    d1,DiskCheck_Wait                         ; $247cc
+		dbne    d2,DiskCheck_Wait                         ; $247d0
+		move.w  #$4000,$24(a5)                            ; $247d4  DSKLEN: stop
+		move.w  #$2,$9c(a5)                               ; $247da
+		move.w  #$10,$96(a5)                              ; $247e0
+		move.w  #$2,$9a(a5)                               ; $247e6
+		move.l  #$89440000,d0                             ; $247ec  look for $8944 in the top 16 bits...
+		move.l  #$ffff0000,d1                             ; $247f2
+		moveq   #0,d3                                     ; $247f8
+DiskCheck_Shift:
+		lea.l   $78000.l,a0                               ; $247fa
+		move.w  #$1d00,d2                                 ; $24800
+DiskCheck_Search:
+		move.l  (a0),d4                                   ; $24804
+		addq.w  #$2,a0                                    ; $24806
+		and.l   d1,d4                                     ; $24808
+		cmp.l   d0,d4                                     ; $2480a
+		dbeq    d2,DiskCheck_Search                       ; $2480c
+		beq.b   DiskCheck_Found                           ; $24810
+		lsr.l   #$1,d0                                    ; $24812  ...one bit further on each pass (16 passes)
+		ror.l   #$1,d1                                    ; $24814
+		addq.w  #$1,d3                                    ; $24816
+		cmp.w   #$10,d3                                   ; $24818
+		bne.b   DiskCheck_Shift                           ; $2481c
+DiskCheck_Fail:
+		lea.l   (TitleStepDone).w,a0                      ; $2481e
+		move.w  #$ffff,-$348(a0)                          ; $24822  DiskCheckResult = $FFFF: failed
+		bsr.w   DriveMotorOff                             ; $24828
+		rts                                               ; $2482c
+DiskCheck_Found:
+		subq.w  #$4,a0                                    ; $2482e
+		move.l  (a0),d4                                   ; $24830
+		and.l   d1,d4                                     ; $24832
+		move.l  #$24440000,d0                             ; $24834  found: is the next long $2444, shifted the same?
+		lsr.l   d3,d0                                     ; $2483a
+		cmp.l   d0,d4                                     ; $2483c
+		bne.b   DiskCheck_Fail                            ; $2483e
+		lea.l   (D_009c6).w,a0                            ; $24840
+		move.w  #$0,-$3ac(a0)                             ; $24844  DiskCheckResult = 0: passed
+		bsr.w   DriveMotorOff                             ; $2484a
+		rts                                               ; $2484e
+
+;-----------------------------------------------------------------------------
+; DiskCheckInterrupt - level 1 (disk block done): sets DiskBlockDone.
+;-----------------------------------------------------------------------------
+DiskCheckInterrupt:
+		movem.l d0/a6,-(a7)                               ; $24850
+		lea.l   $dff000.l,a6                              ; $24854
+		move.w  $1e(a6),d0                                ; $2485a
+		andi.w  #$7fff,d0                                 ; $2485e
+		move.w  #$2,d0                                    ; $24862
+		move.w  d0,$9c(a6)                                ; $24866
+		move.w  #$ffff,(DiskBlockDone).l                  ; $2486a
+		movem.l (a7)+,d0/a6                               ; $24872
+		rte                                               ; $24876
+
+;-----------------------------------------------------------------------------
+; DriveMotorOff - deselect drive 0 with the motor bit set, which
+; latches the motor off.
+;-----------------------------------------------------------------------------
+; Called from DiskCheck_Fail, DiskCheck_Found
+DriveMotorOff:
+		lea.l   $bfd100.l,a5                              ; $24878
+		bset.b  #$3,(a5)                                  ; $2487e
+		bset.b  #$7,(a5)                                  ; $24882
+		bclr.b  #$3,(a5)                                  ; $24886
+		bset.b  #$3,(a5)                                  ; $2488a
+		rts                                               ; $2488e
+
+;-----------------------------------------------------------------------------
+; DriveStepIn - never called: select drive 0, motor on, upper side,
+; step the head one track inwards (with DriveDelay pauses).
+;-----------------------------------------------------------------------------
+DriveStepIn:
+		lea.l   $bfd100.l,a5                              ; $24890
+		bset.b  #$3,(a5)                                  ; $24896
+		bclr.b  #$7,(a5)                                  ; $2489a
+		bclr.b  #$3,(a5)                                  ; $2489e
+		bset.b  #$2,(a5)                                  ; $248a2
+		bclr.b  #$1,(a5)                                  ; $248a6
+		bsr.w   DriveDelay                                ; $248aa
+		bclr.b  #$0,(a5)                                  ; $248ae
+		bsr.w   DriveDelay                                ; $248b2
+		bset.b  #$0,(a5)                                  ; $248b6
+		bsr.w   DriveDelay                                ; $248ba
+		rts                                               ; $248be
+
+;-----------------------------------------------------------------------------
+; DriveDelay - a short busy wait (256 loops).
+;-----------------------------------------------------------------------------
+; Called from DriveStepIn
+DriveDelay:
+		moveq   #-1,d1                                    ; $248c0
+L_248c2:
+		dbra    d1,L_248c2                                ; $248c2
+		rts                                               ; $248c6
+DiskBlockDone:
+		dc.b	$00,$00	; $248c8
 
 ;-----------------------------------------------------------------------------
 ; TitlePicture - 320x200x4, ST layout

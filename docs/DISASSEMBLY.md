@@ -21,7 +21,7 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,927 instructions, 2,046 labels |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 10,014 instructions, 2,060 labels |
 | Named so far | 1,173 labels, 288 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
@@ -487,9 +487,12 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
 - **Disk mastering.** The DOS file system is a decoy that reserves space for the raw data
   (see the README).
 - **Copy protection.** The Copylock string is in the boot block, but there's no key track
-  and no disk check after loading. 366 bytes of disk code (`DiskCodeUnused`, `$2475C`,
-  after the sprite sheet) drive the floppy directly but are never reached; they are left
-  as bytes, as the protection is out of scope.
+  and no disk check after loading. `DiskCheck` (`$2475C`, after the sprite sheet) is a
+  protection-style check that nothing calls: it reads the track under the head raw, with
+  its own disk-block interrupt and no sync, and searches every bit offset for the words
+  `$8944` then `$2444` (sync-style marks of the kind Copylock key tracks use). It writes
+  the answer to `DiskCheckResult` (`$061A`), which nothing reads. `DriveStepIn` next to it
+  (step the head inwards) is never called either. So it was disconnected before release.
 - **An easier eighth balls round.** `BallSpeedCap` ends with 0, so the eighth balls round
   (`BallsRoundCount` 7) caps the ball speed at 1.0 instead of 1.875 (see `BONUS.md`).
 - **Messages in the source.** Every message has a name (`Msg00`-`Msg41`,

@@ -1219,7 +1219,10 @@ BLOCK.update({
 # Data tables that hold addresses: written as dc.l Label so the source can be
 # moved and edited. {start: number of longwords}
 NAMES.update({
-    0x2475c: 'DiskCodeUnused',
+    0x2475c: 'DiskCheck', 0x24850: 'DiskCheckInterrupt', 0x24878: 'DriveMotorOff',
+    0x24890: 'DriveStepIn', 0x248c0: 'DriveDelay', 0x248c8: 'DiskBlockDone',
+    0x2481e: 'DiskCheck_Fail', 0x2482e: 'DiskCheck_Found', 0x247c6: 'DiskCheck_Wait',
+    0x247fa: 'DiskCheck_Shift', 0x24804: 'DiskCheck_Search', 0x0061a: 'DiskCheckResult',
     0x1a328: 'SceneryMask',
     0x1c18e: 'FixFrameTable',
     0x0d6cc: 'MusicStartup',        # an empty order list: the channels start here, so the first nextpat wraps
@@ -1239,11 +1242,19 @@ BLOCK[0x1a328] = _box('SceneryMask - 1 bit per pixel, 40 bytes a line, screen li
 # DrawSpriteW's base for the mask lies 4 bytes before it, inside code
 REFEXPR = {0x1a324: 'SceneryMask-4'}
 
-BLOCK[0x2475c] = _box('DiskCodeUnused ($2475C-$248C9, 366 bytes) - not reached from the game.',
-                      'It drives the floppy directly (its own level-1 disk-block interrupt,',
-                      'DSKLEN, a sync word), so it is most likely part of the disk',
-                      'protection. Left as bytes on purpose: the protection is out of',
-                      'scope for this project.')
+BLOCK[0x2475c] = _box('DiskCheck - never called. A protection-style check of the track under',
+                      'the head: it reads $1D00 raw words with no sync (ADKCON $9100: MFM',
+                      'precomp, fast) into $78000, using its own disk-block interrupt, then',
+                      'looks at all 16 bit offsets for the word $8944 followed by $2444',
+                      '(shifted as found). Found: DiskCheckResult = 0; not found: $FFFF.',
+                      'Then it turns the motor off. Nothing reads DiskCheckResult, and',
+                      'nothing calls DiskCheck, so the game never checks the disk.')
+BLOCK[0x24850] = _box('DiskCheckInterrupt - level 1 (disk block done): sets DiskBlockDone.')
+BLOCK[0x24878] = _box('DriveMotorOff - deselect drive 0 with the motor bit set, which',
+                      'latches the motor off.')
+BLOCK[0x24890] = _box('DriveStepIn - never called: select drive 0, motor on, upper side,',
+                      'step the head one track inwards (with DriveDelay pauses).')
+BLOCK[0x248c0] = _box('DriveDelay - a short busy wait (256 loops).')
 
 PTRTABLES = {
     0x0200e: 25,    # CodeMessages: the messages shown for typed codes
@@ -1592,3 +1603,21 @@ IMM_NUMBERS += [0x0284c, 0x02912, 0x028ce,    # echo buffer offsets $F1E0, $F1EA
 
 # loops and exits inside named routines get Routine_Loop / Routine_Exit names (gen_main.py)
 AUTO_BRANCH_NAMES = True
+
+LINE.update({
+    0x2475c: 'level 1 autovector: our disk-block handler',
+    0x24764: 'clear the $3000-byte track buffer',
+    0x24790: 'INTENA: enable the disk-block interrupt',
+    0x24796: 'ADKCON: clear everything (no WORDSYNC: read raw)',
+    0x2479c: 'ADKCON: MFM precompensation, fast (MFM) mode',
+    0x247a2: 'DSKPT',
+    0x247aa: 'DMACON: disk DMA on',
+    0x247b6: 'DSKLEN written twice to start: read $1D00 words',
+    0x247c2: 'wait for DiskBlockDone, with a timeout',
+    0x247d4: 'DSKLEN: stop',
+    0x247ec: 'look for $8944 in the top 16 bits...',
+    0x24812: '...one bit further on each pass (16 passes)',
+    0x24834: 'found: is the next long $2444, shifted the same?',
+    0x24822: 'DiskCheckResult = $FFFF: failed',
+    0x24844: 'DiskCheckResult = 0: passed',
+})
