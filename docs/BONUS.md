@@ -13,7 +13,18 @@ Each turn has two possible endings:
 * the player is hit: the fighter falls (`BonusFallMove`) and the turn ends.
 
 After the bonus round, `BallsRoundCount` or `BombsRoundCount` goes up by one
-(0-7, then wrapping). The next round of the same kind is then harder.
+(0-7, then wrapping). The next round of the same kind is then harder, mostly:
+
+| Round count | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---|---|---|---|---|---|---|---|
+| Balls: top speed (`BallSpeedCap`) | 1.25 | 1.375 | 1.5 | 1.625 | 1.75 | 1.875 | 1.875 | 1.0 |
+| Balls: first flashing slot (`BallPlainSlots`) | 4 | 3 | 3 | 4 | 2 | 1 | 0 | 1 |
+| Bombs: first interval, frames (`BombIntervalStart`) | 150 | 120 | 90 | 50 | 50 | 50 | 50 | 25 |
+
+(These tables are read from the game by `tools/gen_bonus_doc.py`, which writes
+this file from `tools/bonus_doc.md.in`.) The eighth balls round is the odd one
+out: its cap is 0, so the speed stops rising at 1.0 instead of
+1.875, and that round is slower than the two before it.
 
 ![A one-player game, pause mode and both bonus rounds, captured with tools/capture_play.py](images/play.png)
 
@@ -52,22 +63,29 @@ sides.
 
 * **Shield.** `ShieldControl` reads the joystick (`ShieldJoyDir`, 8
   directions) and moves through `ShieldStates`. There are seven positions:
-  shield high, middle or low, facing either way (`ShieldYTable` `$20`, `$35`,
-  `$4A`). Pushing the other way turns the fighter round. Each position sets
-  the shield's X, Y and sprite, the fighter's frame and X.
+  shield high, middle or low, facing either way. Pushing the other way turns
+  the fighter round. Each position sets the shield's X, Y and sprite, the
+  fighter's frame and X:
+
+  | Position | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+  |---|---|---|---|---|---|---|---|
+  | Shield X (`ShieldXTable`) | $58 | $58 | $58 | $58 | $68 | $68 | $68 |
+  | Shield Y (`ShieldYTable`) | $20 | $35 | $4A | $35 | $20 | $35 | $4A |
+  | Fighter X (`ShieldFighterX`) | $48 | $48 | $48 | $48 | $58 | $58 | $58 |
+
 * **Launching.** `LaunchBall` adds `BallSpeed` to `LaunchTimer` each frame. At
   `$2C` it puts a ball in the first free slot 0-3 (slot 4 is the shield). Each
   ball:
   * starts at the left or right edge (random), at a random height from
-    `BallStartY`;
+    `BallStartY` ($20, $30, $40, $20, $30, $40, $20, $20);
   * moves towards the middle at `BallSpeed`, with gravity `BallGravity`.
 
   Each launch speeds things up:
   * `BallGravity` rises by 1 a ball, to `$38`;
   * `BallSpeed` starts at `$0.80` (half a unit a frame) and rises by 8/256 a
-    ball, up to 1 + `BallSpeedCap[BallsRoundCount]`/256 (`$40`-`$E0`).
-* **Ball kinds.** Slots from `BallPlainSlots[BallsRoundCount]` up (4, 3, 3,
-  4, 2, 1, 0, 1) get the flashing, skipping ball. It has flags `$31` and
+    ball, up to 1 + `BallSpeedCap[BallsRoundCount]`/256 (see the table above).
+* **Ball kinds.** Slots from `BallPlainSlots[BallsRoundCount]` up
+  (4, 3, 3, 4, 2, 1, 0, 1) get the flashing, skipping ball. It has flags `$31` and
   alternates high and low bounces. The others get a random type 0-7.
 * **Deflecting.** A ball that touches the shield (`ObjHitShield`) plays a sound,
   reverses, and scores 100 (`AddScoreKeep`).
@@ -88,12 +106,12 @@ The fighter moves with the normal joystick controls (`ReadPlayerInput`,
 and colour 1 of the game palette turns red (`$E00`) until it ends.
 
 * **Dropping.** `DropBomb` counts `BombTimer` down. The reload value
-  `BombInterval` starts at `BombIntervalStart[BombsRoundCount]` (150, 120, 90,
-  50, 50, 50, 50, 25 frames) and drops by 8 with each bomb, to 8.
+  `BombInterval` starts at `BombIntervalStart[BombsRoundCount]`
+  (150, 120, 90, 50, 50, 50, 50, 25 frames) and drops by 8 with each bomb, to 8.
   * A bomb goes into slot 0 or 1, but only if that slot and its fragment slots
     are empty.
-  * The first six bombs fall at fixed places (`BombDropX`); the rest at random
-    places.
+  * The first six bombs fall at fixed places (`BombDropX`: 8, 7, 6, 12, 13, 14;
+    X = value × 8 + 16); the rest at random places (values 3-18).
 * **Fuse.** Each bomb steps through `BombStateTable`:
 
   | `BombState` | Routine | What happens |
@@ -112,7 +130,8 @@ and colour 1 of the game palette turns red (`$E00`) until it ends.
   `KickBomb` tests each bomb against it. A kicked bomb flies off the way the
   fighter faces and scores 100. It leaves the screen without exploding.
 * **Exploding.** `ExplodeBomb` throws fragments with random speeds
-  (`FragmentSpeeds`): 4 of them, or 3 when the other bomb is still in play.
+  (`FragmentSpeeds`: -0.746 to 0.746 added to the bomb's horizontal speed, and a
+  vertical speed of -3 to -1.5, up being negative): 4 of them, or 3 when the other bomb is still in play.
   They go into slots 2-5 for bomb 0 and 6-9 for bomb 1. A fragment that
   touches the fighter (`FragmentHitsPlayer`) knocks him down, away from it.
 * **End.** After 32 bombs, the round waits for the screen to clear and pays

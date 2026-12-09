@@ -490,6 +490,8 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
   and no disk check after loading. 366 bytes of disk code (`DiskCodeUnused`, `$2475C`,
   after the sprite sheet) drive the floppy directly but are never reached; they are left
   as bytes, as the protection is out of scope.
+- **An easier eighth balls round.** `BallSpeedCap` ends with 0, so the eighth balls round
+  (`BallsRoundCount` 7) caps the ball speed at 1.0 instead of 1.875 (see `BONUS.md`).
 - **Messages in the source.** Every message has a name (`Msg00`-`Msg41`,
   `CodeMsg00`-`CodeMsg24`, and `MsgDE..`/`CodeMsgDE..` for German), with its decoded text
   in a comment above it. The comments are generated from the bytes by `main_ann.py`.

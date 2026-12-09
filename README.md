@@ -65,6 +65,7 @@ python3 tools/extract_audio.py data/main_0600.bin data/assets/audio [--render mu
 python3 tools/extract_moves.py data/main_0600.bin data/assets/gfx      # after extract_gfx
 python3 tools/extract_hits.py  data/main_0600.bin data/assets/gfx      # after extract_gfx
 python3 tools/gen_fight_doc.py data/main_0600.bin tools/fight_doc.md.in > docs/FIGHT.md
+python3 tools/gen_bonus_doc.py data/main_0600.bin tools/bonus_doc.md.in > docs/BONUS.md
 
 # screenshots: run the game in a small emulator (pip install machine68k)
 python3 tools/capture_attract.py data/main_0600.bin docs/images   # title + demo

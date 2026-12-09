@@ -22,6 +22,7 @@ python3 -I $T/extract_audio.py $O/main_0600.bin $O/assets/audio
 python3 -I $T/extract_moves.py   $O/main_0600.bin $O/assets/gfx
 python3 -I $T/extract_hits.py    $O/main_0600.bin $O/assets/gfx
 python3 -I $T/gen_fight_doc.py  $O/main_0600.bin $T/fight_doc.md.in > docs/FIGHT.md
+python3 -I $T/gen_bonus_doc.py  $O/main_0600.bin $T/bonus_doc.md.in > docs/BONUS.md
 python3 -I $T/gen_music.py     $O/main_0600.bin src/main.s src/music/ik_music.s
 vasmm68k_mot -quiet -Fhunkexe -kick1hunks -nosym -no-opt -o "$O/assets/audio/dl.IK+" src/music/ik_music.s
 mkdir -p build
