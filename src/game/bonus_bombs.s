@@ -144,7 +144,12 @@ GS7_RoundOver:
 		jsr     (WaitFrames).w                            ; $0c7b8
 		move.b  #$1,(GameState).w                         ; $0c7bc
 		rts                                               ; $0c7c2
-; --- BombsSetup: called from GS7_BonusBombs
+
+;-----------------------------------------------------------------------------
+; BombsSetup - all three fighter slots: frame $57, facing 1,
+; x = $78; no message. Two frames drawn, so both screens show it.
+;-----------------------------------------------------------------------------
+; Called from GS7_BonusBombs
 BombsSetup:
 		move.w  #$57,d0                                   ; $0c7c4
 		move.b  d0,(FighterFrame).w                       ; $0c7c8
@@ -167,7 +172,14 @@ BombsSetup:
 		jsr     (DrawCurrentFighter).l                    ; $0c822
 		jsr     (WaitFrame).w                             ; $0c828
 		rts                                               ; $0c82c
-; --- BombsFrame: called from GS7_BonusBombs
+
+;-----------------------------------------------------------------------------
+; BombsFrame - one frame of the bombs round, repeated while a message
+; shows. Once the player is hit, no input and GameSpeed 2. The
+; player's IdleCounter is held under 16, so the trousers gag can
+; never happen here.
+;-----------------------------------------------------------------------------
+; Called from GS7_BonusBombs
 BombsFrame:
 		jsr     (EraseSprites).l                          ; $0c82e
 		jsr     (UpdateJudge).w                           ; $0c834
@@ -253,6 +265,11 @@ BombStateTable:
 		dc.l	BombNoState		; $0c922
 		dc.l	FragmentFly		; $0c926
 		dc.l	BombNoState		; $0c92a
+
+;-----------------------------------------------------------------------------
+; BombNoState - states 0, 5 (blast, drawn by DrawBlasts in the
+; foreground) and 7: nothing in the VBlank.
+;-----------------------------------------------------------------------------
 BombNoState:
 		rts                                               ; $0c92e
 
@@ -403,6 +420,11 @@ DropBomb_Done:
 		nop                                               ; $0cb18
 DropBomb_Exit:
 		rts                                               ; $0cb1a
+
+;-----------------------------------------------------------------------------
+; BombLanded - state 1: kickable; when FuseDelay runs out, state 2
+; with FuseDelay = FuseLength.
+;-----------------------------------------------------------------------------
 BombLanded:
 		jsr     (KickBomb).l                              ; $0cb1c
 		clr.w   d1                                        ; $0cb22
@@ -463,6 +485,11 @@ FuseSprites:
 		dc.l	SpriteSheetPicture+$5204		; $0cbf0
 		dc.l	SpriteSheetPicture+$5204		; $0cbf4
 		dc.l	SpriteSheetPicture+$5204		; $0cbf8
+
+;-----------------------------------------------------------------------------
+; BombFuse - state 2: the fuse burns, one step every 4 frames. At 26:
+; explode, or if FuseDelay is set pause first (state 3).
+;-----------------------------------------------------------------------------
 BombFuse:
 		jsr     (KickBomb).l                              ; $0cbfc
 		clr.w   d1                                        ; $0cc02
@@ -493,6 +520,11 @@ BombFuse_Move:
 		jsr     (DrawBomb).l                              ; $0cc5e
 BombFuse_Exit:
 		rts                                               ; $0cc64
+
+;-----------------------------------------------------------------------------
+; BombPause - state 3: the fuse stops until FuseDelay runs out, then
+; state 4.
+;-----------------------------------------------------------------------------
 BombPause:
 		jsr     (KickBomb).l                              ; $0cc66
 		clr.w   d1                                        ; $0cc6c
@@ -512,6 +544,11 @@ BombPause_Move:
 		jsr     (DrawBomb).l                              ; $0cc9c
 BombPause_Exit:
 		rts                                               ; $0cca2
+
+;-----------------------------------------------------------------------------
+; BombLastFuse - state 4: the fuse burns on (every 4 frames) and the
+; bomb explodes after step 35.
+;-----------------------------------------------------------------------------
 BombLastFuse:
 		jsr     (KickBomb).l                              ; $0cca4
 		move.b  (FrameCounter).w,d0                       ; $0ccaa
@@ -535,7 +572,11 @@ BombLastFuse_Exit:
 		rts                                               ; $0ccf0
 BlastFrames:
 		dc.b	$49,$4a,$4b,$4c,$4d,$4e,$4f,$50,$51,$ff	; $0ccf2
-; --- DrawBlasts: called from BombsFrame
+
+;-----------------------------------------------------------------------------
+; DrawBlasts - draw the blast of each bomb (0, 1) in state 5.
+;-----------------------------------------------------------------------------
+; Called from BombsFrame
 DrawBlasts:
 		tst.b   (ObjFlags).w                              ; $0ccfc
 		beq.w   DrawBlasts_Bomb1                          ; $0cd00
@@ -552,7 +593,15 @@ DrawBlasts_Bomb1:
 		jsr     (DrawBlast).l                             ; $0cd2e
 DrawBlasts_Exit:
 		rts                                               ; $0cd34
-; --- DrawBlast: called from DrawBlasts
+
+;-----------------------------------------------------------------------------
+; DrawBlast - a blast is drawn as a fighter frame: borrow
+; fighter slot 2 (frame, x, facing and mask recording saved), put it
+; at the bomb's x - 8 (16-$97 only) with the frame BlastFrames
+; [BlastFrame], and draw it with DrawFighterBlue. Sound $10 on the
+; first frame. A negative frame ends the blast and frees the object.
+;-----------------------------------------------------------------------------
+; Called from DrawBlasts
 DrawBlast:
 		move.w  d1,d7                                     ; $0cd36
 		move.b  (FighterFrame+2).w,d0                     ; $0cd38
@@ -598,6 +647,11 @@ DrawBlast_Restore:
 		move.b  d1,(FighterX+2).w                         ; $0cdd0
 		move.b  d0,(FighterFrame+2).w                     ; $0cdd4
 		rts                                               ; $0cdd8
+
+;-----------------------------------------------------------------------------
+; FragmentFly - state 6: a bomb fragment. Test it against the player,
+; move it, spin it (FragmentSpin) and draw it (DrawFragment).
+;-----------------------------------------------------------------------------
 FragmentFly:
 		jsr     (FragmentHitsPlayer).l                    ; $0cdda
 		lea.l   (ObjFlags).w,a0                           ; $0cde0
@@ -691,7 +745,13 @@ FragmentHitsPlayer:
 		jsr     (NegateVX).l                              ; $0cf14
 FragmentHitsPlayer_Exit:
 		rts                                               ; $0cf1a
-; --- DrawFragment: called from FragmentFly
+
+;-----------------------------------------------------------------------------
+; DrawFragment - a fragment is a black hole the shape of its picture:
+; EraseSpriteB clears its outline to colour 0 on VBlankScreen (10
+; lines; picture by FragmentKind x $640 + spin).
+;-----------------------------------------------------------------------------
+; Called from FragmentFly
 DrawFragment:
 		movea.l (VBlankScreen).w,a1                       ; $0cf1c
 		suba.l  a5,a5                                     ; $0cf20
@@ -802,7 +862,13 @@ ExplodeBomb_Loop:
 		move.b  #$5,$3c(a0,d1.w)                          ; $0d0b0
 ExplodeBomb_Exit:
 		rts                                               ; $0d0b6
-; --- DrawBomb: called from BombFuse, BombLanded, BombLastFuse, BombPause
+
+;-----------------------------------------------------------------------------
+; DrawBomb - the bomb body is its outline cleared to colour 0
+; (EraseSpriteB, 11 lines); the fuse sprite (FuseSprites, by fuse
+; time, last one from 35) is drawn 8 lines above. Then the shadow.
+;-----------------------------------------------------------------------------
+; Called from BombFuse, BombLanded, BombLastFuse, BombPause
 DrawBomb:
 		clr.w   d7                                        ; $0d0b8
 		move.b  (ObjectIndex).w,d7                        ; $0d0ba

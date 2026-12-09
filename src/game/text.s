@@ -498,7 +498,12 @@ DrawBubble_Loop:
 		jsr     (DrawBubbleTail).w                        ; $08d58
 DrawBubble_Exit:
 		rts                                               ; $08d5c
-; --- BubbleAddress: called from DrawBubble
+
+;-----------------------------------------------------------------------------
+; BubbleAddress - a0 = back screen + $4920 (line 117) + ScratchB: the
+; top of the speech bubble at that byte column.
+;-----------------------------------------------------------------------------
+; Called from DrawBubble
 BubbleAddress:
 		clr.l   d0                                        ; $08d5e
 		movea.l #$4920,a0                                 ; $08d60
@@ -506,7 +511,13 @@ BubbleAddress:
 		move.b  (ScratchB).w,d0                           ; $08d6a
 		adda.l  d0,a0                                     ; $08d6e
 		rts                                               ; $08d70
-; --- PlotBubbleByte: called from DrawBubble, DrawChar
+
+;-----------------------------------------------------------------------------
+; PlotBubbleByte - plot the byte d0 into all four planes at a0 for d3+1
+; lines: its set pixels take the colour in d4-d7 (one word per plane),
+; the others are left alone.
+;-----------------------------------------------------------------------------
+; Called from DrawBubble, DrawChar
 PlotBubbleByte:
 		movem.w d0-d3,-(a7)                               ; $08d72
 PlotBubbleByte_Loop:
@@ -542,7 +553,11 @@ PlotBubbleByte_Loop:
 		dbra    d3,PlotBubbleByte_Loop                    ; $08dbe
 		movem.w (a7)+,d0-d3                               ; $08dc2
 		rts                                               ; $08dc6
-; --- RestoreMessageBand: called from GS4_HallOfFame, HofDemo
+
+;-----------------------------------------------------------------------------
+; RestoreMessageBand - RestoreMessageBandBack.
+;-----------------------------------------------------------------------------
+; Called from GS4_HallOfFame, HofDemo
 RestoreMessageBand:
 		jsr     (RestoreMessageBandBack).l                ; $08dc8
 		rts                                               ; $08dce

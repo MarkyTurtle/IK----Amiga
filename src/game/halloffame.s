@@ -238,19 +238,32 @@ HofDemo_Wait:
 		cmpi.b  #$5,(SlowTimer).w                         ; $0a436
 		blt.b   HofDemo_Loop3                             ; $0a43c
 		bra.b   HofDemo_Done                              ; $0a43e
-; --- HofStart: called from GS4_HallOfFame, HofDemo
+
+;-----------------------------------------------------------------------------
+; HofStart - no message, restore the fight area, then HofShow.
+;-----------------------------------------------------------------------------
+; Called from GS4_HallOfFame, HofDemo
 HofStart:
 		move.b  #$ff,(RequestedMessage).w                 ; $0a440
 		jsr     (UpdateJudge).w                           ; $0a446
 		jsr     (RestoreFightArea).l                      ; $0a44a
-; --- HofShow: called from GS4_HallOfFame
+
+;-----------------------------------------------------------------------------
+; HofShow - one frame of the hall of fame screen (AI in attract mode).
+;-----------------------------------------------------------------------------
+; Called from GS4_HallOfFame
 HofShow:
 		move.b  #$1,(AiInAttract).w                       ; $0a450
 		clr.b   (SlowTimer).w                             ; $0a456
 		andi.b  #$f,(FrameCounter).w                      ; $0a45a
 		jsr     (HofFrame).l                              ; $0a460
 		rts                                               ; $0a466
-; --- HofFrame: called from HofDemo, HofShow
+
+;-----------------------------------------------------------------------------
+; HofFrame - restore the fight area, draw fighters 1 and 0, and the
+; table; fighter 2 before the table or after it (HofDrawOrder).
+;-----------------------------------------------------------------------------
+; Called from HofDemo, HofShow
 HofFrame:
 		jsr     (ClearEraseList).l                        ; $0a468
 		jsr     (RestoreFightAreaBack).l                  ; $0a46e
@@ -303,7 +316,13 @@ DrawEntryBorder_Draw:
 		jsr     (BorderSprites).l                         ; $0a528
 DrawEntryBorder_Exit:
 		rts                                               ; $0a52e
-; --- BorderSprites: called from DrawEntryBorder
+
+;-----------------------------------------------------------------------------
+; BorderSprites - the moving border round the name entry: 4 sprites
+; along the top, 2 down the right, 4 along the bottom, 2 up the
+; left, shifted by BorderShift; a6 = the draw or erase routine.
+;-----------------------------------------------------------------------------
+; Called from DrawEntryBorder
 BorderSprites:
 		move.w  #$50,d1                                   ; $0a530
 		add.w   (BorderShift).w,d1                        ; $0a534
@@ -343,7 +362,12 @@ BorderSprites_Loop4:
 		rts                                               ; $0a5ae
 BorderOffset:
 		dc.b	$00,$00	; $0a5b0
-; --- BorderSprite: called from BorderSprites
+
+;-----------------------------------------------------------------------------
+; BorderSprite - one border sprite at d1, d2: frame (BorderPhase +
+; BorderOffset) & 7, so neighbours differ; calls (a6).
+;-----------------------------------------------------------------------------
+; Called from BorderSprites
 BorderSprite:
 		movea.l #SpriteSheetPicture+$6040,a0              ; $0a5b2
 		moveq   #0,d4                                     ; $0a5b8
@@ -355,7 +379,11 @@ BorderSprite:
 		jsr     (a6)                                      ; $0a5cc
 		addq.w  #$1,(BorderOffset).l                      ; $0a5ce
 		rts                                               ; $0a5d4
-; --- DrawCharBoth: called from EnterName
+
+;-----------------------------------------------------------------------------
+; DrawCharBoth - DrawCharAt on both screens.
+;-----------------------------------------------------------------------------
+; Called from EnterName
 DrawCharBoth:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $0a5d6
 		movea.l #$78000,a0                                ; $0a5da
@@ -585,7 +613,12 @@ EnterName_Show:
 		lea.l   (HofInitial3).w,a1                        ; $0a8b0
 		move.b  $2(a0),(a1,d1.w)                          ; $0a8b4
 		rts                                               ; $0a8ba
-; --- ReadEntryJoystick: called from EnterName
+
+;-----------------------------------------------------------------------------
+; ReadEntryJoystick - HofPlayer's joystick: EntryJoy = directions,
+; EntryFire = fire.
+;-----------------------------------------------------------------------------
+; Called from EnterName
 ReadEntryJoystick:
 		lea.l   (Joy1State).w,a0                          ; $0a8bc
 		clr.w   d2                                        ; $0a8c0
@@ -599,7 +632,11 @@ ReadEntryJoystick:
 		eori.w  #$1,d0                                    ; $0a8da
 		move.b  d0,(EntryFire).w                          ; $0a8de
 		rts                                               ; $0a8e2
-; --- PrintBeltNameAt: called from BumCopyTrap
+
+;-----------------------------------------------------------------------------
+; PrintBeltNameAt - PrintBeltName with registers saved (BumCopyTrap).
+;-----------------------------------------------------------------------------
+; Called from BumCopyTrap
 PrintBeltNameAt:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8e4
 		bra.w   PrintBeltName_Go                          ; $0a8e8
@@ -729,7 +766,12 @@ BeltColoursP2:
 HofHeader:
 		dc.b	$50,$4f,$53,$40,$40,$4e,$41,$4d,$45,$40,$40,$40,$42,$45,$4c,$54	; $0ab32
 		dc.b	$40,$40,$40,$40,$40,$53,$43,$4f,$52,$45,$40,$40	; $0ab42
-; --- DrawHofHeader: called from DrawHofTable
+
+;-----------------------------------------------------------------------------
+; DrawHofHeader - the 27-character table heading in colour 4
+; (German if set); "@" is a gap.
+;-----------------------------------------------------------------------------
+; Called from DrawHofTable
 DrawHofHeader:
 		clr.w   d2                                        ; $0ab4e
 		clr.w   (TextLineBytes).w                         ; $0ab50
@@ -898,7 +940,12 @@ SortHof_NoSwap:
 		subq.b  #$1,(SortPasses).w                        ; $0ad4c
 		bne.b   SortHof_Loop                              ; $0ad50
 		rts                                               ; $0ad52
-; --- CompareHof: called from GS4_HallOfFame, SortHof
+
+;-----------------------------------------------------------------------------
+; CompareHof - compare hall of fame entries d1 and d2 (high byte, then
+; low byte of the score); result in the flags.
+;-----------------------------------------------------------------------------
+; Called from GS4_HallOfFame, SortHof
 CompareHof:
 		lea.l   (HofScoreHigh).w,a0                       ; $0ad54
 		clr.w   d0                                        ; $0ad58
@@ -914,7 +961,11 @@ CompareHof:
 		cmp.w   d3,d0                                     ; $0ad7a
 CompareHof_Exit:
 		rts                                               ; $0ad7c
-; --- SwapHof: called from SortHof
+
+;-----------------------------------------------------------------------------
+; SwapHof - swap entries d1 and d2 in all six $33-byte tables.
+;-----------------------------------------------------------------------------
+; Called from SortHof
 SwapHof:
 		movem.l d0-d3/a0-a3,-(a7)                         ; $0ad7e
 		move.b  #$6,(ScratchA).w                          ; $0ad82

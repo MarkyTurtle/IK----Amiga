@@ -15,7 +15,9 @@ DrawFighterTable:
 
 ;-----------------------------------------------------------------------------
 ; DrawCurrentFighter - call the draw routine for CurrentFighter
-; through DrawFighterTable (white, red, blue), then shadows/effects
+; through DrawFighterTable (white, red, blue), then shadows/effects:
+; for frames $24-$2F (hit reactions) also the score pop-up, the
+; dazed stars and the impact flash.
 ;-----------------------------------------------------------------------------
 ; Called from BallsFrame, BombsFrame, BombsSetup, DrawFighters, DrawPauseFighters, GS8_Attract (+1 more)
 DrawCurrentFighter:
@@ -48,7 +50,9 @@ DrawCurrentFighter_Exit:
 ; White: plane1=w0, plane2=w1, plane3=w2 (plane0 cleared).
 ; Red ($94c8) also writes w1 to plane0; blue ($95ce) w1 to plane0 and
 ; nothing to plane2 - one set of frames, three colour schemes.
-; If shadows are on, the mask is also OR-ed into a 1-plane buffer.
+; With RecordFighterMask set, the mask is also OR-ed into the
+; collision mask HitMaskFightersNext (40 bytes a line). Every run
+; goes into the erase list. docs/DRAWING.md.
 ;-----------------------------------------------------------------------------
 ; Called from DrawJudge
 DrawFighterWhite:
@@ -142,6 +146,11 @@ DrawFighterWhite_Done:
 		jsr     (DrawShadow).l                            ; $094c0
 DrawFighterWhite_Exit:
 		rts                                               ; $094c6
+
+;-----------------------------------------------------------------------------
+; DrawFighterRed - DrawFighterWhite for slot 1, the red fighter (w1
+; also into plane 0).
+;-----------------------------------------------------------------------------
 DrawFighterRed:
 		clr.w   d0                                        ; $094c8
 		suba.l  a1,a1                                     ; $094ca
@@ -236,7 +245,13 @@ DrawFighterRed_Done:
 		jsr     (DrawShadow).l                            ; $095c6
 DrawFighterRed_Exit:
 		rts                                               ; $095cc
-; --- DrawFighterBlue: called from DrawBlast
+
+;-----------------------------------------------------------------------------
+; DrawFighterBlue - DrawFighterWhite for slot 2, the blue fighter
+; (reached through DrawFighterTable). The bomb blasts call it
+; directly, borrowing slot 2 (DrawBlast).
+;-----------------------------------------------------------------------------
+; Called from DrawBlast
 DrawFighterBlue:
 		clr.w   d0                                        ; $095ce
 		suba.l  a1,a1                                     ; $095d0
@@ -362,7 +377,11 @@ ClearHitMasks:
 		move.w  #$c7,d7                                   ; $09716
 		jsr     (ClearMaskBuffer).l                       ; $0971a
 		rts                                               ; $09720
-; --- ClearMaskBuffer: called from ClearHitMasks
+
+;-----------------------------------------------------------------------------
+; ClearMaskBuffer - clear d7+1 lines of 40 bytes at a0.
+;-----------------------------------------------------------------------------
+; Called from ClearHitMasks
 ClearMaskBuffer:
 		clr.l   d1                                        ; $09722
 ClearMaskBuffer_Loop:
@@ -378,27 +397,43 @@ ClearMaskBuffer_Loop:
 		move.l  d1,(a0)+                                  ; $09736
 		dbra    d7,ClearMaskBuffer_Loop                   ; $09738
 		rts                                               ; $0973c
+
+;-----------------------------------------------------------------------------
+; ShowFighterMask - unused debug: if RecordFighterMask is set, show 80
+; lines of the fighters' collision mask on the screen at $78A00.
+;-----------------------------------------------------------------------------
 ShowFighterMask:
 		tst.w   (RecordFighterMask).l                     ; $0973e
-		beq.w   ClearMaskBuffer_Exit                      ; $09744
+		beq.w   ShowFighterMask_Exit                      ; $09744
 		movea.l (HitMaskFighters).l,a0                    ; $09748
 		lea.l   $1180(a0),a0                              ; $0974e
 		move.w  #$4f,d7                                   ; $09752
 		lea.l   $78a00.l,a1                               ; $09756
 		jsr     (CopyMaskToScreen).l                      ; $0975c
-ClearMaskBuffer_Exit:
+ShowFighterMask_Exit:
 		rts                                               ; $09762
+
+;-----------------------------------------------------------------------------
+; ShowSpriteMask - unused debug: the same for the sprite mask (the
+; shield, the foot mark), at $70A00.
+;-----------------------------------------------------------------------------
 ShowSpriteMask:
 		tst.w   (RecordSpriteMask).l                      ; $09764
-		beq.w   ClearMaskBuffer_Exit2                     ; $0976a
+		beq.w   ShowSpriteMask_Exit                       ; $0976a
 		movea.l (HitMaskSprites).l,a0                     ; $0976e
 		lea.l   $1180(a0),a0                              ; $09774
 		lea.l   $70a00.l,a1                               ; $09778
 		move.w  #$4f,d7                                   ; $0977e
 		jsr     (CopyMaskToScreen).l                      ; $09782
-ClearMaskBuffer_Exit2:
+ShowSpriteMask_Exit:
 		rts                                               ; $09788
-; --- CopyMaskToScreen: called from ClearMaskBuffer
+
+;-----------------------------------------------------------------------------
+; CopyMaskToScreen - copy d7+1 lines of a one-plane mask to the screen at
+; a1, in all four planes (debug display, used by the unused
+; ShowFighterMask/ShowSpriteMask).
+;-----------------------------------------------------------------------------
+; Called from ShowFighterMask, ShowSpriteMask
 CopyMaskToScreen:
 		move.w  #$13,d6                                   ; $0978a
 CopyMaskToScreen_Loop:
@@ -797,14 +832,24 @@ AnimateFighter_HaltedFrame:
 		eor.b   d3,d0                                     ; $09cbc
 		jsr     (StepMoveXFacing).l                       ; $09cbe
 		rts                                               ; $09cc4
-; --- StepMoveX: called from AnimateFighter
+
+;-----------------------------------------------------------------------------
+; StepMoveX - move fighter d2 by MoveStepDX[CurrentStep] in the
+; direction it faces, then keep its frame (FrameWidths) between x 17
+; and 174.
+;-----------------------------------------------------------------------------
+; Called from AnimateFighter
 StepMoveX:
 		lea.l   (CurrentStep).w,a0                        ; $09cc6
 		clr.w   d1                                        ; $09cca
 		move.b  (a0,d2.w),d1                              ; $09ccc
 		lea.l   (FighterFacing).w,a0                      ; $09cd0
 		move.b  (a0,d2.w),d0                              ; $09cd4
-; --- StepMoveXFacing: called from AnimateFighter
+
+;-----------------------------------------------------------------------------
+; StepMoveXFacing - StepMoveX entered with the facing already tested.
+;-----------------------------------------------------------------------------
+; Called from AnimateFighter
 StepMoveXFacing:
 		beq.w   StepMoveX_Forward                         ; $09cd8
 		lea.l   (FighterX).w,a0                           ; $09cdc

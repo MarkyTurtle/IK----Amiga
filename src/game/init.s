@@ -117,7 +117,12 @@ Init_WarmStart:
 		move.b  #$8,(GameState).w                         ; $01926
 		jsr     (StartDisplay).l                          ; $0192c
 		jmp     (StartAttract).w                          ; $01932
-; --- InstallInterrupts: called from Init
+
+;-----------------------------------------------------------------------------
+; InstallInterrupts - disable and clear all interrupts; level 3 =
+; Level3Interrupt, level 4 = AudioInterrupt, the rest AckInterrupt.
+;-----------------------------------------------------------------------------
+; Called from Init
 InstallInterrupts:
 		move.w  #$7fff,$dff09a.l                          ; $01936
 		move.w  #$7fff,$dff09c.l                          ; $0193e

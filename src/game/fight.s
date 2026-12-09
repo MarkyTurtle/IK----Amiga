@@ -35,7 +35,14 @@ GS1_Fight_Checks:
 		move.b  #$6,(GameState).w                         ; $01e9a  space bar -> GS6_PauseMode
 GS1_Fight_Exit:
 		rts                                               ; $01ea0
-; --- CodeMessageFrame: called from GS1_Fight, WaitMessage
+
+;-----------------------------------------------------------------------------
+; CodeMessageFrame - a frame while a code message is up: no erase list,
+; the whole fight area is restored, fighters (and the judge in states
+; 3/4) drawn. While CodeMsgTimer is over 20 the message shows; if
+; its colour is not 15 it goes over the shadows (TextPlaneMask $FFFF).
+;-----------------------------------------------------------------------------
+; Called from GS1_Fight, WaitMessage
 CodeMessageFrame:
 		jsr     (ClearEraseList).l                        ; $01ea2
 		jsr     (RestoreFightAreaBack).l                  ; $01ea8

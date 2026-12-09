@@ -31,7 +31,12 @@ SoftRestart_Reset:
 SoftRestart_Go:
 		nop                                               ; $00b0e
 		jmp     (MainLoop).l                              ; $00b10
-; --- InstallExceptionVectors: called from Init
+
+;-----------------------------------------------------------------------------
+; InstallExceptionVectors - vectors $08-$3C (bus error up to the
+; uninitialised interrupt) all go to SoftRestart: a crash restarts the game.
+;-----------------------------------------------------------------------------
+; Called from Init
 InstallExceptionVectors:
 		movem.l d7/a0-a1,-(a7)                            ; $00b16
 		move.w  #$d,d7                                    ; $00b1a

@@ -447,7 +447,12 @@ GS3_HallOfFame:
 		jsr     (WaitMessage).l                           ; $061cc
 GS3_Done:
 		rts                                               ; $061d2
-; --- ComparePlacing: called from GS3_BoutOver
+
+;-----------------------------------------------------------------------------
+; ComparePlacing - compare entries d1 and d2 in the byte tables at
+; a3, then a4, then a5; result in the flags.
+;-----------------------------------------------------------------------------
+; Called from GS3_BoutOver
 ComparePlacing:
 		clr.w   d3                                        ; $061d4
 		clr.w   d4                                        ; $061d6
@@ -668,13 +673,20 @@ PlaceFighters_Pick:
 		move.b  #$ff,(RequestedMessage).w                 ; $0647e
 		jsr     (UpdateJudge).l                           ; $06484
 		rts                                               ; $0648a
-; --- EraseAndDrawFighters: called from GS1_Fight
+
+;-----------------------------------------------------------------------------
+; EraseAndDrawFighters - EraseSprites, then DrawFighters: the drawing
+; part of a frame of the fight.
+;-----------------------------------------------------------------------------
+; Called from GS1_Fight
 EraseAndDrawFighters:
 		jsr     (EraseSprites).l                          ; $0648c
 
 ;-----------------------------------------------------------------------------
-; DrawFighters - fighter 2 first, then the other two, swapping which
-; of them is on top each time TopFighter changes
+; DrawFighters - fighter 2 (blue) first, then the one of white and
+; red that is not TopFighter, then TopFighter. A step with flag $01
+; (attacks and the block) makes its fighter TopFighter, so the
+; attacker or blocker is drawn over the other.
 ;-----------------------------------------------------------------------------
 ; Called from BoutOverFrame, CodeMessageFrame, DrawPauseFighters, GS3_BoutOver, WaitMessage
 DrawFighters:
@@ -690,7 +702,12 @@ DrawFighters:
 		move.b  d0,(CurrentFighter).w                     ; $064bc
 		jsr     (DrawCurrentFighter).l                    ; $064c0
 		rts                                               ; $064c6
-; --- DrawPauseFighters: called from GS6_PauseMode
+
+;-----------------------------------------------------------------------------
+; DrawPauseFighters - pause mode: draw every fighter twice, the copy moved
+; along (blue by $68, red by $44, white by $1E): the row of six.
+;-----------------------------------------------------------------------------
+; Called from GS6_PauseMode
 DrawPauseFighters:
 		jsr     (EraseSprites).l                          ; $064c8
 		move.b  #$2,(CurrentFighter).w                    ; $064ce
@@ -715,7 +732,12 @@ DrawPauseFighters:
 		jsr     (SlantShadows).l                          ; $0653a
 		jsr     (WaitFrame).l                             ; $06540
 		rts                                               ; $06546
-; --- BoutOverFrame: called from GS3_BoutOver
+
+;-----------------------------------------------------------------------------
+; BoutOverFrame - one frame after the bout: erase, draw, splay shadows,
+; code message if any, wait for the frame.
+;-----------------------------------------------------------------------------
+; Called from GS3_BoutOver
 BoutOverFrame:
 		jsr     (EraseSprites).l                          ; $06548
 		jsr     (DrawFighters).w                          ; $0654e
@@ -750,9 +772,12 @@ GameSpeedTable:
 		dc.b	$01,$03,$04,$05,$06,$07	; $065a0
 
 ;-----------------------------------------------------------------------------
-; WaitFrame - frame pacing: wait until FramesElapsed reaches the entry
-; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
-; F6-F10 speed keys change.
+; WaitFrame - frame pacing: wait until FramesElapsed (counted by the
+; VBlank) passes GameSpeedTable[GameSpeed + MusicSlowFlag]: 2, 4, 5,
+; 6, 7 or 8 VBlanks a game frame. Normal speed 2 = 5 VBlanks, 10
+; frames a second on PAL. The F6-F10 speed keys change GameSpeed.
+; Only the drawing runs at this rate; the VBlank work runs every
+; frame. docs/DRAWING.md.
 ;-----------------------------------------------------------------------------
 ; Called from BallsFrame, BombsFrame, BombsSetup, BoutOverFrame, CodeMessageFrame, DrawPauseFighters (+5 more)
 WaitFrame:
@@ -764,7 +789,7 @@ WaitFrame:
 		move.b  (a0,d2.w),d1                              ; $065b6
 		clr.w   d0                                        ; $065ba
 		move.b  (FramesElapsed).w,d0                      ; $065bc
-		cmp.w   d0,d1                                     ; $065c0
+		cmp.w   d0,d1                                     ; $065c0  loop until FramesElapsed > the table entry
 		bge.b   WaitFrame                                 ; $065c2
 
 ;-----------------------------------------------------------------------------
@@ -782,7 +807,7 @@ SwapScreens:
 		clr.b   (FramesElapsed).w                         ; $065d6
 		clr.w   (TitleDisplay).w                          ; $065da
 		lea.l   (ScreenSetTable).l,a0                     ; $065de
-		eori.b  #$4,(ScreenToggle).w                      ; $065e4
+		eori.b  #$4,(ScreenToggle).w                      ; $065e4  flip ScreenToggle between 0 and 4: picks the column of ScreenSetTable
 		andi.b  #$4,(ScreenToggle).w                      ; $065ea
 		clr.w   d0                                        ; $065f0
 		move.b  (ScreenToggle).w,d0                       ; $065f2
@@ -1092,7 +1117,11 @@ KeyCommands_Fire:
 		bne.b   KeyCommands_F2                            ; $06a48
 KeyCommands_Exit:
 		rts                                               ; $06a4a
-; --- PackLastKeys: called from KeyCommands
+
+;-----------------------------------------------------------------------------
+; PackLastKeys - LastKeys4 = the four bytes at a1, a1[0] lowest.
+;-----------------------------------------------------------------------------
+; Called from KeyCommands
 PackLastKeys:
 		clr.l   d0                                        ; $06a4c
 		move.b  $3(a1),d0                                 ; $06a4e

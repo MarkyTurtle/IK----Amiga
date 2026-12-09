@@ -109,9 +109,18 @@ LastSpritePos:
 ; Called from Init
 SceneryInit:
 		jmp     (SceneryInitBody).l                       ; $1894c
-; --- SceneryTick: called from VBlank
+
+;-----------------------------------------------------------------------------
+; SceneryTick - per-frame entry of the second code block.
+;-----------------------------------------------------------------------------
+; Called from VBlank
 SceneryTick:
 		jmp     (SceneryTickBody).l                       ; $18952
+
+;-----------------------------------------------------------------------------
+; SceneryInitBody - reset the waves and every gag variable, and clear
+; the leaf erase list.
+;-----------------------------------------------------------------------------
 SceneryInitBody:
 		move.l  #AnimateWaves,(WaveRoutine).l             ; $18958
 		clr.b   (VaryStep).l                              ; $18962
@@ -140,14 +149,20 @@ SceneryInitBody:
 		clr.l   (GagErasePos).l                           ; $189ec
 		move.w  #$f,d0                                    ; $189f2
 		lea.l   (LeafErase).l,a0                          ; $189f6
-SceneryTick_Loop:
+SceneryInitBody_Loop:
 		clr.l   (a0)+                                     ; $189fc
-		dbra    d0,SceneryTick_Loop                       ; $189fe
+		dbra    d0,SceneryInitBody_Loop                   ; $189fe
 		rts                                               ; $18a02
 WaveStartPhase:
 		dc.b	$00,$09,$14,$1e,$06,$0f,$16,$1d,$04,$0a,$10,$16,$1b,$00,$04,$09	; $18a04
 		dc.b	$0d,$11,$15,$19,$1c,$1f,$1f,$1f,$1f,$00	; $18a14
-; --- InitWaves: called from SceneryTick
+
+;-----------------------------------------------------------------------------
+; InitWaves - start phases of the 21 waves from WaveStartPhase (their
+; second set at $1F); reflections and glints cleared; glints 6 and 7
+; start at $20.
+;-----------------------------------------------------------------------------
+; Called from SceneryInitBody
 InitWaves:
 		move.w  #$14,d1                                   ; $18a1e
 		lea.l   (WaveStartPhase).l,a0                     ; $18a22
@@ -506,7 +521,12 @@ DrawGlints_Exit:
 		rts                                               ; $1918e
 VaryTable:
 		dc.b	$1f,$01,$1f,$1f,$02,$1c,$06,$1e,$02,$1e,$01,$1f,$1f,$01,$03,$1d	; $19190
-; --- VaryWaves: called from AnimateWaves
+
+;-----------------------------------------------------------------------------
+; VaryWaves - when WaveTick is 0: VaryStep = VaryCount / 16, and each
+; wave's phase moves on by VaryTable[(wave & 3) + VaryStep] (mod 32).
+;-----------------------------------------------------------------------------
+; Called from AnimateWaves
 VaryWaves:
 		tst.b   (WaveTick).l                              ; $191a0
 		bne.b   VaryWaves_Exit                            ; $191a6
@@ -641,6 +661,12 @@ SpiderSteps:
 		dc.b	$0f,$00,$00,$0e,$0f,$0f,$0c,$0f	; $193ce
 BirdPath:
 		dc.b	$00,$01,$01,$00,$00,$00,$01,$01,$b2,$04,$04,$b2,$b2,$b2,$04,$04	; $193d6
+
+;-----------------------------------------------------------------------------
+; GagBirdFly - gag 1: every 4th frame move the bird a step along
+; BirdPath[GagVariant] (left or right) until its end x, then erase
+; it and stop.
+;-----------------------------------------------------------------------------
 GagBirdFly:
 		move.b  (GagFrame).l,d0                           ; $193e6
 		andi.b  #$3,d0                                    ; $193ec
@@ -677,7 +703,12 @@ BirdFrames:
 		dc.b	$fc,$00,$00,$00,$03,$f0,$00,$00,$00,$00,$00,$0c,$cc,$33,$30,$00	; $194ba
 		dc.b	$00,$00,$00,$00,$00,$3f,$00,$00,$fc,$00,$00,$00,$00,$33,$00,$0c	; $194ca
 		dc.b	$00,$00,$30,$00,$cc,$00,$00,$00,$00,$3f,$00,$00,$fc,$00,$00,$00	; $194da
-; --- RestoreUnderBird: called from DrawBird, GagBirdFly
+
+;-----------------------------------------------------------------------------
+; RestoreUnderBird - put back 5 lines, 32 pixels, of the arena picture
+; under last frame's bird on both screens.
+;-----------------------------------------------------------------------------
+; Called from DrawBird, GagBirdFly
 RestoreUnderBird:
 		move.l  (BirdErasePos).l,d0                       ; $194ea
 		beq.w   RestoreUnderBird_Exit                     ; $194f0
@@ -704,7 +735,13 @@ RestoreUnderBird_Loop:
 		dbra    d6,RestoreUnderBird_Loop                  ; $19548
 RestoreUnderBird_Exit:
 		rts                                               ; $1954c
-; --- DrawBird: called from GagBirdFly
+
+;-----------------------------------------------------------------------------
+; DrawBird - erase the old bird, then draw frame (GagX & 3) of
+; BirdKind at GagX, GagY on both screens, behind the tree and gate
+; (SceneryMask) and clipped at the screen edges.
+;-----------------------------------------------------------------------------
+; Called from GagBirdFly
 DrawBird:
 		jsr     (RestoreUnderBird).l                      ; $1954e
 		clr.l   d7                                        ; $19554
@@ -813,6 +850,12 @@ EdgeMaskLeft:
 		dc.b	$00,$00,$ff,$ff	; $1969a
 EdgeMaskRight:
 		dc.b	$ff,$ff,$00,$00	; $1969e
+
+;-----------------------------------------------------------------------------
+; GagSpider - gag 2: every 4th frame the spider goes down its thread
+; to SpiderSteps[GagVariant], then climbs back up; done when it is
+; back at the top.
+;-----------------------------------------------------------------------------
 GagSpider:
 		move.b  (GagFrame).l,d0                           ; $196a2
 		andi.b  #$3,d0                                    ; $196a8
@@ -932,7 +975,11 @@ SpiderOffsets:
 		dc.b	$10,$40,$10,$e0,$11,$80,$12,$20,$12,$c0,$13,$60,$14,$00,$14,$a0	; $1989a
 		dc.b	$15,$40,$00,$0c,$00,$0a,$00,$08,$00,$06,$00,$04,$00,$02,$00,$00	; $198aa
 		dcb.b	74,0			; $198ba-$19903
-; --- EraseCaterpillar: called from SceneryTickBody
+
+;-----------------------------------------------------------------------------
+; EraseCaterpillar - caterpillar gag only: restore 5 lines under it.
+;-----------------------------------------------------------------------------
+; Called from SceneryTickBody
 EraseCaterpillar:
 		cmpi.b  #$3,(GagState).l                          ; $19904
 		bne.w   EraseCaterpillar_Exit                     ; $1990c
@@ -943,6 +990,12 @@ EraseCaterpillar:
 		clr.l   (CaterpillarErasePos).l                   ; $19924
 EraseCaterpillar_Exit:
 		rts                                               ; $1992a
+
+;-----------------------------------------------------------------------------
+; GagCaterpillar - gag 3: every 4th frame the next of 12 animation
+; frames; after the 12th it moves 3 (2-pixel units). Drawn behind the
+; scenery, until GagX reaches CaterpillarLengths[GagVariant].
+;-----------------------------------------------------------------------------
 GagCaterpillar:
 		move.b  (GagFrame).l,d0                           ; $1992c
 		andi.b  #$3,d0                                    ; $19932
@@ -988,6 +1041,11 @@ FishSpots:
 		dc.b	$14,$14,$20,$24,$30,$40,$54,$70,$7a,$84,$90,$a4,$46,$68,$80,$24	; $199d4
 		dc.b	$4a,$55,$4e,$5a,$54,$50,$51,$4f,$50,$55,$4c,$4e,$52,$52,$58,$5b	; $199e4
 		dc.b	$00,$00,$01,$01,$01,$02,$01,$02,$01,$02,$01,$00,$03,$02,$02,$01	; $199f4
+
+;-----------------------------------------------------------------------------
+; GagFishJump - gag 4: a fish jumps out of the sea at one of
+; FishSpots, frames from the sprite sheet.
+;-----------------------------------------------------------------------------
 GagFishJump:
 		cmpi.b  #$4,(GagState).l                          ; $19a04
 		bne.w   GagFishJump_Exit                          ; $19a0c
@@ -1067,7 +1125,11 @@ GagFishJump_Sprite:
 		move.l  (LastSpritePos).l,(FishErasePos).l        ; $19b5e
 GagFishJump_Exit:
 		rts                                               ; $19b68
-; --- EraseFish: called from SceneryTickBody
+
+;-----------------------------------------------------------------------------
+; EraseFish - fish gag only: restore 15 lines under it.
+;-----------------------------------------------------------------------------
+; Called from SceneryTickBody
 EraseFish:
 		cmpi.b  #$4,(GagState).l                          ; $19b6a
 		bne.w   EraseFish_Exit                            ; $19b72
@@ -1078,7 +1140,12 @@ EraseFish:
 		clr.l   (FishErasePos).l                          ; $19b8a
 EraseFish_Exit:
 		rts                                               ; $19b90
-; --- RestoreBackground: called from EraseCaterpillar, EraseFish, ErasePeriscope, GagLeaf, GagPacMan
+
+;-----------------------------------------------------------------------------
+; RestoreBackground - copy d6+1 lines, 32 pixels, of the arena picture
+; to the screen address d1.
+;-----------------------------------------------------------------------------
+; Called from EraseCaterpillar, EraseFish, ErasePeriscope, GagLeaf, GagPacMan
 RestoreBackground:
 		movem.l d0-d3/d6/a0-a1,-(a7)                      ; $19b92
 		movea.l d1,a1                                     ; $19b96
@@ -1140,6 +1207,12 @@ LeafStart:
 		dc.b	$01,$33,$01,$2f,$01,$31,$01,$18,$00,$ff,$01,$06,$01,$0e,$01,$16	; $19cb4
 		dc.b	$00,$1e,$00,$19,$00,$14,$00,$19,$00,$1e,$00,$28,$00,$2c,$00,$2f	; $19cc4
 		dc.b	$00,$32,$00,$2d,$00,$28,$00,$23,$00,$28,$00,$4b,$00,$4e,$00,$53	; $19cd4
+
+;-----------------------------------------------------------------------------
+; GagLeaf - gag 5: a leaf drifts down from the tree on the right
+; (LeafStart, LeafDrift), leaving a trail of its last 16 positions
+; (LeafErase).
+;-----------------------------------------------------------------------------
 GagLeaf:
 		tst.w   (GagInit).l                               ; $19ce4
 		beq.w   GagLeaf_Erase                             ; $19cea
@@ -1248,6 +1321,10 @@ PacSpritesLeft:
 		dc.l	SpriteSheetPicture+$5f20		; $19ecc
 		dc.l	SpriteSheetPicture+$5f22		; $19ed0
 		dc.l	SpriteSheetPicture+$5f24		; $19ed4
+
+;-----------------------------------------------------------------------------
+; GagPacMan - gag 6: Pac-Man (PacStart, PacStep).
+;-----------------------------------------------------------------------------
 GagPacMan:
 		tst.w   (GagInit).l                               ; $19ed8
 		beq.w   GagPacMan_Erase                           ; $19ede
@@ -1384,6 +1461,11 @@ PeriPaths:
 PeriStart:
 		dc.b	$00,$20,$00,$00,$00,$60,$00,$80,$00,$d0,$00,$e0,$00,$f0,$01,$2a	; $1a162
 		dc.b	$00,$58,$00,$54,$00,$58,$00,$5a,$00,$52,$00,$5a,$00,$56,$00,$54	; $1a172
+
+;-----------------------------------------------------------------------------
+; GagPeriscope - gag 7: a periscope moves through the sea along one
+; of 8 PeriPaths, with pauses and a wake.
+;-----------------------------------------------------------------------------
 GagPeriscope:
 		tst.w   (GagInit).l                               ; $1a182
 		beq.w   GagPeriscope_Pause                        ; $1a188
@@ -1470,7 +1552,11 @@ GagPeriscope_Sprite:
 		jsr     (DrawSpriteW).l                           ; $1a2f8
 GagPeriscope_Exit:
 		rts                                               ; $1a2fe
-; --- ErasePeriscope: called from SceneryTickBody
+
+;-----------------------------------------------------------------------------
+; ErasePeriscope - periscope gag only: restore 12 lines under it.
+;-----------------------------------------------------------------------------
+; Called from SceneryTickBody
 ErasePeriscope:
 		cmpi.b  #$7,(GagState).l                          ; $1a300
 		bne.w   ErasePeriscope_Exit                       ; $1a308
@@ -2046,7 +2132,12 @@ DrawSprite:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   DrawSpriteW_Clip                          ; $1bb10
-; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars, DrawFootMark, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
+
+;-----------------------------------------------------------------------------
+; DrawSpriteW - DrawSprite with x in 2-pixel units. From the VBlank
+; (InVBlank) nothing is listed for erasing.
+;-----------------------------------------------------------------------------
+; Called from DrawBubbleTail, DrawDazedStars, DrawFootMark, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16
@@ -2129,14 +2220,24 @@ DrawSpriteW_Off:
 DrawSpriteW_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bc10
 		rts                                               ; $1bc14
-; --- DrawSpriteList: called from DrawSpriteW
+
+;-----------------------------------------------------------------------------
+; DrawSpriteList - add the sprite (address, lines + 1) to the erase
+; list.
+;-----------------------------------------------------------------------------
+; Called from DrawSpriteW
 DrawSpriteList:
 		movea.l (EraseListWrite).w,a3                     ; $1bc16
 		move.l  a1,(a3)+                                  ; $1bc1a
 		move.w  d6,(a3)+                                  ; $1bc1c
 		addq.w  #$1,-$2(a3)                               ; $1bc1e
 		move.l  a3,(EraseListWrite).w                     ; $1bc22
-; --- DrawSpriteLines: called from DrawSpriteW
+
+;-----------------------------------------------------------------------------
+; DrawSpriteLines - the drawing loop: colour 0 is see-through; the
+; outline goes into the collision mask at a6 if any.
+;-----------------------------------------------------------------------------
+; Called from DrawSpriteW
 DrawSpriteLines:
 		moveq   #0,d0                                     ; $1bc26
 		moveq   #0,d1                                     ; $1bc28
@@ -2192,7 +2293,8 @@ DrawSpriteLines_NoMask:
 
 ;-----------------------------------------------------------------------------
 ; EraseSprite - put the arena picture back under a sprite's outline
-; (EraseSpriteW: x in 2-pixel units; EraseSpriteB/BW variants)
+; (all four planes OR-ed) at d1 = x in pixels (EraseSpriteW: x in
+; 2-pixel units). EraseSpriteB/BW are different: see there.
 ;-----------------------------------------------------------------------------
 ; Called from BallCollisions, KickBomb
 EraseSprite:
@@ -2202,7 +2304,11 @@ EraseSprite:
 		andi.w  #$f,d7                                    ; $1bcb4
 		lsr.w   #$1,d1                                    ; $1bcb8
 		bra.b   EraseSpriteW_Clip                         ; $1bcba
-; --- EraseSpriteW: called from EraseBubbleTail
+
+;-----------------------------------------------------------------------------
+; EraseSpriteW - EraseSprite with x in 2-pixel units.
+;-----------------------------------------------------------------------------
+; Called from EraseBubbleTail
 EraseSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bcbc
 		andi.l  #$ff,d1                                   ; $1bcc0
@@ -2252,7 +2358,12 @@ EraseSpriteW_Go:
 EraseSpriteW_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bd56
 		rts                                               ; $1bd5a
-; --- EraseSpriteLines: called from EraseSpriteW
+
+;-----------------------------------------------------------------------------
+; EraseSpriteLines - the loop: put the arena picture (a2) back under
+; the outline at a1.
+;-----------------------------------------------------------------------------
+; Called from EraseSpriteW
 EraseSpriteLines:
 		moveq   #0,d0                                     ; $1bd5c
 		move.w  (a0),d0                                   ; $1bd5e
@@ -2303,11 +2414,11 @@ DrawSpriteHit:
 		bra.b   DrawSpriteHit_Clip                        ; $1bdcc
 
 ;-----------------------------------------------------------------------------
-; DrawSpriteHitPixels - never called: DrawSpriteHit with X in whole
-; pixels (DrawSpriteHit takes half-pixels), joining it at
-; DrawSpriteHit_Clip.
+; DrawSpriteHitW - never called: DrawSpriteHit with x in 2-pixel
+; units, like DrawSpriteW (DrawSpriteHit takes whole pixels),
+; joining it at DrawSpriteHit_Clip.
 ;-----------------------------------------------------------------------------
-DrawSpriteHitPixels:
+DrawSpriteHitW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bdce
 		andi.l  #$ff,d1                                   ; $1bdd2
 		move.w  d1,d7                                     ; $1bdd8
@@ -2371,7 +2482,7 @@ DrawSpriteHit_Go:
 		adda.l  d0,a2                                     ; $1be94
 		clr.l   d2                                        ; $1be96
 		clr.l   d3                                        ; $1be98
-DrawSpriteHitPixels_Loop:
+DrawSpriteHitW_Loop:
 		moveq   #0,d0                                     ; $1be9a
 		move.w  (a0),d0                                   ; $1be9c
 		or.w    $28(a0),d0                                ; $1be9e
@@ -2392,7 +2503,7 @@ DrawSpriteHitPixels_Loop:
 		lea.l   $28(a1),a1                                ; $1bec2
 		lea.l   $28(a2),a2                                ; $1bec6
 		lea.l   $a0(a0),a0                                ; $1beca
-		dbra    d6,DrawSpriteHitPixels_Loop               ; $1bece
+		dbra    d6,DrawSpriteHitW_Loop                    ; $1bece
 		move.l  d2,d0                                     ; $1bed2
 		move.l  d3,d1                                     ; $1bed4
 		or.l    d2,d3                                     ; $1bed6
@@ -2401,14 +2512,21 @@ DrawSpriteHit_Miss:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $1bedc
 		moveq   #0,d0                                     ; $1bee0
 		moveq   #0,d1                                     ; $1bee2
-		bra.b   DrawSpriteHitPixels_Exit                  ; $1bee4
+		bra.b   DrawSpriteHitW_Exit                       ; $1bee4
 DrawSpriteHit_Hit:
 		move.l  (a7)+,d2                                  ; $1bee6
 		move.l  (a7)+,d2                                  ; $1bee8
 		movem.l (a7)+,d2-d7/a0-a6                         ; $1beea
-DrawSpriteHitPixels_Exit:
+DrawSpriteHitW_Exit:
 		rts                                               ; $1beee
-; --- EraseSpriteB: called from DrawBomb, DrawFragment
+
+;-----------------------------------------------------------------------------
+; EraseSpriteB - not an erase: clear the outline of plane 0 of the
+; picture to colour 0 in all planes (x in pixels). Bomb bodies and
+; fragments are black holes drawn like this. It works out the arena
+; address (a2) but never uses it.
+;-----------------------------------------------------------------------------
+; Called from DrawBomb, DrawFragment
 EraseSpriteB:
 		andi.l  #$1ff,d1                                  ; $1bef0
 		move.w  d1,d7                                     ; $1bef6
@@ -2468,6 +2586,12 @@ EraseSpriteB_Loop:
 		dbra    d6,EraseSpriteB_Loop                      ; $1bfa2
 EraseSpriteB_Exit:
 		rts                                               ; $1bfa6
+
+;-----------------------------------------------------------------------------
+; EraseSpriteBW - never called: OR the arena picture back under the
+; plane-0 outline (undoes EraseSpriteB). x in pixels despite the W;
+; y only 0-255. EraseSpriteHit does the same and also tests.
+;-----------------------------------------------------------------------------
 EraseSpriteBW:
 		andi.l  #$1ff,d1                                  ; $1bfa8
 		move.w  d1,d7                                     ; $1bfae
@@ -2475,7 +2599,7 @@ EraseSpriteBW:
 		lsr.w   #$1,d1                                    ; $1bfb4
 		andi.l  #$ff,d2                                   ; $1bfb6
 		cmpi.w  #$c8,d2                                   ; $1bfbc
-		bge.w   EraseSpriteB_Exit2                        ; $1bfc0
+		bge.w   EraseSpriteBW_Exit                        ; $1bfc0
 		move.w  d2,d3                                     ; $1bfc4
 		add.w   d6,d3                                     ; $1bfc6
 		cmpi.w  #$c9,d3                                   ; $1bfc8
@@ -2501,17 +2625,17 @@ EraseSpriteBW_Lines:
 		bge.w   EraseSpriteBW_RightEdge                   ; $1c00c
 		move.l  (EdgeMaskLeft).l,d5                       ; $1c010
 		cmpi.w  #$8,d1                                    ; $1c016
-		blt.w   EraseSpriteB_Exit2                        ; $1c01a
+		blt.w   EraseSpriteBW_Exit                        ; $1c01a
 		bra.b   EraseSpriteBW_Go                          ; $1c01e
 EraseSpriteBW_RightEdge:
 		cmpi.w  #$a8,d1                                   ; $1c020
 		blt.w   EraseSpriteBW_Go                          ; $1c024
 		move.l  (EdgeMaskRight).l,d5                      ; $1c028
 		cmpi.w  #$b0,d1                                   ; $1c02e
-		bge.w   EraseSpriteB_Exit2                        ; $1c032
+		bge.w   EraseSpriteBW_Exit                        ; $1c032
 EraseSpriteBW_Go:
 		swap    d5                                        ; $1c036
-EraseSpriteB_Loop2:
+EraseSpriteBW_Loop:
 		moveq   #0,d0                                     ; $1c038
 		move.w  (a0),d0                                   ; $1c03a
 		ror.l   d7,d0                                     ; $1c03c
@@ -2531,10 +2655,18 @@ EraseSpriteB_Loop2:
 		lea.l   $a0(a2),a2                                ; $1c064
 		lea.l   $a0(a1),a1                                ; $1c068
 		lea.l   $a0(a0),a0                                ; $1c06c
-		dbra    d6,EraseSpriteB_Loop2                     ; $1c070
-EraseSpriteB_Exit2:
+		dbra    d6,EraseSpriteBW_Loop                     ; $1c070
+EraseSpriteBW_Exit:
 		rts                                               ; $1c074
-; --- EraseSpriteHit: called from FragmentHitsPlayer, KickBomb
+
+;-----------------------------------------------------------------------------
+; EraseSpriteHit - for the black-hole sprites (EraseSpriteB): OR the
+; arena picture back under the plane-0 outline at x (pixels), y,
+; undoing the hole, and test the outline against last frame's
+; masks: d3 = overlap with the fighters, d4 = with other sprites
+; (both 0 if none).
+;-----------------------------------------------------------------------------
+; Called from FragmentHitsPlayer, KickBomb
 EraseSpriteHit:
 		andi.l  #$1ff,d1                                  ; $1c076
 		move.w  d1,d7                                     ; $1c07c

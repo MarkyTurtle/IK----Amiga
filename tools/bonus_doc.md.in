@@ -133,6 +133,18 @@ and colour 1 of the game palette turns red (`$E00`) until it ends.
 
 * `HideFighters` and `BombsSetup` put every fighter on the blank frame
   `$57` before the round starts, so the fighters you don't control vanish.
+* The bomb bodies and the fragments are not drawn in colours: `DrawBomb` and
+  `DrawFragment` call `EraseSpriteB`, which clears the outline of the
+  picture's plane 0 to colour 0 (black) in all four planes. Only the fuse is a
+  normal sprite. `EraseSpriteHit` removes such a hole by ORing the arena
+  picture back under the same outline, and tests it against the collision
+  masks at the same time (`KickBomb`, `FragmentHitsPlayer`). `EraseSpriteBW`
+  does the same without the test and is never called.
+* The blast borrows the blue fighter's slot for a moment (`DrawBlast` saves
+  and restores its frame, X, facing and mask recording) and is drawn by
+  `DrawFighterBlue`, so it goes into the erase list like a fighter.
+* `BombsFrame` keeps the player's `IdleCounter` under 16 every frame, so the
+  trousers can't fall down in the bomb round.
 * `DelayedSfx`/`DelayedSfxTimer` play a sound a few frames later; the VBlank
   routine counts them down.
 * `PrintHexLong`/`Word`/`Byte` at `$C538` are unused debug routines left in

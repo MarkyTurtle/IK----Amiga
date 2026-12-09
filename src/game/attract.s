@@ -92,11 +92,11 @@ GS8_Attract_Loop6:
 		subq.b  #$1,d2                                    ; $025ec
 		bpl.b   GS8_Attract_Loop6                         ; $025ee
 AttractFrame:
-		jsr     (ClearEraseList).l                        ; $025f0
+		jsr     (ClearEraseList).l                        ; $025f0  only empties the list: the hidden screen is never erased
 		move.l  #EraseListA,(EraseList).w                 ; $025f6
 		move.l  #EraseListA,(EraseListWrite).w            ; $025fe
 		move.w  #$1b7,d1                                  ; $02606
-		lea.l   $67fa0.l,a0                               ; $0260a
+		lea.l   $67fa0.l,a0                               ; $0260a  clear the 88 outline-mask lines from line 112
 		clr.l   d0                                        ; $02610
 GS8_Attract_Loop7:
 		move.l  d0,(a0)+                                  ; $02612
@@ -112,7 +112,7 @@ AttractFighterLoop:
 		clr.w   d2                                        ; $0263a
 		bra.w   AttractSetRecord                          ; $0263c
 AttractJoinIn:
-		move.w  (EchoFrame).w,d0                          ; $02640
+		move.w  (EchoFrame).w,d0                          ; $02640  first 64 frames: fighter n records from frame 16n
 		move.w  #$1,d2                                    ; $02644
 		lsr.w   #$4,d0                                    ; $02648
 		cmpi.w  #$4,d0                                    ; $0264a
@@ -124,7 +124,7 @@ AttractJoinIn:
 		ble.w   AttractSetRecord                          ; $0265e
 		clr.w   d2                                        ; $02662
 AttractSetRecord:
-		move.w  d2,(RecordFighterMask).l                  ; $02664
+		move.w  d2,(RecordFighterMask).l                  ; $02664  record this fighter's outline (or not) while drawing it
 		jsr     (DrawCurrentFighter).l                    ; $0266a
 		subq.b  #$1,(CurrentFighter).w                    ; $02670
 		bpl.b   AttractFighterLoop                        ; $02674
@@ -145,7 +145,7 @@ AttractEchoes:
 		movea.l (a2,d0.w),a1                              ; $026ae
 		jsr     (MakeSmallEcho).l                         ; $026b2
 		jsr     (DrawEchoes).l                            ; $026b8
-		addq.w  #$1,(EchoFrame).w                         ; $026be
+		addq.w  #$1,(EchoFrame).w                         ; $026be  next echo history slot (EchoFrame & 15)
 		move.w  #$1,d1                                    ; $026c2
 		jsr     (WaitFrames).l                            ; $026c6
 		jmp     (AttractFrame).w                          ; $026cc
@@ -357,7 +357,12 @@ HalveWidth:
 		andi.w  #$ff,d1                                   ; $02994
 		or.w    d1,d0                                     ; $02998
 		rts                                               ; $0299a
-; --- ReverseWord: called from MakeBigEcho, MakeSmallEcho
+
+;-----------------------------------------------------------------------------
+; ReverseWord - d0 = d0 with its 16 bits in reverse order (for the
+; mirrored echoes).
+;-----------------------------------------------------------------------------
+; Called from MakeBigEcho, MakeSmallEcho
 ReverseWord:
 		lsr.w   #$1,d0                                    ; $0299c
 		roxl.w  #$1,d1                                    ; $0299e
@@ -393,7 +398,13 @@ ReverseWord:
 		roxl.w  #$1,d1                                    ; $029da
 		move.w  d1,d0                                     ; $029dc
 		rts                                               ; $029de
-; --- CopyEchoBlock: called from DrawEchoes, DrawOneEchoUnused
+
+;-----------------------------------------------------------------------------
+; CopyEchoBlock - copy an echo slot to the screen at a0, d4 lines: big
+; (40) = 5 longwords a line, small = 5 words. A plain move, so each copy
+; replaces its plane across its rectangle and needs no erasing.
+;-----------------------------------------------------------------------------
+; Called from DrawEchoes, DrawOneEchoUnused
 CopyEchoBlock:
 		movem.l d0-d7/a0-a1,-(a7)                         ; $029e0
 		move.w  d4,d7                                     ; $029e4
@@ -423,7 +434,11 @@ PaletteWork:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a5a
 PaletteWorkHi:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a6a
-; --- ResetTitle: called from GS8_Attract
+
+;-----------------------------------------------------------------------------
+; ResetTitle - title step 0, flags clear; PaletteWork = Palette (black).
+;-----------------------------------------------------------------------------
+; Called from GS8_Attract
 ResetTitle:
 		clr.w   (TitleStep).w                             ; $02a7a
 		clr.w   (TitleStepDone).w                         ; $02a7e
@@ -502,12 +517,21 @@ TitleStepTable:
 		dc.l	TStep30_DrawHelpPage		; $02b7a
 		dc.l	TStep31_HelpColours		; $02b7e
 		dc.l	TStepNone		; $02b82
+
+;-----------------------------------------------------------------------------
+; TStepNone - step 0 and the step after the last: nothing.
+;-----------------------------------------------------------------------------
 TStepNone:
 		rts                                               ; $02b86
 CopperBandLine:
 		dc.b	$00,$00	; $02b88
 SparkleColourIndex:
 		dc.b	$00,$00	; $02b8a
+
+;-----------------------------------------------------------------------------
+; Step 1 - the copper bands start at line $23 (SetCopperBands);
+; sparkle colour cycle from the start.
+;-----------------------------------------------------------------------------
 TStep01_CopperSetup:
 		move.w  #$23,(CopperBandLine).w                   ; $02b8c
 		jsr     (SetCopperBands).l                        ; $02b92
@@ -575,13 +599,26 @@ SparkleColours:
 		dc.b	$0e,$2e,$0e,$4e,$0e,$6e,$0e,$8e,$0c,$8c,$00,$e0,$00,$e0,$02,$e0	; $02c94
 		dc.b	$04,$c0,$06,$a0,$08,$80,$0a,$80,$0a,$60,$0c,$40,$0e,$20,$0e,$40	; $02ca4
 		dc.b	$00,$00,$00,$00	; $02cb4
-; --- CopperTitleOn: called from TStep02_RevealLogo
+
+;-----------------------------------------------------------------------------
+; CopperTitleOn - step 2 only: point the copper at CopperLogoBands (with
+; the band lines updated) and restart it with COPJMP1, after the VBlank
+; has set CopperTitle.
+;-----------------------------------------------------------------------------
+; Called from TStep02_RevealLogo
 CopperTitleOn:
 		jsr     (SetCopperBands).l                        ; $02cb8
 		move.l  #CopperLogoBands,$dff080.l                ; $02cbe
 		tst.w   $dff088.l                                 ; $02cc8
 		rts                                               ; $02cce
-; --- SetCopperBands: called from CopperTitleOn, TStep01_CopperSetup
+
+;-----------------------------------------------------------------------------
+; SetCopperBands - write the ten band WAIT lines of CopperLogoBands from
+; CopperBandLine + $34, one line apart. The first value is written to
+; CopperLogoBands+$2c twice, so every band ends up one line lower
+; than intended (no visible difference).
+;-----------------------------------------------------------------------------
+; Called from CopperTitleOn, TStep01_CopperSetup
 SetCopperBands:
 		move.w  (CopperBandLine).w,d0                     ; $02cd0
 		lsl.w   #$8,d0                                    ; $02cd4
@@ -747,7 +784,13 @@ SparkleAimsB:
 SparkleAims:
 		dc.l	SparkleAimsA		; $02fda
 		dc.l	SparkleAimsB		; $02fde
-; --- ShuffleSparkles: called from TStep02_RevealLogo
+
+;-----------------------------------------------------------------------------
+; ShuffleSparkles - at frame 300 of step 2: re-aim the first 25 sparkles,
+; either at speeds from SparkleAimsA/B or at new random speeds that keep
+; their directions.
+;-----------------------------------------------------------------------------
+; Called from TStep02_RevealLogo
 ShuffleSparkles:
 		jsr     (Random).l                                ; $02fe2
 		tst.b   d0                                        ; $02fe8
@@ -794,7 +837,12 @@ PixelBits:
 
 ;-----------------------------------------------------------------------------
 ; MoveSparkles - erase, move (bouncing inside a box), replot each
-; sparkle as one pixel in plane 3 of the front screen
+; sparkle as one pixel in plane 3 of the front screen. The erase uses
+; the saved byte and bit, never the old position. Only plane 3 is
+; set, so a sparkle takes 8 + the logo colour under it: invisible
+; on the background (colour 8 is black), and colour 13 (cycling) on
+; most of the logo. From frame 300 only the first 25 move; from 390
+; the old pixel is put back instead of cleared, leaving trails.
 ;-----------------------------------------------------------------------------
 ; Called from TStep02_RevealLogo, TStep03_Sparkles, TStep04_FadeToSparkles, TStep05_FadeOut
 MoveSparkles:
@@ -858,6 +906,10 @@ MoveSparkles_Skip:
 ;-----------------------------------------------------------------------------
 WorkBuffers:
 		dcb.b	7412,0			; $0312c-$04e1f
+
+;-----------------------------------------------------------------------------
+; Step 3 - sparkles only, for 5 frames.
+;-----------------------------------------------------------------------------
 TStep03_Sparkles:
 		jsr     (MoveSparkles).w                          ; $04e20
 		cmpi.w  #$5,(TitleStepFrames).w                   ; $04e24
@@ -868,6 +920,11 @@ TStep03_Sparkles_Exit:
 FadeTo04:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04e36
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$0e,$0e,$00,$00,$00,$00	; $04e46
+
+;-----------------------------------------------------------------------------
+; Step 4 - fade everything but colour 13 to black (FadeTo04, a step
+; every 4 frames) while the sparkles move: the logo dissolves.
+;-----------------------------------------------------------------------------
 TStep04_FadeToSparkles:
 		lea.l   (FadeTo04).w,a1                           ; $04e56
 		move.w  #$4,d0                                    ; $04e5a
@@ -876,12 +933,21 @@ TStep04_FadeToSparkles:
 		rts                                               ; $04e68
 FadeTo05:
 		dcb.b	32,0			; $04e6a-$04e89
+
+;-----------------------------------------------------------------------------
+; Step 5 - fade the rest to black (FadeTo05), sparkles still moving.
+;-----------------------------------------------------------------------------
 TStep05_FadeOut:
 		lea.l   (FadeTo05).w,a1                           ; $04e8a
 		move.w  #$5,d0                                    ; $04e8e
 		jsr     (FadePalette).l                           ; $04e92
 		jsr     (MoveSparkles).w                          ; $04e98
 		rts                                               ; $04e9c
+
+;-----------------------------------------------------------------------------
+; Step 6 - clear the whole front screen ($70000, 32000 bytes) with
+; movem.l, 40 bytes a store, from the end backwards.
+;-----------------------------------------------------------------------------
 TStep06_ClearScreen:
 		lea.l   $77d00.l,a4                               ; $04e9e
 		move.w  #$c7,d7                                   ; $04ea4
@@ -903,14 +969,26 @@ TStep06_ClearScreen_Loop:
 		dbra    d7,TStep06_ClearScreen_Loop               ; $04ecc
 		move.w  #$1,(TitleStepDone).w                     ; $04ed0
 		rts                                               ; $04ed6
+
+;-----------------------------------------------------------------------------
+; Step 7 - redraw the logo, plane 3 kept (DrawTitleLogo).
+;-----------------------------------------------------------------------------
 TStep07_DrawLogo:
 		jsr     (DrawTitleLogo).l                         ; $04ed8
 		move.w  #$1,(TitleStepDone).w                     ; $04ede
 		rts                                               ; $04ee4
+
+;-----------------------------------------------------------------------------
+; Step 8 - merge the credits over the logo (OverlayCredits).
+;-----------------------------------------------------------------------------
 TStep08_DrawCredits:
 		jsr     (OverlayCredits).l                        ; $04ee6
 		move.w  #$1,(TitleStepDone).w                     ; $04eec
 		rts                                               ; $04ef2
+
+;-----------------------------------------------------------------------------
+; Step 9 - merge the music credit over the logo (OverlayMusicCredit).
+;-----------------------------------------------------------------------------
 TStep09_DrawMusicCredit:
 		jsr     (OverlayMusicCredit).l                    ; $04ef4
 		move.w  #$1,(TitleStepDone).w                     ; $04efa
@@ -918,6 +996,10 @@ TStep09_DrawMusicCredit:
 FadeTo10:
 		dc.b	$00,$00,$00,$00,$00,$00,$0e,$e0,$00,$00,$00,$00,$00,$00,$0e,$ee	; $04f02
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04f12
+
+;-----------------------------------------------------------------------------
+; Step 10 - fade to FadeTo10, a step a frame.
+;-----------------------------------------------------------------------------
 TStep10_Fade:
 		lea.l   (FadeTo10).w,a1                           ; $04f22
 		move.w  #$1,d0                                    ; $04f26
@@ -926,6 +1008,10 @@ TStep10_Fade:
 FadeTo11:
 		dc.b	$00,$00,$00,$e0,$00,$00,$0e,$e0,$00,$00,$00,$ee,$00,$00,$0e,$ee	; $04f32
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04f42
+
+;-----------------------------------------------------------------------------
+; Step 11 - fade to FadeTo11, a step a frame.
+;-----------------------------------------------------------------------------
 TStep11_Fade:
 		lea.l   (FadeTo11).w,a1                           ; $04f52
 		move.w  #$1,d0                                    ; $04f56
@@ -934,6 +1020,10 @@ TStep11_Fade:
 FadeTo12:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $04f62
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04f72
+
+;-----------------------------------------------------------------------------
+; Step 12 - fade to FadeTo12, a step a frame.
+;-----------------------------------------------------------------------------
 TStep12_Fade:
 		lea.l   (FadeTo12).w,a1                           ; $04f82
 		move.w  #$1,d0                                    ; $04f86
@@ -942,6 +1032,11 @@ TStep12_Fade:
 FadeTo13:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $04f92
 		dc.b	$02,$22,$02,$00,$02,$00,$04,$00,$06,$00,$08,$00,$00,$00,$0a,$aa	; $04fa2
+
+;-----------------------------------------------------------------------------
+; Step 13 - fade in colours 8-15 too (FadeTo13, every 2 frames); when
+; done EchoesOn is set and the foreground starts the echoes.
+;-----------------------------------------------------------------------------
 TStep13_FadeIn:
 		lea.l   (FadeTo13).w,a1                           ; $04fb2
 		move.w  #$2,d0                                    ; $04fb6
@@ -951,6 +1046,10 @@ TStep13_FadeIn:
 		move.w  #$1,(EchoesOn).w                          ; $04fc8
 TStep13_FadeIn_Exit:
 		rts                                               ; $04fce
+
+;-----------------------------------------------------------------------------
+; Step 14 - hold for 300 frames (6 seconds).
+;-----------------------------------------------------------------------------
 TStep14_Hold:
 		cmpi.w  #$12c,(TitleStepFrames).w                 ; $04fd0
 		blt.w   TStep14_Hold_Exit                         ; $04fd6
@@ -960,6 +1059,10 @@ TStep14_Hold_Exit:
 FadeTo15:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $04fe2
 		dc.b	$02,$22,$0e,$00,$0e,$00,$0e,$00,$0e,$00,$00,$00,$0e,$00,$00,$00	; $04ff2
+
+;-----------------------------------------------------------------------------
+; Step 15 - fade to FadeTo15 (every 3 frames).
+;-----------------------------------------------------------------------------
 TStep15_Fade:
 		lea.l   (FadeTo15).w,a1                           ; $05002
 		move.w  #$3,d0                                    ; $05006
@@ -968,6 +1071,10 @@ TStep15_Fade:
 FadeTo16:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05012
 		dc.b	$02,$22,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $05022
+
+;-----------------------------------------------------------------------------
+; Step 16 - fade the logo (colours 9-15) to black (FadeTo16).
+;-----------------------------------------------------------------------------
 TStep16_FadeLogo:
 		lea.l   (FadeTo16).w,a1                           ; $05032
 		move.w  #$3,d0                                    ; $05036
@@ -976,6 +1083,11 @@ TStep16_FadeLogo:
 Palette17:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05042
 		dc.b	$02,$22,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05052
+
+;-----------------------------------------------------------------------------
+; Step 17 - credits alone in the box (CreditsOnly), Palette17, and
+; SolidifyText puts the text in plane 3 (colours 9-15).
+;-----------------------------------------------------------------------------
 TStep17_CreditsOnly:
 		jsr     (CreditsOnly).l                           ; $05062
 		movem.l (Palette17).w,d0-d7                       ; $05068
@@ -983,17 +1095,30 @@ TStep17_CreditsOnly:
 		jsr     (SolidifyText).l                          ; $05074
 		move.w  #$1,(TitleStepDone).w                     ; $0507a
 		rts                                               ; $05080
+
+;-----------------------------------------------------------------------------
+; Step 18 - hold for 50 frames.
+;-----------------------------------------------------------------------------
 TStep18_Hold:
 		cmpi.w  #$32,(TitleStepFrames).w                  ; $05082
 		blt.w   TStep18_Hold_Exit                         ; $05088
 		move.w  #$1,(TitleStepDone).w                     ; $0508c
 TStep18_Hold_Exit:
 		rts                                               ; $05092
+
+;-----------------------------------------------------------------------------
+; Step 19 - fade back to FadeTo12 (every 3 frames): the text in
+; colours 9-15 goes black, the echoes keep 1-7.
+;-----------------------------------------------------------------------------
 TStep19_Fade:
 		lea.l   (FadeTo12).w,a1                           ; $05094
 		move.w  #$3,d0                                    ; $05098
 		jsr     (FadePalette).l                           ; $0509c
 		rts                                               ; $050a2
+
+;-----------------------------------------------------------------------------
+; Step 29 - wait 50 frames, then reset the help page colour cycle.
+;-----------------------------------------------------------------------------
 TStep29_Wait:
 		cmpi.w  #$32,(TitleStepFrames).w                  ; $050a4
 		blt.w   TStep29_Wait_Exit                         ; $050aa
@@ -1003,6 +1128,12 @@ TStep29_Wait:
 		clr.w   (HelpCycleRepeat).w                       ; $050bc
 TStep29_Wait_Exit:
 		rts                                               ; $050c0
+
+;-----------------------------------------------------------------------------
+; Steps 20 and 28 - clear the box (120 lines, 160 pixels from $7190A)
+; with zeros taken from Palette (black), and colours 8-15 to
+; black.
+;-----------------------------------------------------------------------------
 TStep_ClearBox:
 		lea.l   $7190a.l,a4                               ; $050c2
 		move.w  #$77,d7                                   ; $050c8
@@ -1018,6 +1149,10 @@ TStep_ClearBox_Loop:
 		movem.l d0-d3,(PaletteWorkHi).w                   ; $050f6
 		move.w  #$1,(TitleStepDone).w                     ; $050fc
 		rts                                               ; $05102
+
+;-----------------------------------------------------------------------------
+; Step 21 - wait 20 frames.
+;-----------------------------------------------------------------------------
 TStep21_Wait:
 		cmpi.w  #$14,(TitleStepFrames).w                  ; $05104
 		blt.w   TStep21_Wait_Exit                         ; $0510a
@@ -1029,9 +1164,13 @@ PaletteTitle:
 		dc.b	$06,$66,$00,$00,$04,$00,$08,$00,$0e,$00,$0a,$00,$06,$00,$04,$00	; $05126
 
 ;-----------------------------------------------------------------------------
-; Steps 22-23 - the "Software Studios" panel appears 16x13-pixel
-; tile by tile (60 tiles, TileOrder or TileOrderGerman, stepping by
-; a random stride from TileStrides)
+; Steps 22-23 - the "Software Studios" panel arrives as a sliding-tile
+; puzzle. Step 23 places its 60 tiles (10 x 6, 16x13 pixels) one a
+; frame, scrambled: position TileNext gets source tile
+; TileOrder[TileNext], and TileNext steps by a random stride from
+; TileStrides (7, 37, 13, 17: each visits all 60). Step 24 then
+; solves it. TileOrderGerman is the German panel's puzzle, never
+; used (TitleGerman is never set).
 ;-----------------------------------------------------------------------------
 TStep22_SetupTiles:
 		clr.w   (EffectIndex).l                           ; $05136
@@ -1065,6 +1204,11 @@ TileOrderGerman:
 		dc.b	$0f,$1b,$11,$12,$1e,$1f,$0c,$16,$17,$22,$19,$25,$1c,$13,$14,$1e	; $051da
 		dc.b	$29,$20,$21,$2c,$23,$1a,$2f,$1d,$28,$33,$2a,$2b,$2d,$2e,$24,$30	; $051ea
 		dc.b	$26,$27,$32,$34,$35,$36,$37,$38,$39,$3a,$3b,$31	; $051fa
+
+;-----------------------------------------------------------------------------
+; Step 23 - place one tile of the panel puzzle a frame (see step 22),
+; coin colours cycling. Done after 60 tiles.
+;-----------------------------------------------------------------------------
 TStep23_TileReveal:
 		jsr     (CycleCoinColours).l                      ; $05206
 		move.w  (TilesDone).w,d7                          ; $0520c
@@ -1107,7 +1251,12 @@ TileReveal_Save:
 		move.w  d7,(TilesDone).w                          ; $05296
 		move.w  d6,(TileNext).w                           ; $0529a
 		rts                                               ; $0529e
-; --- TileAddress: called from TStep23_TileReveal
+
+;-----------------------------------------------------------------------------
+; TileAddress - a0 += the address of tile d0 of the 10x6 panel grid:
+; column (d0 mod 10) x 2 bytes + row (d0 / 10) x 13 lines.
+;-----------------------------------------------------------------------------
+; Called from TStep23_TileReveal
 TileAddress:
 		clr.l   d1                                        ; $052a0
 		clr.l   d2                                        ; $052a2
@@ -1161,8 +1310,12 @@ EffectRoutines:
 		dc.l	EffectSlideUp		; $053c6
 
 ;-----------------------------------------------------------------------------
-; Step 24 - panel effects: one of four routines rolls rows left or
-; right, or slides them up or down
+; Step 24 - the puzzle solves itself: 14 moves (EffectColumn/Row/
+; Width, EffectKind), each pushing tiles one tile into a gap (the
+; panel has two blank tiles, 43 and 47) with EffectShiftRight/Left
+; (16 frames) or EffectSlideDown/Up (13 frames). Afterwards every
+; tile matches the real panel (checked in the emulator). The
+; FrameCounter & 0 test never skips a frame.
 ;-----------------------------------------------------------------------------
 TStep24_PanelEffects:
 		jsr     (CycleCoinColours).l                      ; $053ca
@@ -1334,6 +1487,10 @@ EffectSlideDown_Loop:
 		move.w  #$1,(EffectDone).w                        ; $0559c
 EffectSlideDown_Exit:
 		rts                                               ; $055a2
+
+;-----------------------------------------------------------------------------
+; Step 25 - hold the finished panel 200 frames, coins cycling.
+;-----------------------------------------------------------------------------
 TStep25_Hold:
 		jsr     (CycleCoinColours).l                      ; $055a4
 		cmpi.w  #$c8,(TitleStepFrames).w                  ; $055aa
@@ -1360,6 +1517,10 @@ SplitTimer:
 		dc.b	$00,$00	; $055da
 SplitPhase:
 		dc.b	$00,$00	; $055dc
+
+;-----------------------------------------------------------------------------
+; Step 26 - start the split: 80 frames of phase 2.
+;-----------------------------------------------------------------------------
 TStep26_SetupSplit:
 		jsr     (CycleCoinColours).w                      ; $055de
 		move.w  #$50,(SplitTimer).w                       ; $055e2
@@ -1386,7 +1547,13 @@ SplitPanel_Count:
 		move.w  #$1,(TitleStepDone).w                     ; $05626
 TStep27_SplitPanel_Exit:
 		rts                                               ; $0562c
-; --- SplitRows: called from TStep27_SplitPanel
+
+;-----------------------------------------------------------------------------
+; SplitRows - 79 lines of one plane of the panel: the left half shifts
+; one pixel left and the right half one pixel right (phase 2, plane 1),
+; or both inwards (phase 1, plane 3).
+;-----------------------------------------------------------------------------
+; Called from TStep27_SplitPanel
 SplitRows:
 		move.w  #$4e,d7                                   ; $0562e
 		lea.l   $72652.l,a0                               ; $05632
@@ -1422,7 +1589,13 @@ SplitRows_Loop2:
 		dbra    d7,SplitRows_Loop2                        ; $056a4
 SplitRows_Exit:
 		rts                                               ; $056a8
-; --- SplitColumns: called from TStep27_SplitPanel
+
+;-----------------------------------------------------------------------------
+; SplitColumns - one plane of the panel: the top half moves up a line and
+; the bottom half down (phase 2, plane 0), or both towards the middle
+; (phase 1, plane 2); the lines left behind are cleared.
+;-----------------------------------------------------------------------------
+; Called from TStep27_SplitPanel
 SplitColumns:
 		lea.l   $7262a.l,a0                               ; $056aa
 		lea.l   $7564a.l,a1                               ; $056b0
@@ -1450,6 +1623,10 @@ SplitColumns_Loop2:
 		clr.l   (a3)+                                     ; $0570a
 		dbra    d7,SplitColumns_Loop2                     ; $0570c
 		rts                                               ; $05710
+
+;-----------------------------------------------------------------------------
+; Step 30 - draw the help page (DrawHelpPage).
+;-----------------------------------------------------------------------------
 TStep30_DrawHelpPage:
 		jsr     (DrawHelpPage).l                          ; $05712
 		move.w  #$1,(TitleStepDone).w                     ; $05718
@@ -1592,13 +1769,22 @@ DrawTitleLogo_Loop:
 		lea.l   $a0(a1),a1                                ; $059b4
 		dbra    d7,DrawTitleLogo_Loop                     ; $059b8
 		rts                                               ; $059bc
-; --- OverlayCredits: called from TStep08_DrawCredits
+
+;-----------------------------------------------------------------------------
+; OverlayCredits - merge TitleCredits (41 lines) over the logo with
+; OverlayPicture.
+;-----------------------------------------------------------------------------
+; Called from TStep08_DrawCredits
 OverlayCredits:
 		lea.l   (TitleCredits).l,a0                       ; $059be
 		lea.l   $726ca.l,a1                               ; $059c4
 		move.w  #$28,d7                                   ; $059ca
 		bra.w   OverlayPicture                            ; $059ce
-; --- OverlayMusicCredit: called from TStep09_DrawMusicCredit
+
+;-----------------------------------------------------------------------------
+; OverlayMusicCredit - merge "Music by Dave Lowe" (41 lines) over the logo.
+;-----------------------------------------------------------------------------
+; Called from TStep09_DrawMusicCredit
 OverlayMusicCredit:
 		lea.l   (TitleMusicCredit).l,a0                   ; $059d2
 		lea.l   $73fca.l,a1                               ; $059d8
@@ -1640,7 +1826,12 @@ OverlayPicture_Loop:
 		lea.l   $8c(a1),a1                                ; $05a34
 		dbra    d7,OverlayPicture                         ; $05a38
 		rts                                               ; $05a3c
-; --- CreditsOnly: called from TStep17_CreditsOnly
+
+;-----------------------------------------------------------------------------
+; CreditsOnly - copy the credits (81 lines) into the box without the logo,
+; and clear 22 lines above and below them.
+;-----------------------------------------------------------------------------
+; Called from TStep17_CreditsOnly
 CreditsOnly:
 		lea.l   (TitleCredits).l,a0                       ; $05a3e
 		lea.l   $726ca.l,a1                               ; $05a44
@@ -1680,7 +1871,13 @@ CreditsOnly_Loop4:
 		lea.l   $8c(a1),a1                                ; $05abc
 		dbra    d7,CreditsOnly_Loop3                      ; $05ac0
 		rts                                               ; $05ac4
-; --- SolidifyText: called from TStep17_CreditsOnly
+
+;-----------------------------------------------------------------------------
+; SolidifyText - OR planes 0-2 of the credits into plane 3: the text moves
+; to colours 9-15 (Palette17 makes them the same colours), so it can be
+; faded on its own while the echoes keep colours 1-7.
+;-----------------------------------------------------------------------------
+; Called from TStep17_CreditsOnly
 SolidifyText:
 		lea.l   $726ca.l,a0                               ; $05ac6
 		move.w  #$50,d7                                   ; $05acc
@@ -1696,7 +1893,11 @@ SolidifyText_Loop2:
 		lea.l   $8c(a0),a0                                ; $05ae8
 		dbra    d7,SolidifyText_Loop                      ; $05aec
 		rts                                               ; $05af0
-; --- DrawHelpPage: called from TStep30_DrawHelpPage
+
+;-----------------------------------------------------------------------------
+; DrawHelpPage - copy the help page (120 lines, colours 8-15) into the box.
+;-----------------------------------------------------------------------------
+; Called from TStep30_DrawHelpPage
 DrawHelpPage:
 		lea.l   $7190a.l,a0                               ; $05af2
 		lea.l   (TitleHelpPage).l,a1                      ; $05af8

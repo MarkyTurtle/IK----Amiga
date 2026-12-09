@@ -94,9 +94,11 @@ four planes `$28` bytes apart and lines `$A0` apart. Colour 0 is transparent.
 |---|---|
 | `DrawSprite` | d1 = x in pixels, d2 = y, d6 = lines, a1 = screen |
 | `DrawSpriteW` | the same, x in 2-pixel units |
-| `EraseSprite`, `EraseSpriteW`, `EraseSpriteB`, `EraseSpriteBW` | put the arena picture back under a sprite's outline |
+| `EraseSprite`, `EraseSpriteW` | put the arena picture back under a sprite's outline (all four planes OR-ed) |
+| `EraseSpriteB` | clear the outline of the picture's plane 0 to colour 0: the black bomb bodies and fragments |
+| `EraseSpriteBW` | never called: OR the arena picture back under a plane-0 outline |
 | `DrawSpriteHit` | test an outline against the collision masks: d0 = fighters, d1 = other sprites |
-| `EraseSpriteHit` | erase and test at once (d3, d4) |
+| `EraseSpriteHit` | undo an `EraseSpriteB` hole (OR the arena back under the outline) and test it at once (d3, d4) |
 
 `DrawSprite` has two options:
 

@@ -28,6 +28,7 @@ not analysed.
 | `docs/KEYS.md` | keyboard commands and the typed code words |
 | `docs/ATTRACT.md` | the title sequence step by step, the fighter echoes, the demo game; the small emulator used to capture screenshots |
 | `docs/TITLE_GFX.md` | how the title graphics are drawn: plane 3 as a layer, the copper wipe, sparkles, fades, the self-solving tile puzzle, the split, the echoes |
+| `docs/DRAWING.md` | how a frame of a bout is drawn: frame rate, the two screens, the erase list, drawing a fighter, draw order, shadows and their splay, text |
 | `docs/SCENERY.md` | the second code block: animated sea and sun, background gags (bird, fish, Pac-Man, periscope...), sprite and collision routines |
 | `docs/BONUS.md` | the two bonus rounds: shared object physics, balls and shield, bombs, fuses, kicks and fragments |
 | `docs/FIGHT.md` | the fight: moves and animation tables, joystick mapping, computer opponents, hits and points (generated with the real table values) |
@@ -72,6 +73,7 @@ python3 tools/gen_bonus_doc.py data/main_0600.bin tools/bonus_doc.md.in > docs/B
 python3 tools/capture_attract.py data/main_0600.bin docs/images   # title + demo
 python3 tools/capture_title_gfx.py data/main_0600.bin docs/images # title effects, hidden buffers
 python3 tools/capture_gags.py    data/main_0600.bin docs/images   # background gags
+python3 tools/capture_drawing.py data/main_0600.bin docs/images   # erase list, shadow splay
 python3 tools/capture_play.py    data/main_0600.bin docs/images   # game, pause, bonus rounds
 python3 tools/ikmusic.py       data/main_0600.bin --render music.wav     # 7m37s, 44.1 kHz
 ```

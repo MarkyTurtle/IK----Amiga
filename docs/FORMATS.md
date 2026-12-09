@@ -70,7 +70,7 @@ The offsets are rewritten in place at start-up into real interleaved screen offs
 ### Drawing
 
 Fighters are drawn by the **CPU**, not the blitter (`DrawFighterWhite`, `DrawFighterRed`,
-`DrawFighterBlue`):
+`DrawFighterBlue`; the whole frame is in `DRAWING.md`):
 
 - Each 3-word line is shifted with `ror.l` by 0–14. That gives the fighters 2-pixel
   horizontal resolution.
@@ -87,8 +87,10 @@ Fighters are drawn by the **CPU**, not the blitter (`DrawFighterWhite`, `DrawFig
 ### Shadows
 
 `ShadowFrames` (`$483A0`) holds 96 frames × 8 lines × 80 pixels, 1 bitplane, 10 bytes per
-line. `DrawShadow` draws them. When shadows are on, the fighter's mask is also OR-ed into a
-1-plane shadow buffer.
+line. `DrawShadow` ORs them into plane 0 of lines 192-199, and `SlantShadows` then splays
+them outwards. While `RecordFighterMask` is on (bonus rounds, attract mode), the fighter's
+mask is also OR-ed into a 1-plane collision mask. How a whole frame is erased and drawn is
+in `DRAWING.md`.
 
 ## Font
 

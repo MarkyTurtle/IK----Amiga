@@ -92,7 +92,12 @@ MusicTick_Play:
 		jsr     (MusicPlayer).l                           ; $01360
 MusicTick_Exit:
 		rts                                               ; $01366
-; --- StopAllAudio: called from KeyCommands
+
+;-----------------------------------------------------------------------------
+; StopAllAudio - all four channels silent and stopped, audio
+; interrupts off, music off.
+;-----------------------------------------------------------------------------
+; Called from KeyCommands
 StopAllAudio:
 		move.w  #$0,$dff0a8.l                             ; $01368
 		move.w  #$0,$dff0b8.l                             ; $01370
@@ -106,12 +111,21 @@ StopAllAudio:
 		move.w  #$f,$dff096.l                             ; $013b0
 		clr.b   (MusicEnabled).w                          ; $013b8
 		rts                                               ; $013bc
-; --- MusicOn: called from Init, KeyCommands
+
+;-----------------------------------------------------------------------------
+; MusicOn - music on at full volume (15).
+;-----------------------------------------------------------------------------
+; Called from Init, KeyCommands
 MusicOn:
 		move.b  #$1,(MusicEnabled).w                      ; $013be
 		move.w  #$f,(MusicVolume).w                       ; $013c4
 		rts                                               ; $013ca
-; --- SfxReset: called from StartDisplay, StartGame
+
+;-----------------------------------------------------------------------------
+; SfxReset - stop channel 3 (the sound effect channel) and its
+; interrupt; AudioInterrupt in the level-4 vector.
+;-----------------------------------------------------------------------------
+; Called from StartDisplay, StartGame
 SfxReset:
 		move.w  #$0,$dff0d8.l                             ; $013cc
 		move.w  #$1,$dff0d6.l                             ; $013d4
@@ -260,7 +274,12 @@ SfxQueuedNum2:
 		dc.b	$00,$00	; $015e2
 SfxQueued2:
 		dc.b	$00,$00	; $015e4
-; --- SfxStartQueued: called from VBlank
+
+;-----------------------------------------------------------------------------
+; SfxStartQueued - from the VBlank: take the queued sound (or the
+; second queue) as pending, mark busy, stop channel 3 so it starts.
+;-----------------------------------------------------------------------------
+; Called from VBlank
 SfxStartQueued:
 		move.w  (SfxQueued).w,(SfxPending).w              ; $015e6
 		beq.w   SfxStartQueued_Second                     ; $015ec

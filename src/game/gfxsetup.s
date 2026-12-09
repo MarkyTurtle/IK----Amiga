@@ -22,7 +22,14 @@ ConvertPictures:
 		bsr.w   ConvertPictureST                          ; $01bf2
 ConvertPictures_Exit:
 		rts                                               ; $01bf6
-; --- ConvertPictureST: called from ConvertPictures
+
+;-----------------------------------------------------------------------------
+; ConvertPictureST - convert 200 lines of an Atari ST picture (4
+; planes word-interleaved, 8 bytes per 16 pixels) in place to Amiga
+; line-interleaved (40 bytes a plane), a line at a time through
+; ConvertLineBuffer.
+;-----------------------------------------------------------------------------
+; Called from ConvertPictures
 ConvertPictureST:
 		move.w  #$c7,d6                                   ; $01bf8
 		movea.l a0,a5                                     ; $01bfc
@@ -47,7 +54,11 @@ ConvertPictureST_Loop3:
 		rts                                               ; $01c34
 ConvertLineBuffer:
 		dcb.b	160,0			; $01c36-$01cd5
-; --- CopyArenaToScreens: called from GS8_Attract, Init, Start
+
+;-----------------------------------------------------------------------------
+; CopyArenaToScreens - copy the arena picture to both screens.
+;-----------------------------------------------------------------------------
+; Called from GS8_Attract, Init, Start
 CopyArenaToScreens:
 		lea.l   $78000.l,a1                               ; $01cd6
 		lea.l   $70000.l,a2                               ; $01cdc
@@ -142,7 +153,12 @@ BuildMirrored_NextFrame:
 		cmpi.w  #$180,d6                                  ; $01dec
 		blt.b   BuildMirrored_Frame                       ; $01df0
 		rts                                               ; $01df2
-; --- MirrorRunOffset: called from BuildMirroredFighters
+
+;-----------------------------------------------------------------------------
+; MirrorRunOffset - d0 = a screen offset mirrored within its line:
+; line x 160 - column + 8.
+;-----------------------------------------------------------------------------
+; Called from BuildMirroredFighters
 MirrorRunOffset:
 		move.w  d1,-(a7)                                  ; $01df4
 		andi.w  #$ffff,d0                                 ; $01df6
@@ -154,7 +170,11 @@ MirrorRunOffset:
 		addi.w  #$8,d0                                    ; $01e08
 		move.w  (a7)+,d1                                  ; $01e0c
 		rts                                               ; $01e0e
-; --- ReverseBits16: called from BuildMirroredFighters
+
+;-----------------------------------------------------------------------------
+; ReverseBits16 - d0 = d0 with its 16 bits in reverse order.
+;-----------------------------------------------------------------------------
+; Called from BuildMirroredFighters
 ReverseBits16:
 		movem.w d1-d2,-(a7)                               ; $01e10
 		move.w  #$f,d2                                    ; $01e14
@@ -166,7 +186,12 @@ ReverseBits16_Loop:
 		move.w  d1,d0                                     ; $01e22
 		movem.w (a7)+,d1-d2                               ; $01e24
 		rts                                               ; $01e28
-; --- ConvertRunOffset: called from BuildMirroredFighters
+
+;-----------------------------------------------------------------------------
+; ConvertRunOffset - d0 = an ST screen offset (8 bytes per 16 pixels)
+; as an Amiga one (2 bytes per 16 pixels): line x 160 + column / 4.
+;-----------------------------------------------------------------------------
+; Called from BuildMirroredFighters
 ConvertRunOffset:
 		movem.l d1-d4,-(a7)                               ; $01e2a
 		andi.l  #$ffff,d0                                 ; $01e2e

@@ -79,7 +79,12 @@ CopperTitle:
 ;-----------------------------------------------------------------------------
 RippleColours:
 		dc.b	$0c,$68,$02,$6e,$0e,$86,$04,$ae	; $00ebc
-; --- UpdateCopperList: called from VBlank
+
+;-----------------------------------------------------------------------------
+; UpdateCopperList - copy this frame's colours into the copper list:
+; ripple, the three belts, FightColour1 and the shadow.
+;-----------------------------------------------------------------------------
+; Called from VBlank
 UpdateCopperList:
 		lea.l   (RippleColours).w,a0                      ; $00ec4
 		clr.w   d0                                        ; $00ec8
@@ -304,7 +309,12 @@ VBlank_Exit:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $01200
 		move.b  #$0,(InVBlank).w                          ; $01204
 		rte                                               ; $0120a
-; --- VBlankTitle: called from VBlank
+
+;-----------------------------------------------------------------------------
+; VBlankTitle - state 8: colours from Palette (black), then the title
+; step for this frame (TitleSequenceTick), which writes PaletteWork.
+;-----------------------------------------------------------------------------
+; Called from VBlank
 VBlankTitle:
 		nop                                               ; $0120c
 		movem.l (Palette).l,d0-d7                         ; $0120e

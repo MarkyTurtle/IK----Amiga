@@ -17,7 +17,11 @@ DrawStatusLine:
 		jsr     (DrawTimeLabel).l                         ; $06ae0
 		jsr     (DrawClock).l                             ; $06ae6
 		rts                                               ; $06aec
-; --- DrawLevel: called from DrawStatusLine
+
+;-----------------------------------------------------------------------------
+; DrawLevel - status line: "LV" and the round number (BCD).
+;-----------------------------------------------------------------------------
+; Called from DrawStatusLine
 DrawLevel:
 		move.w  #$1c,d1                                   ; $06aee
 		move.w  #$1c,d0                                   ; $06af2
@@ -43,7 +47,13 @@ TextDemo:
 		dc.b	$44,$45,$4d,$4f,$20	; $06b37
 TextTime:
 		dc.b	$54,$49,$4d,$45,$3d,$00	; $06b3c
-; --- DrawTimeLabel: called from DrawStatusLine
+
+;-----------------------------------------------------------------------------
+; DrawTimeLabel - status line: "TIME=" (German text if set), "DEMO"
+; in colour 3 when no one is playing, or "PAUSE" flashing 15/5
+; every 16 frames in pause mode.
+;-----------------------------------------------------------------------------
+; Called from DrawStatusLine
 DrawTimeLabel:
 		cmpi.b  #$6,(GameState).w                         ; $06b42
 		beq.w   DrawTimeLabel_Pause                       ; $06b48
@@ -82,7 +92,12 @@ DrawTimeLabel_Loop:
 		rts                                               ; $06bb6
 ClockWarnColours:
 		dc.b	$01,$07	; $06bb8
-; --- DrawClock: called from DrawStatusLine, GS3_BoutOver
+
+;-----------------------------------------------------------------------------
+; DrawClock - status line: RoundClock (BCD); in the fight under 6 it
+; flashes colours 1/7.
+;-----------------------------------------------------------------------------
+; Called from DrawStatusLine, GS3_BoutOver
 DrawClock:
 		move.b  #$6,(PanelColour).w                       ; $06bba
 		cmpi.b  #$1,(GameState).w                         ; $06bc0
@@ -128,7 +143,11 @@ DrawSpeedName:
 		movea.l (a0,d0.w),a0                              ; $06c36
 		move.w  #$a0,d1                                   ; $06c3a
 		bra.w   DrawSpeedLabel_Draw                       ; $06c3e
-; --- DrawSpeedLabel: called from ClearGameVariables
+
+;-----------------------------------------------------------------------------
+; DrawSpeedLabel - the speed label sprite (two halves) on both screens.
+;-----------------------------------------------------------------------------
+; Called from ClearGameVariables
 DrawSpeedLabel:
 		movea.l #SpriteSheetPicture+$6720,a0              ; $06c42
 		move.w  #$90,d1                                   ; $06c48
@@ -180,14 +199,22 @@ PlayerIconTable:
 		dc.l	SpriteSheetPicture+$5f14		; $06cd4
 		dc.l	SpriteSheetPicture+$5f16		; $06cd8
 		dc.l	SpriteSheetPicture+$5f16		; $06cdc
-; --- DrawIconLit: called from FlashPlayerIcons
+
+;-----------------------------------------------------------------------------
+; DrawIconLit - player icon d2, lit picture, on both screens.
+;-----------------------------------------------------------------------------
+; Called from FlashPlayerIcons
 DrawIconLit:
 		move.l  d2,-(a7)                                  ; $06ce0
 		lea.l   (PlayerIconTable).w,a1                    ; $06ce2
 		lsl.w   #$2,d2                                    ; $06ce6
 		movea.l $8(a1,d2.w),a0                            ; $06ce8
 		bra.b   DrawIconPlain_Draw                        ; $06cec
-; --- DrawIconPlain: called from FlashPlayerIcons, GS3_BoutOver, GS4_HallOfFame, ResetBout
+
+;-----------------------------------------------------------------------------
+; DrawIconPlain - player icon d2, plain picture, on both screens.
+;-----------------------------------------------------------------------------
+; Called from FlashPlayerIcons, GS3_BoutOver, GS4_HallOfFame, ResetBout
 DrawIconPlain:
 		move.l  d2,-(a7)                                  ; $06cee
 		lea.l   (PlayerIconTable).w,a1                    ; $06cf0
@@ -902,7 +929,6 @@ CheckHits_Exit:
 
 ;-----------------------------------------------------------------------------
 ; WaitFrames - d1 = number of frames to wait (not in state 0).
-; WaitRaster - wait until the beam is between lines d0 and d1.
 ;-----------------------------------------------------------------------------
 ; Called from EnterName, GS4_HallOfFame, GS5_BonusBalls, GS7_BonusBombs, GS8_Attract
 WaitFrames:
@@ -918,7 +944,11 @@ WaitFrames_Loop:
 		bne.b   WaitFrames                                ; $07758
 WaitFrames_Exit:
 		rts                                               ; $0775a
-; --- WaitRaster: called from StartDisplay, SwapScreens
+
+;-----------------------------------------------------------------------------
+; WaitRaster - wait until the beam is between lines d0 and d1.
+;-----------------------------------------------------------------------------
+; Called from StartDisplay, SwapScreens
 WaitRaster:
 		move.l  $dff004.l,d3                              ; $0775c
 		lsr.l   #$8,d3                                    ; $07762
@@ -928,7 +958,12 @@ WaitRaster:
 		cmp.w   d1,d3                                     ; $0776c
 		bgt.b   WaitRaster                                ; $0776e
 		rts                                               ; $07770
-; --- FighterControlNoInput: called from HofDemo
+
+;-----------------------------------------------------------------------------
+; FighterControlNoInput - FighterControl for the hall of fame demo:
+; no input, FighterLoop 3.
+;-----------------------------------------------------------------------------
+; Called from HofDemo
 FighterControlNoInput:
 		move.b  #$3,(FighterLoop).w                       ; $07772
 		move.w  #$1,d0                                    ; $07778
@@ -967,7 +1002,13 @@ StartGame:
 		move.b  #$1,(GameState).w                         ; $077ba
 		jsr     (SwapScreens).w                           ; $077c0
 		rts                                               ; $077c4
-; --- ClearGameVariables: called from Init, StartGame
+
+;-----------------------------------------------------------------------------
+; ClearGameVariables - clear $33C bytes of GameVariables; screens,
+; collision masks, erase lists back to the start; FightColour1 15; no
+; message or bubble; then the bout, panel and belt colours.
+;-----------------------------------------------------------------------------
+; Called from Init, StartGame
 ClearGameVariables:
 		move.w  #$33b,d0                                  ; $077c6
 		lea.l   (GameVariables).w,a0                      ; $077ca
@@ -1001,7 +1042,11 @@ RandomSeed2:
 		dc.b	$00,$00	; $07858
 RandomSeed3:
 		dc.b	$00,$00	; $0785a
-; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode (+13 more)
+
+;-----------------------------------------------------------------------------
+; Random - d0 = a random byte (0-255).
+;-----------------------------------------------------------------------------
+; Called from ComputerOpponent, DrawJudgeDust, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode (+13 more)
 Random:
 		jsr     (RandomWord).l                            ; $0785c
 		andi.l  #$ff,d0                                   ; $07862
@@ -1483,7 +1528,12 @@ AddScore_Draw2:
 		movem.l (a7)+,d0-d4/a0-a2                         ; $07e12
 AddScore_Exit:
 		rts                                               ; $07e16
-; --- AddScoreKeep: called from BallsVBlank, KickBomb
+
+;-----------------------------------------------------------------------------
+; AddScoreKeep - AddScore even if ScoreLock is set; ScoreAdd and
+; ScoreLock are kept.
+;-----------------------------------------------------------------------------
+; Called from BallsVBlank, KickBomb
 AddScoreKeep:
 		move.b  (ScoreAdd).w,-(a7)                        ; $07e18
 		move.b  (ScoreLock).w,-(a7)                       ; $07e1c
@@ -1552,7 +1602,12 @@ UpdateJudge_Draw:
 		jsr     (DrawJudge).l                             ; $07edc
 UpdateJudge_Exit:
 		rts                                               ; $07ee2
-; --- EraseBubbleTail: called from ClearMessage
+
+;-----------------------------------------------------------------------------
+; EraseBubbleTail - erase the speech bubble's tail under the judge
+; (both screens).
+;-----------------------------------------------------------------------------
+; Called from ClearMessage
 EraseBubbleTail:
 		clr.w   d0                                        ; $07ee4
 		clr.w   d1                                        ; $07ee6
@@ -1568,7 +1623,12 @@ EraseBubbleTail:
 		movea.l (ScreenBack).w,a1                         ; $07f0c
 		jsr     (EraseSpriteW).l                          ; $07f10
 		rts                                               ; $07f16
-; --- DrawBubbleTail: called from DrawBubble
+
+;-----------------------------------------------------------------------------
+; DrawBubbleTail - draw the bubble's tail under the judge (back
+; screen, listed for erasing).
+;-----------------------------------------------------------------------------
+; Called from DrawBubble
 DrawBubbleTail:
 		move.w  #$1,d0                                    ; $07f18
 		clr.w   d1                                        ; $07f1c
@@ -1757,7 +1817,12 @@ PlaceJudge_Column:
 		move.b  d0,(JudgeColumn).w                        ; $08142
 PlaceJudge_Done:
 		nop                                               ; $08146
-; --- PlaceBubble: called from UpdateJudge
+
+;-----------------------------------------------------------------------------
+; PlaceBubble - BubbleColumn from JudgeColumn: at the left edge from
+; the judge, at the right edge ending at him, otherwise centred.
+;-----------------------------------------------------------------------------
+; Called from UpdateJudge
 PlaceBubble:
 		move.b  (JudgeColumn).w,d0                        ; $08148
 		cmpi.b  #$a,d0                                    ; $0814c
@@ -1882,7 +1947,12 @@ DrawJudgeDust_Next:
 		subq.b  #$1,(DustIndex).w                         ; $082f2
 		bpl.b   DrawJudgeDust_Puff                        ; $082f6
 		rts                                               ; $082f8
-; --- ClearMessage: called from ResetBout, ShowMessage, UpdateJudge
+
+;-----------------------------------------------------------------------------
+; ClearMessage - restore the message band on both screens and erase
+; the bubble tail.
+;-----------------------------------------------------------------------------
+; Called from ResetBout, ShowMessage, UpdateJudge
 ClearMessage:
 		move.l  (ScreenBack).w,-(a7)                      ; $082fa
 		move.l  #$78000,(ScreenBack).w                    ; $082fe

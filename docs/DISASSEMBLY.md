@@ -13,7 +13,10 @@ The companion documents are:
 - `HALLOFFAME.md`: game over, the table, name entry and belts;
 - `KEYS.md`: keyboard commands and typed codes;
 - `SCENERY.md`: the second code block - sea, sun, background gags, sprite routines;
-- `ATTRACT.md`: the title sequence, the demo, and the screenshot emulator.
+- `ATTRACT.md`: the title sequence, the demo, and the screenshot emulator;
+- `TITLE_GFX.md`: how the title and attract graphics are drawn;
+- `DRAWING.md`: how a frame of a bout is drawn - frame rate, double buffering,
+  the erase list, fighters, shadows and text.
 
 ## Status at a glance
 
@@ -22,7 +25,7 @@ The companion documents are:
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
 | Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 10,019 instructions, 2,062 labels |
-| Named so far | every label (1,801 named by hand, the rest loop/exit names), 301 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
+| Named so far | every label (1,801 named by hand, the rest loop/exit names), 451 comment blocks, 156 commented lines; every routine that is called, and every entry of a code table, has a name and a comment box; "called from" lines on 228 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Data labels | none left as `D_xxxxx`: every variable and table has a name, or is written as an offset into a named array or picture |
@@ -123,8 +126,9 @@ tools/main_ann.py ──────────────┼──> tools/gen
    anything else is dropped.
 
 The generator also does some work of its own to keep the source readable:
-- **Caller headers.** Every called routine that has no comment box gets a one-line header,
-  such as `; --- L_01ea2: called from GS1_Fight, L_0656c`.
+- **Caller headers.** Every called routine gets a `; Called from ...` line under its
+  comment box. A routine without a box would get a one-line header instead, such as
+  `; --- CodeMessageFrame: called from GS1_Fight, WaitMessage`; none are left.
 - **Zero runs.** Runs of 32 or more zero bytes become `dcb.b n,0`.
 - **Labels inside blobs.** A label that falls inside an `incbin` blob is defined with `equ`
   relative to the blob's own label.

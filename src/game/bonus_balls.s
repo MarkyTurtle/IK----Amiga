@@ -175,7 +175,14 @@ BallsFrame_Wait:
 		tst.b   (MessageTimer).w                          ; $0b972
 		bne.b   BallsFrame                                ; $0b976
 		rts                                               ; $0b978
-; --- DrawShield: called from BallsFrame
+
+;-----------------------------------------------------------------------------
+; DrawShield - if the shield is up (ShieldShown, object 4 live): draw
+; it at object 4's position, 24 lines, picked by ShieldSprite
+; (0, 1, 2; AltShield gives the other picture, key B). Shape 1 is
+; 32 pixels wide, drawn as two 16-pixel halves.
+;-----------------------------------------------------------------------------
+; Called from BallsFrame
 DrawShield:
 		tst.b   (ShieldShown).w                           ; $0b97a
 		beq.w   DrawShield_Exit                           ; $0b97e
@@ -401,7 +408,13 @@ ShieldFlyVX:
 		dc.b	$00,$ff	; $0bc60
 ShieldFlyVXFrac:
 		dc.b	$40,$c0	; $0bc62
-; --- SpinBall: called from BallsVBlank
+
+;-----------------------------------------------------------------------------
+; SpinBall - step the ball's spin frame (0-8) forwards or backwards
+; with the sign of its x speed. With flag $20 set its type flips
+; between 0 and 1 every 8 frames (BallTypeCycle): a flashing ball.
+;-----------------------------------------------------------------------------
+; Called from BallsVBlank
 SpinBall:
 		clr.w   d1                                        ; $0bc64
 		clr.w   d0                                        ; $0bc66
@@ -578,7 +591,12 @@ MoveObject_MoveX:
 		blt.b   MoveObject_Remove                         ; $0beae
 MoveObject_Exit:
 		rts                                               ; $0beb0
-; --- NegateVY: called from BallsVBlank, FragmentHitsPlayer, MoveObject
+
+;-----------------------------------------------------------------------------
+; NegateVY - negate object d1's y speed (whole byte and fraction):
+; a bounce.
+;-----------------------------------------------------------------------------
+; Called from BallsVBlank, FragmentHitsPlayer, MoveObject
 NegateVY:
 		lea.l   (ObjVYFrac).w,a0                          ; $0beb2
 		move.b  (a0,d1.w),d0                              ; $0beb6
@@ -592,7 +610,11 @@ NegateVY:
 		addx.b  d3,d0                                     ; $0bed2
 		move.b  d0,(a0,d1.w)                              ; $0bed4
 		rts                                               ; $0bed8
-; --- NegateVX: called from BallsVBlank, FragmentHitsPlayer, KickBomb, LaunchBall
+
+;-----------------------------------------------------------------------------
+; NegateVX - negate object d1's x speed (whole byte and fraction).
+;-----------------------------------------------------------------------------
+; Called from BallsVBlank, FragmentHitsPlayer, KickBomb, LaunchBall
 NegateVX:
 		lea.l   (ObjVXFrac).w,a0                          ; $0beda
 		move.b  (a0,d1.w),d0                              ; $0bede
@@ -606,7 +628,11 @@ NegateVX:
 		addx.b  d3,d0                                     ; $0befa
 		move.b  d0,(a0,d1.w)                              ; $0befc
 		rts                                               ; $0bf00
-; --- HalveVY: called from MoveObject
+
+;-----------------------------------------------------------------------------
+; HalveVY - halve object d1's y speed (signed, with its fraction).
+;-----------------------------------------------------------------------------
+; Called from MoveObject
 HalveVY:
 		lea.l   (ObjVY).w,a0                              ; $0bf02
 		move.b  (a0,d1.w),d0                              ; $0bf06
@@ -617,7 +643,11 @@ HalveVY:
 		roxr.b  #$1,d0                                    ; $0bf18
 		move.b  d0,(a0,d1.w)                              ; $0bf1a
 		rts                                               ; $0bf1e
-; --- HalveVX: called from MoveObject
+
+;-----------------------------------------------------------------------------
+; HalveVX - halve object d1's x speed (signed, with its fraction).
+;-----------------------------------------------------------------------------
+; Called from MoveObject
 HalveVX:
 		lea.l   (ObjVX).w,a0                              ; $0bf20
 		move.b  (a0,d1.w),d0                              ; $0bf24
@@ -800,7 +830,13 @@ DrawBallShadows_Loop:
 		subq.b  #$1,(ObjectIndex).w                       ; $0c180
 		bpl.b   DrawBallShadows_Loop                      ; $0c184
 		rts                                               ; $0c186
-; --- DrawBombShadow: called from DrawBomb
+
+;-----------------------------------------------------------------------------
+; DrawBombShadow - first put back plane 0 of the 8 lines under last
+; frame's shadow (ObjShadowPtr) from the arena picture, then draw
+; the shadow (DrawObjShadow with the ground one line lower).
+;-----------------------------------------------------------------------------
+; Called from DrawBomb
 DrawBombShadow:
 		clr.w   d7                                        ; $0c188
 		move.b  (ObjectIndex).w,d7                        ; $0c18a
@@ -825,7 +861,14 @@ DrawBombShadow_Go:
 		lea.l   (ObjY).w,a3                               ; $0c1da
 		move.w  #$b6,d0                                   ; $0c1de
 		bra.b   DrawObjShadow_Size                        ; $0c1e2
-; --- DrawObjShadow: called from DrawBallShadows
+
+;-----------------------------------------------------------------------------
+; DrawObjShadow - the shadow of object ObjectIndex in plane 0 of the
+; screen at a6: 8 lines of ShadowShape, smaller the higher the object
+; (none from 8 lines up), clipped at the screen edges. In the bombs
+; round a moving object remembers where it went (ObjShadowPtr).
+;-----------------------------------------------------------------------------
+; Called from DrawBallShadows
 DrawObjShadow:
 		clr.w   d7                                        ; $0c1e4
 		move.b  (ObjectIndex).w,d7                        ; $0c1e6
@@ -901,7 +944,13 @@ DrawObjShadow_Loop:
 		dbra    d6,DrawObjShadow_Loop                     ; $0c2c0
 DrawObjShadow_Exit:
 		rts                                               ; $0c2c4
-; --- DrawBalls: called from BallsVBlank
+
+;-----------------------------------------------------------------------------
+; DrawBalls - from the VBlank: draw the four balls on VBlankScreen
+; (12 lines, picture by type x $6E0 + spin frame), and keep each one's
+; screen address in ObjScreenPtr.
+;-----------------------------------------------------------------------------
+; Called from BallsVBlank
 DrawBalls:
 		clr.w   d1                                        ; $0c2c6
 		clr.w   d2                                        ; $0c2c8
@@ -1094,7 +1143,12 @@ PrintHexLong:
 		jsr     (PrintHexWord).l                          ; $0c546
 		movem.l (a7)+,d0/d2                               ; $0c54c
 		rts                                               ; $0c550
-; --- PrintHexWord: called from PrintHexLong
+
+;-----------------------------------------------------------------------------
+; PrintHexWord - debug: print d0.w as 4 hex digits on the panel at
+; column d1 (no callers left; see PrintHexLong).
+;-----------------------------------------------------------------------------
+; Called from PrintHexLong
 PrintHexWord:
 		movem.l d0/d2,-(a7)                               ; $0c552
 		ror.w   #$8,d0                                    ; $0c556
@@ -1103,7 +1157,11 @@ PrintHexWord:
 		jsr     (PrintHexByte).l                          ; $0c560
 		movem.l (a7)+,d0/d2                               ; $0c566
 		rts                                               ; $0c56a
-; --- PrintHexByte: called from PrintHexWord
+
+;-----------------------------------------------------------------------------
+; PrintHexByte - debug: print d0.b as 2 hex digits on the panel.
+;-----------------------------------------------------------------------------
+; Called from PrintHexWord
 PrintHexByte:
 		movem.l d0/d2,-(a7)                               ; $0c56c
 		move.w  d0,d2                                     ; $0c570
