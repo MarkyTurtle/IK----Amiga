@@ -9,7 +9,7 @@
 ; layout (per line 20 x [plane0..3 word]) and converted in place to
 ; Amiga interleaved bitplanes.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 ConvertPictures:
 		tst.w   (PicturesConverted).w                     ; $01bca
 		bne.w   ConvertPictures_Exit                      ; $01bce
@@ -47,7 +47,7 @@ ConvertPictureST_Loop3:
 		rts                                               ; $01c34
 ConvertLineBuffer:
 		dcb.b	160,0			; $01c36-$01cd5
-; --- CopyArenaToScreens: called from AttractStartDemo, Init, SoftRestart
+; --- CopyArenaToScreens: called from AttractStartDemo, InitSupervisor, SoftRestart
 CopyArenaToScreens:
 		lea.l   $78000.l,a1                               ; $01cd6
 		lea.l   $70000.l,a2                               ; $01cdc
@@ -64,7 +64,7 @@ CopyArenaToScreens_Loop:
 ; left-facing copies of all frames and shadows at FighterFrameTableMirrored
 ; (+$f600): bit-reversed words, mirrored column offsets.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 BuildMirroredFighters:
 		lea.l   (FighterFrameTable).l,a0                  ; $01cf6
 		lea.l   (FighterFrameTableMirrored).l,a1          ; $01cfc
@@ -73,9 +73,9 @@ BuildMirroredFighters_Loop:
 		clr.l   d0                                        ; $01d06
 		move.l  (a0)+,d0                                  ; $01d08
 		tst.l   d0                                        ; $01d0a
-		beq.w   L_01d16                                   ; $01d0c
+		beq.w   BuildMirrored_Store                       ; $01d0c
 		addi.l  #$f600,d0                                 ; $01d10
-L_01d16:
+BuildMirrored_Store:
 		move.l  d0,(a1)+                                  ; $01d16
 		dbra    d7,BuildMirroredFighters_Loop             ; $01d18
 		lea.l   (ShadowFrames).l,a0                       ; $01d1c
@@ -100,27 +100,27 @@ BuildMirroredFighters_Loop2:
 		lea.l   $a(a1),a1                                 ; $01d66
 		dbra    d7,BuildMirroredFighters_Loop2            ; $01d6a
 		move.w  #$0,d6                                    ; $01d6e
-L_01d72:
+BuildMirrored_Frame:
 		lea.l   (FighterFrameTable).l,a0                  ; $01d72
 		movea.l (a0,d6.w),a0                              ; $01d78
 		move.l  a0,d0                                     ; $01d7c
 		tst.l   d0                                        ; $01d7e
-		beq.w   L_01dea                                   ; $01d80
+		beq.w   BuildMirrored_NextFrame                   ; $01d80
 		adda.l  #FighterFrameTable,a0                     ; $01d84
 		movea.l a0,a1                                     ; $01d8a
 		adda.l  #$f600,a1                                 ; $01d8c
-L_01d92:
+BuildMirrored_Run:
 		clr.l   d0                                        ; $01d92
 		move.w  (a0)+,d0                                  ; $01d94
 		jsr     (ConvertRunOffset).l                      ; $01d96
 		move.w  d0,-$2(a0)                                ; $01d9c
 		move.w  (a0)+,d7                                  ; $01da0
 		andi.w  #$7f,d7                                   ; $01da2
-		bne.w   L_01db8                                   ; $01da6
+		bne.w   BuildMirrored_Copy                        ; $01da6
 		move.w  #$0,(a1)+                                 ; $01daa
 		move.w  #$0,(a1)+                                 ; $01dae
-		jmp     (L_01dea).l                               ; $01db2
-L_01db8:
+		jmp     (BuildMirrored_NextFrame).l               ; $01db2
+BuildMirrored_Copy:
 		jsr     (MirrorRunOffset).l                       ; $01db8
 		move.w  d0,(a1)+                                  ; $01dbe
 		move.w  d7,(a1)+                                  ; $01dc0
@@ -136,13 +136,13 @@ BuildMirroredFighters_Loop3:
 		jsr     (ReverseBits16).l                         ; $01dda
 		move.w  d0,(a1)+                                  ; $01de0
 		dbra    d7,BuildMirroredFighters_Loop3            ; $01de2
-		jmp     (L_01d92).w                               ; $01de6
-L_01dea:
+		jmp     (BuildMirrored_Run).w                     ; $01de6
+BuildMirrored_NextFrame:
 		addq.w  #$4,d6                                    ; $01dea
 		cmpi.w  #$180,d6                                  ; $01dec
-		blt.b   L_01d72                                   ; $01df0
+		blt.b   BuildMirrored_Frame                       ; $01df0
 		rts                                               ; $01df2
-; --- MirrorRunOffset: called from BuildMirroredFighters
+; --- MirrorRunOffset: called from BuildMirrored_Copy
 MirrorRunOffset:
 		move.w  d1,-(a7)                                  ; $01df4
 		andi.w  #$ffff,d0                                 ; $01df6
@@ -154,7 +154,7 @@ MirrorRunOffset:
 		addi.w  #$8,d0                                    ; $01e08
 		move.w  (a7)+,d1                                  ; $01e0c
 		rts                                               ; $01e0e
-; --- ReverseBits16: called from BuildMirroredFighters
+; --- ReverseBits16: called from BuildMirrored_Copy, BuildMirrored_Store
 ReverseBits16:
 		movem.w d1-d2,-(a7)                               ; $01e10
 		move.w  #$f,d2                                    ; $01e14
@@ -166,7 +166,7 @@ ReverseBits16_Loop:
 		move.w  d1,d0                                     ; $01e22
 		movem.w (a7)+,d1-d2                               ; $01e24
 		rts                                               ; $01e28
-; --- ConvertRunOffset: called from BuildMirroredFighters
+; --- ConvertRunOffset: called from BuildMirrored_Run
 ConvertRunOffset:
 		movem.l d1-d4,-(a7)                               ; $01e2a
 		andi.l  #$ffff,d0                                 ; $01e2e

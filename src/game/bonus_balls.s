@@ -13,7 +13,7 @@
 ; fighter falls and his turn ends. After 64 balls with no hit:
 ; bonus 5000 (ScoreAdd $50 = BCD hundreds) and message $15.
 ;-----------------------------------------------------------------------------
-; Called from MainLoop
+; Called from MainLoop_State5
 GS5_BonusBalls:
 		clr.w   d0                                        ; $0b706
 		clr.w   d1                                        ; $0b708
@@ -273,7 +273,7 @@ ThudOnLanding_Exit:
 ; the ball was going (BonusFallMoves). Then MoveObject and SpinBall,
 ; and finally shadows, balls and LaunchBall.
 ;-----------------------------------------------------------------------------
-; Called from VBlank
+; Called from VBlank_Bonus
 BallsVBlank:
 		cmpi.b  #$5,(GameState).w                         ; $0ba8e
 		bne.w   BallsVBlank_Exit                          ; $0ba94

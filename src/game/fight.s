@@ -14,20 +14,20 @@
 ; Called from MainLoop
 GS1_Fight:
 		jsr     (BoutContinues).l                         ; $01e4a
-		bne.w   L_01e5c                                   ; $01e50
+		bne.w   GS1_Fight_Frame                           ; $01e50
 		move.b  #$3,(GameState).w                         ; $01e54  bout over -> GS3_BoutOver
 		bra.b   GS1_Fight_Exit                            ; $01e5a
-L_01e5c:
+GS1_Fight_Frame:
 		jsr     (FighterControl).l                        ; $01e5c
 		tst.w   (CodeMsgTimer).w                          ; $01e62
-		beq.w   L_01e74                                   ; $01e66
+		beq.w   GS1_Fight_Draw                            ; $01e66
 		jsr     (CodeMessageFrame).l                      ; $01e6a
-		bra.w   L_01e86                                   ; $01e70
-L_01e74:
+		bra.w   GS1_Fight_Checks                          ; $01e70
+GS1_Fight_Draw:
 		jsr     (EraseAndDrawFighters).l                  ; $01e74
 		jsr     (SlantShadows).l                          ; $01e7a
 		jsr     (WaitFrame).l                             ; $01e80
-L_01e86:
+GS1_Fight_Checks:
 		jsr     (CheckHits).l                             ; $01e86
 		jsr     (SfxFromAnimation).w                      ; $01e8c
 		jsr     (CheckPauseKey).l                         ; $01e90
@@ -35,34 +35,34 @@ L_01e86:
 		move.b  #$6,(GameState).w                         ; $01e9a  space bar -> GS6_PauseMode
 GS1_Fight_Exit:
 		rts                                               ; $01ea0
-; --- CodeMessageFrame: called from GS1_Fight, WaitMessage
+; --- CodeMessageFrame: called from GS1_Fight_Frame, WaitMessage
 CodeMessageFrame:
 		jsr     (ClearEraseList).l                        ; $01ea2
 		jsr     (RestoreFightAreaBack).l                  ; $01ea8
 		jsr     (DrawFighters).l                          ; $01eae
 		cmpi.b  #$3,(GameState).w                         ; $01eb4
-		beq.w   L_01ec8                                   ; $01eba
+		beq.w   CodeMessageFrame_Judge                    ; $01eba
 		cmpi.b  #$4,(GameState).w                         ; $01ebe
-		bne.w   L_01ece                                   ; $01ec4
-L_01ec8:
+		bne.w   CodeMessageFrame_Text                     ; $01ec4
+CodeMessageFrame_Judge:
 		jsr     (UpdateJudge).l                           ; $01ec8
-L_01ece:
+CodeMessageFrame_Text:
 		move.w  #$0,(TextPlaneMask).w                     ; $01ece
 		cmpi.w  #$14,(CodeMsgTimer).w                     ; $01ed4
-		ble.w   L_01f0e                                   ; $01eda
+		ble.w   CodeMessageFrame_Shadows                  ; $01eda
 		move.w  (CodeMsgNumber).w,d0                      ; $01ede
 		lea.l   (CodeMsgColours).l,a0                     ; $01ee2
 		cmpi.b  #$f,(a0,d0.w)                             ; $01ee8
-		beq.w   L_01f08                                   ; $01eee
+		beq.w   CodeMessageFrame_Show                     ; $01eee
 		move.w  #$ffff,(TextPlaneMask).w                  ; $01ef2
 		jsr     (SlantShadows).l                          ; $01ef8
 		jsr     (ShowCodeMessage).l                       ; $01efe
-		bra.w   L_01f14                                   ; $01f04
-L_01f08:
+		bra.w   CodeMessageFrame_Wait                     ; $01f04
+CodeMessageFrame_Show:
 		jsr     (ShowCodeMessage).l                       ; $01f08
-L_01f0e:
+CodeMessageFrame_Shadows:
 		jsr     (SlantShadows).l                          ; $01f0e
-L_01f14:
+CodeMessageFrame_Wait:
 		jsr     (WaitFrame).l                             ; $01f14
 		rts                                               ; $01f1a
 
@@ -70,7 +70,7 @@ L_01f14:
 ; ShowCodeMessage - print CodeMessages[CodeMsgNumber] (German:
 ; CodeMessagesGerman) in CodeMsgColours[n] while CodeMsgTimer runs
 ;-----------------------------------------------------------------------------
-; Called from BoutOverFrame, CodeMessageFrame, GS3_BoutOver
+; Called from BoutOverFrame, CodeMessageFrame_Show, CodeMessageFrame_Text, GS3_BoutOver
 ShowCodeMessage:
 		move.w  (CodeMsgNumber).w,d0                      ; $01f1c
 		andi.w  #$1f,d0                                   ; $01f20
@@ -78,75 +78,84 @@ ShowCodeMessage:
 		move.b  (a0,d0.w),(CharColour).w                  ; $01f2a
 		lsl.w   #$2,d0                                    ; $01f30
 		cmpi.w  #$60,d0                                   ; $01f32
-		bne.w   L_01f4e                                   ; $01f36
+		bne.w   ShowCodeMessage_Text                      ; $01f36
 		move.w  (CodeMsgTimer).w,d6                       ; $01f3a
 		cmpi.w  #$32,d6                                   ; $01f3e
-		bgt.w   L_01f4e                                   ; $01f42
-ShowCodeMessage_Loop:
+		bgt.w   ShowCodeMessage_Text                      ; $01f42
+
+;-----------------------------------------------------------------------------
+; BumCopyTrap - code message 24 ("BUM COPY.....", set by the VBlank
+; when DiskCheckResult is non-zero). Once the message has 50 frames
+; left, it writes the longword $60 forward through memory from
+; CodeMsgColours ($2484), over the game's code and data, using the
+; longword at $1366 as its counter (MusicTick's rts and the next
+; instruction: about 1.3 billion). The game is destroyed and crashes.
+;-----------------------------------------------------------------------------
+BumCopyTrap:
 		move.l  d0,(a0)+                                  ; $01f46
 		subq.l  #$1,(MusicTick_Exit).w                    ; $01f48
-		bne.b   ShowCodeMessage_Loop                      ; $01f4c
-L_01f4e:
+		bne.b   BumCopyTrap                               ; $01f4c
+ShowCodeMessage_Text:
 		lea.l   (CodeMessages).l,a0                       ; $01f4e
 		tst.w   (Language).w                              ; $01f54
-		beq.w   L_01f62                                   ; $01f58
+		beq.w   ShowCodeMessage_Pick                      ; $01f58
 		lea.l   (CodeMessagesGerman).l,a0                 ; $01f5c
-L_01f62:
+ShowCodeMessage_Pick:
 		move.l  (a0,d0.w),d0                              ; $01f62
-		bne.w   L_01f76                                   ; $01f66
+		bne.w   ShowCodeMessage_Start                     ; $01f66
 		clr.w   (CodeMsgTimer).w                          ; $01f6a
 		clr.w   (CodeMsgNumber).w                         ; $01f6e
-		bra.w   ShowCodeMessage_Exit                      ; $01f72
-L_01f76:
+		bra.w   BumCopyTrap_Exit                          ; $01f72
+ShowCodeMessage_Start:
 		movea.l d0,a0                                     ; $01f76
 		move.w  #$258,(CharBase).w                        ; $01f78
 		move.w  #$a0,(TextLineBytes).w                    ; $01f7e
-ShowCodeMessage_Loop2:
+BumCopyTrap_Loop:
 		move.w  (CharBase).w,(CodeMsgLine).w              ; $01f84
 		clr.w   d2                                        ; $01f8a
-L_01f8c:
+ShowCodeMessage_Char:
 		clr.w   d0                                        ; $01f8c
 		move.b  (a0)+,d0                                  ; $01f8e
 		cmpi.b  #$9c,d0                                   ; $01f90
-		bne.w   L_01fa6                                   ; $01f94
+		bne.w   ShowCodeMessage_End                       ; $01f94
 		move.w  (CodeMsgLine).w,d1                        ; $01f98
 		addi.w  #$28,d1                                   ; $01f9c
 		move.w  d1,(CharBase).w                           ; $01fa0
-		bra.b   ShowCodeMessage_Loop2                     ; $01fa4
-L_01fa6:
+		bra.b   BumCopyTrap_Loop                          ; $01fa4
+ShowCodeMessage_End:
 		cmpi.w  #$9b,d0                                   ; $01fa6
-		beq.w   ShowCodeMessage_Exit                      ; $01faa
+		beq.w   BumCopyTrap_Exit                          ; $01faa
 		cmpi.w  #$14,d0                                   ; $01fae
-		bgt.w   L_01fba                                   ; $01fb2
+		bgt.w   ShowCodeMessage_Belt                      ; $01fb2
 		add.w   d0,d2                                     ; $01fb6
-		bra.b   L_01f8c                                   ; $01fb8
-L_01fba:
+		bra.b   ShowCodeMessage_Char                      ; $01fb8
+ShowCodeMessage_Belt:
 		cmpi.w  #$9f,d0                                   ; $01fba
-		bne.w   L_01fd8                                   ; $01fbe
+		bne.w   ShowCodeMessage_RedBelt                   ; $01fbe
 		move.b  (PlayerScores).w,d7                       ; $01fc2
 		lsl.w   #$8,d7                                    ; $01fc6
 		move.b  (PlayerScores+1).w,d7                     ; $01fc8
 		jsr     (PrintBeltNameAt).l                       ; $01fcc
 		addi.w  #$8,d2                                    ; $01fd2
-		bra.b   L_01f8c                                   ; $01fd6
-L_01fd8:
+		bra.b   ShowCodeMessage_Char                      ; $01fd6
+ShowCodeMessage_RedBelt:
 		cmpi.w  #$a0,d0                                   ; $01fd8
-		bne.w   L_01ff6                                   ; $01fdc
+		bne.w   ShowCodeMessage_Letter                    ; $01fdc
 		move.b  (PlayerScores+3).w,d7                     ; $01fe0
 		lsl.w   #$8,d7                                    ; $01fe4
 		move.b  (PlayerScores+4).w,d7                     ; $01fe6
 		jsr     (PrintBeltNameAt).l                       ; $01fea
 		addi.w  #$8,d2                                    ; $01ff0
-		bra.b   L_01f8c                                   ; $01ff4
-L_01ff6:
+		bra.b   ShowCodeMessage_Char                      ; $01ff4
+ShowCodeMessage_Letter:
 		cmpi.w  #$20,d0                                   ; $01ff6
-		beq.w   L_02008                                   ; $01ffa
+		beq.w   ShowCodeMessage_Advance                   ; $01ffa
 		subi.w  #$30,d0                                   ; $01ffe
 		jsr     (DrawCharAt).l                            ; $02002
-L_02008:
+ShowCodeMessage_Advance:
 		addq.w  #$1,d2                                    ; $02008
-		bra.b   L_01f8c                                   ; $0200a
-ShowCodeMessage_Exit:
+		bra.b   ShowCodeMessage_Char                      ; $0200a
+BumCopyTrap_Exit:
 		rts                                               ; $0200c
 CodeMessages:
 		dc.l	CodeMsg00		; $0200e

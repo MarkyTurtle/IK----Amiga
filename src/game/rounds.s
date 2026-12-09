@@ -13,7 +13,7 @@
 ; toggles their sound effects (PauseSfx). Space or fire restores
 ; the saved positions and goes back to the fight (state 1).
 ;-----------------------------------------------------------------------------
-; Called from MainLoop
+; Called from MainLoop_State6
 GS6_PauseMode:
 		jsr     (RestoreFightArea).l                      ; $05b42
 		clr.w   (PauseSfx).w                              ; $05b48
@@ -131,7 +131,7 @@ ResultMessageTime:
 ; the tables at $5cca/$5ccd), decide the placings, then go on to the
 ; next bout, a bonus round, the hall of fame or the title (state 8).
 ;-----------------------------------------------------------------------------
-; Called from MainLoop
+; Called from MainLoop_State3
 GS3_BoutOver:
 		clr.w   d0                                        ; $05d12
 		clr.b   (FirstPlace).w                            ; $05d14
@@ -247,7 +247,7 @@ L_05e8e:
 		move.w  #$1,(MuteFrameSfx).w                      ; $05ea8
 GS3_BoutOver_Loop3:
 		jsr     (FighterControl).l                        ; $05eae
-		lea.l   (L_00be0+2).w,a0                          ; $05eb4
+		lea.l   (MainLoop_Attract+2).w,a0                 ; $05eb4
 		tst.w   -$5c8(a0)                                 ; $05eb8
 		beq.w   L_05ec6                                   ; $05ebc
 		move.l  #PauseSpin,(a7)                           ; $05ec0
@@ -414,7 +414,7 @@ GS3_BoutOver_Loop5:
 ; CheckPauseKey - d0 = 0 (and PauseKeyDelay set) when the space bar
 ; is pressed, or in pause mode when either fire button is pressed
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight, GS6_PauseMode
+; Called from GS1_Fight_Checks, GS6_PauseMode
 CheckPauseKey:
 		tst.b   (PauseKeyDelay).w                         ; $0615a
 		bne.w   CheckPauseKey_Exit                        ; $0615e
@@ -493,7 +493,7 @@ BoutContinues_Exit:
 ;-----------------------------------------------------------------------------
 ; ResetBout - clear every fighter's points and per-bout state
 ;-----------------------------------------------------------------------------
-; Called from ClearGameVariables, GS3_BoutOver, MainLoop
+; Called from ClearGameVariables, GS3_BoutOver, MainLoop_State4, MainLoop_State5, MainLoop_State7
 ResetBout:
 		nop                                               ; $0623c
 		lea.l   (ScoreHigh).w,a0                          ; $0623e
@@ -668,7 +668,7 @@ L_06444:
 		move.b  #$ff,(RequestedMessage).w                 ; $0647e
 		jsr     (UpdateJudge).l                           ; $06484
 		rts                                               ; $0648a
-; --- EraseAndDrawFighters: called from GS1_Fight
+; --- EraseAndDrawFighters: called from GS1_Fight_Draw
 EraseAndDrawFighters:
 		jsr     (EraseSprites).l                          ; $0648c
 
@@ -754,7 +754,7 @@ GameSpeedTable:
 ; for GameSpeed (+MusicSlowFlag) in GameSpeedTable. This is what the
 ; F6-F10 speed keys change.
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, BoutOverFrame, CodeMessageFrame, DrawPauseFighters (+5 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, BoutOverFrame, CodeMessageFrame_Wait, DrawPauseFighters (+5 more)
 WaitFrame:
 		clr.w   d2                                        ; $065a6
 		move.b  (GameSpeed).w,d2                          ; $065a8
@@ -830,7 +830,7 @@ SpeedKeys:
 ; J judge's robe, B shield (balls round), P pause-mode sounds, HELP
 ; belt status.
 ;-----------------------------------------------------------------------------
-; Called from VBlank
+; Called from VBlank_Keys, VBlank_NotPaused
 KeyCommands:
 		cmpi.b  #$5,(GameState).w                         ; $0667a
 		beq.w   L_0668e                                   ; $06680

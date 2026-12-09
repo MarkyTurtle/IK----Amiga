@@ -16,7 +16,7 @@
 ; In the first 64 frames the fighters join one at a time. 18 frames
 ; after the last step (TitleFinished) it starts the demo game.
 ;-----------------------------------------------------------------------------
-; Called from MainLoop, Start
+; Called from MainLoop_Attract, StartAttract
 GS8_Attract:
 		jsr     (ResetTitle).l                            ; $024ac
 		clr.w   (DemoCountdown).w                         ; $024b2

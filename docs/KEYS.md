@@ -78,5 +78,7 @@ time restarts the game (`Init`).
 
 The text uses the game's font codes. `:` stands for a comma, `<` for a full
 stop and `]` for an apostrophe. The messages are copied here with those
-converted. Message 24, the last in the table, is reserved for the game's own
-use.
+converted. Message 24, the last in the table, is "BUM COPY.....": the copy
+protection's message, which also sets off a trap that wrecks the game. It can
+never be shown, because the disk check that would trigger it is never called
+(see "Copy protection" in `DISASSEMBLY.md`).

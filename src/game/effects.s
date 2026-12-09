@@ -69,11 +69,11 @@ EraseListed:
 EraseListed_Loop:
 		addq.w  #$1,d3                                    ; $0ae6c
 		cmpi.w  #$3c,d3                                   ; $0ae6e
-		bge.w   L_0aef8                                   ; $0ae72
+		bge.w   EraseListed_Done                          ; $0ae72
 		move.l  (a3)+,d0                                  ; $0ae76
-		beq.w   L_0aef8                                   ; $0ae78
+		beq.w   EraseListed_Done                          ; $0ae78
 		move.w  (a3)+,d1                                  ; $0ae7c
-		beq.w   L_0aef8                                   ; $0ae7e
+		beq.w   EraseListed_Done                          ; $0ae7e
 		andi.w  #$7f,d1                                   ; $0ae82
 		movea.l d0,a0                                     ; $0ae86
 		move.l  d0,d2                                     ; $0ae88
@@ -96,23 +96,23 @@ EraseListed_Loop2:
 		move.l  $50(a1),$50(a0)                           ; $0aec4
 		move.l  $78(a1),$78(a0)                           ; $0aeca
 		tst.w   d4                                        ; $0aed0
-		beq.w   L_0aedc                                   ; $0aed2
+		beq.w   EraseListed_SpriteMask                    ; $0aed2
 		move.l  d6,(a4)                                   ; $0aed6
 		lea.l   $28(a4),a4                                ; $0aed8
-L_0aedc:
+EraseListed_SpriteMask:
 		tst.w   d5                                        ; $0aedc
-		beq.w   L_0aee8                                   ; $0aede
+		beq.w   EraseListed_NextLine                      ; $0aede
 		move.l  d6,(a5)                                   ; $0aee2
 		lea.l   $28(a5),a5                                ; $0aee4
-L_0aee8:
+EraseListed_NextLine:
 		lea.l   $a0(a0),a0                                ; $0aee8
 		lea.l   $a0(a1),a1                                ; $0aeec
 		dbra    d1,EraseListed_Loop2                      ; $0aef0
 		bra.w   EraseListed_Loop                          ; $0aef4
-L_0aef8:
+EraseListed_Done:
 		jsr     (ClearEraseList).l                        ; $0aef8
 		rts                                               ; $0aefe
-; --- ClearEraseList: called from AttractFrame, CodeMessageFrame, EraseListed, HofFrame
+; --- ClearEraseList: called from AttractFrame, CodeMessageFrame, EraseListed_Done, HofFrame
 ClearEraseList:
 		movea.l (EraseList).w,a3                          ; $0af00
 		lea.l   $168(a3),a3                               ; $0af04
@@ -136,7 +136,7 @@ ClearEraseList:
 		movem.l d0-d7/a0,-(a3)                            ; $0af3a
 		movem.l d0-d7/a0,-(a3)                            ; $0af3e
 		rts                                               ; $0af42
-; --- ClearShadowStripPicture: called from Init
+; --- ClearShadowStripPicture: called from InitSupervisor
 ClearShadowStripPicture:
 		movea.l #ArenaPicture,a0                          ; $0af44
 		jsr     (ClearShadowStripAt).l                    ; $0af4a
@@ -182,9 +182,9 @@ DrawShadow:
 		mulu.w  #$50,d0                                   ; $0af90
 		lea.l   (ShadowFrames).l,a0                       ; $0af94
 		tst.w   d1                                        ; $0af9a
-		beq.w   L_0afa6                                   ; $0af9c
+		beq.w   DrawShadow_Frame                          ; $0af9c
 		lea.l   (LeftoverMemory+$190).l,a0                ; $0afa0
-L_0afa6:
+DrawShadow_Frame:
 		lea.l   (a0,d0.w),a0                              ; $0afa6
 		lea.l   $3c00(a5),a1                              ; $0afaa
 		move.w  #$7,d6                                    ; $0afae
@@ -229,7 +229,7 @@ DrawShadow_Exit:
 ; shadow line sideways by a pixel, more on lower lines, so the
 ; shadows slant (see the SLAN code in docs/KEYS.md)
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BoutOverFrame, CodeMessageFrame, DrawPauseFighters, GS1_Fight (+3 more)
+; Called from BallsFrame, BombsFrame, BoutOverFrame, CodeMessageFrame_Shadows, CodeMessageFrame_Text, DrawPauseFighters (+4 more)
 SlantShadows:
 		movea.l (ScreenBack).w,a0                         ; $0b00a
 		lea.l   $78b2(a0),a0                              ; $0b00e

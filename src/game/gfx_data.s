@@ -21,7 +21,7 @@ FixFrameTable_Loop:
 		dbra    d7,FixFrameTable_Loop                     ; $1c1a4
 		nop                                               ; $1c1a8
 		movea.l #$528,a7                                  ; $1c1aa
-		lea.l   (L_01234).w,a2                            ; $1c1b0
+		lea.l   (CopperInterrupt_Go).w,a2                 ; $1c1b0
 		lea.l   (FixFrameTable).l,a3                      ; $1c1b4
 		move.w  #$9,d0                                    ; $1c1ba
 FixFrameTable_Loop2:
@@ -42,13 +42,15 @@ SpriteSheetPicture:
 		incbin	"data/bin/sprite_sheet_st.bin"		; $1ca5c-$2475b (32000 bytes)
 
 ;-----------------------------------------------------------------------------
-; DiskCheck - never called. A protection-style check of the track under
-; the head: it reads $1D00 raw words with no sync (ADKCON $9100: MFM
+; DiskCheck - never called. A protection check of the track under the
+; head: it reads $1D00 raw words with no sync (ADKCON $9100: MFM
 ; precomp, fast) into $78000, using its own disk-block interrupt, then
 ; looks at all 16 bit offsets for the word $8944 followed by $2444
 ; (shifted as found). Found: DiskCheckResult = 0; not found: $FFFF.
-; Then it turns the motor off. Nothing reads DiskCheckResult, and
-; nothing calls DiskCheck, so the game never checks the disk.
+; Then it turns the motor off. The VBlank reads DiskCheckResult in
+; disguise ($FFFFFE4A + $7D0) and sets off the "BUM COPY" trap
+; (BumCopyTrap) if it is non-zero. Nothing calls DiskCheck, so the
+; result stays 0 and the trap never fires.
 ;-----------------------------------------------------------------------------
 DiskCheck:
 		move.l  #DiskCheckInterrupt,$64.w                 ; $2475c  level 1 autovector: our disk-block handler
@@ -166,8 +168,8 @@ DriveStepIn:
 ; Called from DriveStepIn
 DriveDelay:
 		moveq   #-1,d1                                    ; $248c0
-L_248c2:
-		dbra    d1,L_248c2                                ; $248c2
+DriveDelay_Loop:
+		dbra    d1,DriveDelay_Loop                        ; $248c2
 		rts                                               ; $248c6
 DiskBlockDone:
 		dc.b	$00,$00	; $248c8

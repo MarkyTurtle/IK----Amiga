@@ -106,10 +106,10 @@ LastSpritePos:
 ; picture and the background gags, plus the sprite routines the
 ; rest of the game borrows. Its variables live at $187c8-$18934.
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 SceneryInit:
 		jmp     (SceneryInitBody).l                       ; $1894c
-; --- SceneryTick: called from VBlank
+; --- SceneryTick: called from VBlank_Scenery
 SceneryTick:
 		jmp     (SceneryTickBody).l                       ; $18952
 SceneryInitBody:
@@ -2046,7 +2046,7 @@ DrawSprite:
 		andi.w  #$f,d7                                    ; $1bb0a
 		lsr.w   #$1,d1                                    ; $1bb0e
 		bra.b   L_1bb24                                   ; $1bb10
-; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars, DrawFootMark, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
+; --- DrawSpriteW: called from DrawBubbleTail, DrawDazedStars_Pos, DrawFootMark, DrawIconPlain, DrawImpactFlash, DrawJudgeDust (+5 more)
 DrawSpriteW:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $1bb12
 		andi.l  #$ff,d1                                   ; $1bb16

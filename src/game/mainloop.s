@@ -12,15 +12,15 @@
 Start:
 		clr.l   (WarmStartMagic).w                        ; $00ac0
 		jmp     (Init).l                                  ; $00ac4
-L_00aca:
+StartAttract:
 		jsr     (GS8_Attract).l                           ; $00aca
-		bra.w   L_00b0e                                   ; $00ad0
+		bra.w   SoftRestart_Go                            ; $00ad0
 SoftRestart:
 		cmpi.b  #$8,(GameState).w                         ; $00ad4
-		bne.w   L_00aea                                   ; $00ada
+		bne.w   SoftRestart_Reset                         ; $00ada
 		move.w  #$1,(TitleDisplay).w                      ; $00ade
 		jsr     (CopyArenaToScreens).l                    ; $00ae4
-L_00aea:
+SoftRestart_Reset:
 		move.b  #$0,(GameState).w                         ; $00aea
 		clr.b   (KeyDelay).w                              ; $00af0
 		clr.b   (FrameCounter).w                          ; $00af4
@@ -28,10 +28,10 @@ L_00aea:
 		jsr     (StartGame).l                             ; $00afe
 		move.w  #$f,d1                                    ; $00b04
 		jsr     (PlaySfx).l                               ; $00b08
-L_00b0e:
+SoftRestart_Go:
 		nop                                               ; $00b0e
 		jmp     (MainLoop).l                              ; $00b10
-; --- InstallExceptionVectors: called from Init
+; --- InstallExceptionVectors: called from InitSupervisor
 InstallExceptionVectors:
 		movem.l d7/a0-a1,-(a7)                            ; $00b16
 		move.w  #$d,d7                                    ; $00b1a
@@ -61,48 +61,48 @@ MainLoop:
 		clr.w   d0                                        ; $00b48
 		move.b  (GameState).w,d0                          ; $00b4a
 		cmpi.b  #$1,d0                                    ; $00b4e
-		bne.w   L_00b62                                   ; $00b52
+		bne.w   MainLoop_State3                           ; $00b52
 		jsr     (GS1_Fight).l                             ; $00b56
-		jmp     (L_00bec).l                               ; $00b5c
-L_00b62:
+		jmp     (MainLoop_Next).l                         ; $00b5c
+MainLoop_State3:
 		cmpi.b  #$3,d0                                    ; $00b62
-		bne.w   L_00b76                                   ; $00b66
+		bne.w   MainLoop_State6                           ; $00b66
 		jsr     (GS3_BoutOver).l                          ; $00b6a
-		jmp     (L_00bec).l                               ; $00b70
-L_00b76:
+		jmp     (MainLoop_Next).l                         ; $00b70
+MainLoop_State6:
 		cmpi.b  #$6,d0                                    ; $00b76
-		bne.w   L_00b86                                   ; $00b7a
+		bne.w   MainLoop_State4                           ; $00b7a
 		jsr     (GS6_PauseMode).l                         ; $00b7e
-		bra.b   L_00bec                                   ; $00b84
-L_00b86:
+		bra.b   MainLoop_Next                             ; $00b84
+MainLoop_State4:
 		cmpi.b  #$4,d0                                    ; $00b86
-		bne.w   L_00b9c                                   ; $00b8a
+		bne.w   MainLoop_State5                           ; $00b8a
 		jsr     (GS4_HallOfFame).l                        ; $00b8e
 		jsr     (ResetBout).l                             ; $00b94
-		bra.b   L_00bec                                   ; $00b9a
-L_00b9c:
+		bra.b   MainLoop_Next                             ; $00b9a
+MainLoop_State5:
 		cmpi.b  #$5,d0                                    ; $00b9c
-		bne.w   L_00bbc                                   ; $00ba0
+		bne.w   MainLoop_State7                           ; $00ba0
 		jsr     (GS5_BonusBalls).l                        ; $00ba4
 		addq.b  #$1,(BallsRoundCount).w                   ; $00baa
 		andi.b  #$7,(BallsRoundCount).w                   ; $00bae
 		jsr     (ResetBout).l                             ; $00bb4
-		bra.b   L_00bec                                   ; $00bba
-L_00bbc:
+		bra.b   MainLoop_Next                             ; $00bba
+MainLoop_State7:
 		cmpi.b  #$7,d0                                    ; $00bbc
-		bne.b   L_00bda                                   ; $00bc0
+		bne.b   MainLoop_State8                           ; $00bc0
 		jsr     (GS7_BonusBombs).l                        ; $00bc2
 		addq.b  #$1,(BombsRoundCount).w                   ; $00bc8
 		andi.b  #$7,(BombsRoundCount).w                   ; $00bcc
 		jsr     (ResetBout).l                             ; $00bd2
-		bra.b   L_00bec                                   ; $00bd8
-L_00bda:
+		bra.b   MainLoop_Next                             ; $00bd8
+MainLoop_State8:
 		cmpi.b  #$8,d0                                    ; $00bda
-		bne.b   L_00bea                                   ; $00bde
-L_00be0:
+		bne.b   MainLoop_Other                            ; $00bde
+MainLoop_Attract:
 		jsr     (GS8_Attract).l                           ; $00be0
-		bra.w   L_00bec                                   ; $00be6
-L_00bea:
+		bra.w   MainLoop_Next                             ; $00be6
+MainLoop_Other:
 		nop                                               ; $00bea
-L_00bec:
+MainLoop_Next:
 		jmp     (MainLoop).w                              ; $00bec

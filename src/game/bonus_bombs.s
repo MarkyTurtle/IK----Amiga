@@ -13,7 +13,7 @@
 ; knocks him down and ends the turn. 32 bombs survived: bonus
 ; 5000. Runs at GameSpeed 1 with colour 1 red ($E00).
 ;-----------------------------------------------------------------------------
-; Called from MainLoop
+; Called from MainLoop_State7
 GS7_BonusBombs:
 		clr.w   d0                                        ; $0c5ac
 		clr.w   d1                                        ; $0c5ae
@@ -259,7 +259,7 @@ L_0c92e:
 ;-----------------------------------------------------------------------------
 ; BombsVBlank - run every object's state routine, then DropBomb
 ;-----------------------------------------------------------------------------
-; Called from VBlank
+; Called from VBlank_Bonus
 BombsVBlank:
 		tst.b   (BombsRunning).w                          ; $0c930
 		beq.w   BombsVBlank_Exit                          ; $0c934

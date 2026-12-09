@@ -486,13 +486,23 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
   - every graphic is drawn by the CPU, with no blitter (see "How the hardware is used").
 - **Disk mastering.** The DOS file system is a decoy that reserves space for the raw data
   (see the README).
-- **Copy protection.** The Copylock string is in the boot block, but there's no key track
-  and no disk check after loading. `DiskCheck` (`$2475C`, after the sprite sheet) is a
-  protection-style check that nothing calls: it reads the track under the head raw, with
-  its own disk-block interrupt and no sync, and searches every bit offset for the words
-  `$8944` then `$2444` (sync-style marks of the kind Copylock key tracks use). It writes
-  the answer to `DiskCheckResult` (`$061A`), which nothing reads. `DriveStepIn` next to it
-  (step the head inwards) is never called either. So it was disconnected before release.
+- **Copy protection.** The Copylock string is in the boot block, but there's no key track,
+  and the protection chain in the game has its first link removed:
+  1. `DiskCheck` (`$2475C`, after the sprite sheet) reads the track under the head raw,
+     with its own disk-block interrupt and no sync, and searches every bit offset for the
+     words `$8944` then `$2444` (marks of the kind Copylock key tracks use). It writes
+     `DiskCheckResult` (`$061A`): 0 if found, `$FFFF` if not.
+  2. When the round clock reaches 38, the VBlank reads `DiskCheckResult` in disguise:
+     `lea $fffffe4a.w,a0` then `tst.w $7d0(a0)`, which wraps round to `$061A`. If it is
+     non-zero, it shows code message 24, "BUM COPY.....".
+  3. `BumCopyTrap`: when that message has 50 frames left, the game writes `$60`
+     longwords forward through memory from `$2484`, over its own code and data, and
+     crashes.
+
+  Nothing calls `DiskCheck` (the loader jumps straight to `$600`, and every indirect call
+  in the game goes through a known table; an 8,000-frame emulator run never reaches it),
+  so `DiskCheckResult` stays 0 and the trap never fires. `DriveStepIn` next to
+  `DiskCheck` is never called either.
 - **A self-solving puzzle.** The "Software Studios" panel in the title sequence is placed
   with its tiles scrambled (`TileOrder`), and 14 row and column moves then slide them into
   place. A German version of the puzzle exists but is never shown (`TITLE_GFX.md`).

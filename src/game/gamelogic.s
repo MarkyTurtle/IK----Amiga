@@ -153,7 +153,7 @@ L_06c4c:
 ; frames from the start of a bout) each player's fist icon in the
 ; panel flashes (DrawIconLit / DrawIconPlain)
 ;-----------------------------------------------------------------------------
-; Called from VBlank
+; Called from VBlank_AfterCopyCheck
 FlashPlayerIcons:
 		moveq   #1,d2                                     ; $06c8c
 L_06c8e:
@@ -833,7 +833,7 @@ BodyEdge:
 ; HitPairSkip jumps past the attacker's other pair: one hit per
 ; attacker per frame.
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight
+; Called from GS1_Fight_Checks
 CheckHits:
 		move.w  #$2,d2                                    ; $07666
 		lea.l   (HoldCounter).w,a0                        ; $0766a
@@ -938,7 +938,7 @@ FighterControlNoInput:
 ; FighterControl - per frame: ReadPlayerInput, then for each fighter
 ; ComputerOpponent and AnimateFighter.
 ;-----------------------------------------------------------------------------
-; Called from GS1_Fight, GS3_BoutOver
+; Called from GS1_Fight_Frame, GS3_BoutOver
 FighterControl:
 		jsr     (ReadPlayerInput).w                       ; $0777e
 		move.b  #$3,(FighterLoop).w                       ; $07782
@@ -959,7 +959,7 @@ FighterControl_Loop:
 ; StartGame - silence sound effects, clear the game variables, and
 ; start the fight (state 1).
 ;-----------------------------------------------------------------------------
-; Called from AttractStartDemo, SoftRestart
+; Called from AttractStartDemo, SoftRestart_Reset
 StartGame:
 		move.b  #$0,(GameState).w                         ; $077aa
 		jsr     (SfxReset).w                              ; $077b0
@@ -967,7 +967,7 @@ StartGame:
 		move.b  #$1,(GameState).w                         ; $077ba
 		jsr     (SwapScreens).w                           ; $077c0
 		rts                                               ; $077c4
-; --- ClearGameVariables: called from Init, StartGame
+; --- ClearGameVariables: called from Init_WarmStart, StartGame
 ClearGameVariables:
 		move.w  #$33b,d0                                  ; $077c6
 		lea.l   (GameVariables).w,a0                      ; $077ca
@@ -1501,7 +1501,7 @@ AddScoreKeep:
 ; (BubbleWidth from the message length), ShowMessage writes the text
 ; and DrawJudge draws him (DrawJudgeDust: the puffs as he appears).
 ;-----------------------------------------------------------------------------
-; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame, GS3_BoutOver, HofStart (+2 more)
+; Called from BallsFrame, BombsFrame, BombsSetup, CodeMessageFrame_Judge, GS3_BoutOver, HofStart (+2 more)
 UpdateJudge:
 		clr.w   d0                                        ; $07e32
 		clr.w   d1                                        ; $07e34

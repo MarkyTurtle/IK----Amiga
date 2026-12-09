@@ -14,7 +14,7 @@
 ; HofNewPos = where it landed, and EnterName takes 3 initials.
 ; Then the table is shown and the game goes to state 8.
 ;-----------------------------------------------------------------------------
-; Called from MainLoop
+; Called from MainLoop_State4
 GS4_HallOfFame:
 		clr.w   d0                                        ; $0a110
 		clr.w   d1                                        ; $0a112
@@ -278,7 +278,7 @@ L_0a4b2:
 ; DrawEntryBorder - from VBlank while BorderOn: a ring of 8-frame
 ; animated sprites marching round the name-entry box
 ;-----------------------------------------------------------------------------
-; Called from VBlank
+; Called from VBlank_Scenery
 DrawEntryBorder:
 		tst.w   (BorderOn).w                              ; $0a4d0
 		beq.w   DrawEntryBorder_Exit                      ; $0a4d4
@@ -367,7 +367,7 @@ DrawCharBoth:
 ; CharBase on the back screen in CharColour, with a dark outline
 ; (masked by $62E). DrawCharBoth writes both screens.
 ;-----------------------------------------------------------------------------
-; Called from DrawHofHeader, DrawHofTable, PrintBCD, PrintBeltName, ShowCodeMessage
+; Called from DrawHofHeader, DrawHofTable, PrintBCD, PrintBeltName, ShowCodeMessage_Letter
 DrawCharAt:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $0a5e8
 		movea.l (ScreenBack).w,a0                         ; $0a5ec
@@ -599,7 +599,7 @@ ReadEntryJoystick:
 		eori.w  #$1,d0                                    ; $0a8da
 		move.b  d0,(EntryFire).w                          ; $0a8de
 		rts                                               ; $0a8e2
-; --- PrintBeltNameAt: called from ShowCodeMessage
+; --- PrintBeltNameAt: called from ShowCodeMessage_Belt, ShowCodeMessage_RedBelt
 PrintBeltNameAt:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8e4
 		bra.w   L_0a8fa                                   ; $0a8e8

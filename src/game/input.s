@@ -7,17 +7,17 @@
 ;-----------------------------------------------------------------------------
 ; ReadKeyboard - CIA-A serial data, translated through KeyMap
 ;-----------------------------------------------------------------------------
-; Called from VBlank
+; Called from VBlank_Common
 ReadKeyboard:
 		move.w  $dff01e.l,d0                              ; $01a48
 		andi.w  #$8,d0                                    ; $01a4e
-		beq.w   L_01aa2                                   ; $01a52
+		beq.w   ReadKeyboard_Ack                          ; $01a52
 		moveq   #0,d0                                     ; $01a56
 		move.b  $bfec01.l,d0                              ; $01a58
 		ror.b   #$1,d0                                    ; $01a5e
 		not.b   d0                                        ; $01a60
 		cmp.w   (LastRawKey).w,d0                         ; $01a62
-		beq.w   L_01aa2                                   ; $01a66
+		beq.w   ReadKeyboard_Ack                          ; $01a66
 		move.w  d0,(LastRawKey).w                         ; $01a6a
 		lea.l   (KeyMap).l,a1                             ; $01a6e
 		move.b  d0,d1                                     ; $01a74
@@ -28,14 +28,14 @@ ReadKeyboard:
 		or.w    d2,d0                                     ; $01a84
 		lea.l   (LastKey).w,a0                            ; $01a86
 		btst.l  #$7,d0                                    ; $01a8a
-		bne.w   L_01aa0                                   ; $01a8e
+		bne.w   ReadKeyboard_Store                        ; $01a8e
 		move.w  #$3,d1                                    ; $01a92
 ReadKeyboard_Loop:
 		move.b  (a0,d1.w),$1(a0,d1.w)                     ; $01a96
 		dbra    d1,ReadKeyboard_Loop                      ; $01a9c
-L_01aa0:
+ReadKeyboard_Store:
 		move.b  d0,(a0)                                   ; $01aa0
-L_01aa2:
+ReadKeyboard_Ack:
 		move.b  #$40,$bfee01.l                            ; $01aa2
 		jsr     (ReadJoysticks).l                         ; $01aaa
 		move.w  #$7ffe,d0                                 ; $01ab0
@@ -68,7 +68,7 @@ KeyMap:
 ;-----------------------------------------------------------------------------
 ; ReadJoysticks - JOY0DAT/JOY1DAT + fire buttons (CIA-A PRA)
 ;-----------------------------------------------------------------------------
-; Called from ReadKeyboard
+; Called from ReadKeyboard_Ack
 ReadJoysticks:
 		move.w  $dff00a.l,d0                              ; $01b5e
 		move.b  $bfe001.l,d7                              ; $01b64

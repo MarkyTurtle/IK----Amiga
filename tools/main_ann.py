@@ -248,7 +248,7 @@ LINE = {
     0x0165c: 'Paula needs an even address',
     0x01680: 'normal period $166 (~9.9 kHz)',
     0x016cc: 'grunts: random period $13a-$188',
-    0x0117c: 'NB: short address = $fffffe4a (sign-extended), not $fe4a',
+    0x0117c: '$FFFFFE4A+$7D0 = $61A: DiskCheckResult, in disguise',
 }
 
 #=============================================================================
@@ -1242,13 +1242,15 @@ BLOCK[0x1a328] = _box('SceneryMask - 1 bit per pixel, 40 bytes a line, screen li
 # DrawSpriteW's base for the mask lies 4 bytes before it, inside code
 REFEXPR = {0x1a324: 'SceneryMask-4'}
 
-BLOCK[0x2475c] = _box('DiskCheck - never called. A protection-style check of the track under',
-                      'the head: it reads $1D00 raw words with no sync (ADKCON $9100: MFM',
+BLOCK[0x2475c] = _box('DiskCheck - never called. A protection check of the track under the',
+                      'head: it reads $1D00 raw words with no sync (ADKCON $9100: MFM',
                       'precomp, fast) into $78000, using its own disk-block interrupt, then',
                       'looks at all 16 bit offsets for the word $8944 followed by $2444',
                       '(shifted as found). Found: DiskCheckResult = 0; not found: $FFFF.',
-                      'Then it turns the motor off. Nothing reads DiskCheckResult, and',
-                      'nothing calls DiskCheck, so the game never checks the disk.')
+                      'Then it turns the motor off. The VBlank reads DiskCheckResult in',
+                      'disguise ($FFFFFE4A + $7D0) and sets off the "BUM COPY" trap',
+                      '(BumCopyTrap) if it is non-zero. Nothing calls DiskCheck, so the',
+                      'result stays 0 and the trap never fires.')
 BLOCK[0x24850] = _box('DiskCheckInterrupt - level 1 (disk block done): sets DiskBlockDone.')
 BLOCK[0x24878] = _box('DriveMotorOff - deselect drive 0 with the motor bit set, which',
                       'latches the motor off.')
@@ -1604,6 +1606,12 @@ IMM_NUMBERS += [0x0284c, 0x02912, 0x028ce,    # echo buffer offsets $F1E0, $F1EA
 # loops and exits inside named routines get Routine_Loop / Routine_Exit names (gen_main.py)
 AUTO_BRANCH_NAMES = True
 
+BLOCK[0x01f46] = _box('BumCopyTrap - code message 24 ("BUM COPY.....", set by the VBlank',
+                      'when DiskCheckResult is non-zero). Once the message has 50 frames',
+                      'left, it writes the longword $60 forward through memory from',
+                      'CodeMsgColours ($2484), over the game\'s code and data, using the',
+                      'longword at $1366 as its counter (MusicTick\'s rts and the next',
+                      'instruction: about 1.3 billion). The game is destroyed and crashes.')
 LINE.update({
     0x2475c: 'level 1 autovector: our disk-block handler',
     0x24764: 'clear the $3000-byte track buffer',
@@ -1662,4 +1670,68 @@ BLOCK.update({
     0x059e2: _box('OverlayPicture - a0 picture, a1 screen, d7+1 lines of 160 pixels:',
                   'where the picture has any plane set it replaces the screen pixel',
                   '(mask = NOT (p0|p1|p2|p3)), elsewhere the screen shows through.'),
+})
+
+# ---- branch targets, small files --------------------------------------------
+NAMES.update({
+    0x01f46: 'BumCopyTrap',           # code message 24 ("BUM COPY"): trashes memory
+    0x01194: 'VBlank_AfterCopyCheck',
+    0x248c2: 'DriveDelay_Loop',
+    0x017b8: 'InitSupervisor',        # trap #0 lands here, in supervisor mode
+    0x018c2: 'Init_WarmStart',        # skips the first-time set-up when WarmStartMagic is there
+    0x01aa0: 'ReadKeyboard_Store',    # key released: store it without shifting the history
+    0x01aa2: 'ReadKeyboard_Ack',      # handshake with the keyboard
+    0x0d4da: 'MC_CountDown',
+    0x0d550: 'MCmd_LongInstrument',   # 14-byte instrument record (attack and loop samples)
+    0x0aedc: 'EraseListed_SpriteMask',
+    0x0aee8: 'EraseListed_NextLine',
+    0x0aef8: 'EraseListed_Done',
+    0x0afa6: 'DrawShadow_Frame',      # d1 non-zero: the mirrored shadow frames
+    0x01d16: 'BuildMirrored_Store',
+    0x01d72: 'BuildMirrored_Frame',   # per fighter frame
+    0x01d92: 'BuildMirrored_Run',     # per run of the frame
+    0x01db8: 'BuildMirrored_Copy',
+    0x01dea: 'BuildMirrored_NextFrame',
+})
+NAMES.update({
+    # mainloop.s
+    0x00aca: 'StartAttract', 0x00aea: 'SoftRestart_Reset', 0x00b0e: 'SoftRestart_Go',
+    0x00b62: 'MainLoop_State3', 0x00b76: 'MainLoop_State6', 0x00b86: 'MainLoop_State4',
+    0x00b9c: 'MainLoop_State5', 0x00bbc: 'MainLoop_State7', 0x00bda: 'MainLoop_State8',
+    0x00be0: 'MainLoop_Attract', 0x00bea: 'MainLoop_Other', 0x00bec: 'MainLoop_Next',
+    # fight.s
+    0x01e5c: 'GS1_Fight_Frame', 0x01e74: 'GS1_Fight_Draw', 0x01e86: 'GS1_Fight_Checks',
+    0x01ec8: 'CodeMessageFrame_Judge', 0x01ece: 'CodeMessageFrame_Text',
+    0x01f08: 'CodeMessageFrame_Show', 0x01f0e: 'CodeMessageFrame_Shadows',
+    0x01f14: 'CodeMessageFrame_Wait',
+    0x01f4e: 'ShowCodeMessage_Text', 0x01f62: 'ShowCodeMessage_Pick', 0x01f76: 'ShowCodeMessage_Start',
+    0x01f8c: 'ShowCodeMessage_Char', 0x01fa6: 'ShowCodeMessage_End', 0x01fba: 'ShowCodeMessage_Belt',
+    0x01fd8: 'ShowCodeMessage_RedBelt', 0x01ff6: 'ShowCodeMessage_Letter',
+    0x02008: 'ShowCodeMessage_Advance',
+    # sound.s
+    0x01234: 'CopperInterrupt_Go', 0x01276: 'CopperInterrupt_First', 0x01292: 'CopperInterrupt_Later',
+    0x012ae: 'CopperInterrupt_Clear', 0x012ba: 'CopperInterrupt_Done',
+    0x0132e: 'AudioInterrupt_Done', 0x01358: 'MusicTick_Play',
+    0x01446: 'SfxFromAnimation_Next',
+    0x01506: 'PickFrameSfx_Hit', 0x01542: 'PickFrameSfx_Taken', 0x0155c: 'PickFrameSfx_Step',
+    0x0158e: 'PickFrameSfx_Store',
+    0x015c8: 'PlaySfx_First', 0x015fa: 'SfxStartQueued_Start', 0x01614: 'SfxStartQueued_Second',
+    0x01648: 'SfxStartSample_Go', 0x016b4: 'SfxStartSample_Random', 0x016d2: 'SfxStartSample_Play',
+    # text.s
+    0x08a54: 'ShowMessage_Start', 0x08a98: 'ShowMessage_Table', 0x08a9c: 'ShowMessage_Char',
+    0x08ac6: 'ShowMessage_Name', 0x08b26: 'ShowMessage_NameText', 0x08b44: 'ShowMessage_Letter',
+    0x08b60: 'ShowMessage_DoubleOn', 0x08b86: 'ShowMessage_End', 0x08b94: 'ShowMessage_NewLine',
+    0x08bb4: 'ShowMessage_SetRow', 0x08bb8: 'ShowMessage_RowDone', 0x08bbe: 'ShowMessage_Number',
+    0x08bda: 'ShowMessage_Digit', 0x08bde: 'ShowMessage_Digits', 0x08bfc: 'ShowMessage_DoubleOff',
+    0x08c1a: 'ShowMessage_Advance',
+    0x08c96: 'DrawChar_NextByte',
+    0x091fc: 'DrawDazedStars_Draw', 0x09226: 'DrawDazedStars_Place', 0x09234: 'DrawDazedStars_Pos',
+    # display.s (VBlank)
+    0x00fb6: 'VBlank_Message', 0x00fc2: 'VBlank_Common', 0x0100e: 'VBlank_Keys',
+    0x01030: 'VBlank_NotPaused', 0x0104c: 'VBlank_StartKeys', 0x0108a: 'VBlank_Restart',
+    0x0108c: 'VBlank_RestartGo', 0x010a4: 'VBlank_State', 0x010c8: 'VBlank_Game',
+    0x010f2: 'VBlank_Counters', 0x01106: 'VBlank_Timers', 0x0110e: 'VBlank_TimerB',
+    0x0111c: 'VBlank_TimerC', 0x01128: 'VBlank_NextTimer', 0x0113e: 'VBlank_BounceHold',
+    0x0114a: 'VBlank_DelayedSfx', 0x01166: 'VBlank_Scenery', 0x011a8: 'VBlank_Bonus',
+    0x011dc: 'VBlank_Clock', 0x011fc: 'VBlank_Done', 0x011fe: 'VBlank_Exit',
 })

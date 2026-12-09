@@ -28,10 +28,10 @@ Init:
 		clr.l   -(a7)                                     ; $017a2
 		move.w  #$20,-(a7)                                ; $017a4
 		movea.l #$500,a0                                  ; $017a8
-		lea.l   L_017b8(pc),a0                            ; $017ae
+		lea.l   InitSupervisor(pc),a0                     ; $017ae
 		move.l  a0,$80.w                                  ; $017b2
 		trap    #$0                                       ; $017b6
-L_017b8:
+InitSupervisor:
 		nop                                               ; $017b8
 		movea.l #$500,a7                                  ; $017ba
 		move.w  #$2700,sr                                 ; $017c0
@@ -42,7 +42,7 @@ L_017b8:
 		jsr     (HardwareOff).l                           ; $017e0
 		clr.b   (MusicSlowFlag).w                         ; $017e6
 		cmpi.l  #$1010202,(WarmStartMagic).w              ; $017ea  already initialised? (survives a soft restart)
-		beq.w   L_018c2                                   ; $017f2
+		beq.w   Init_WarmStart                            ; $017f2
 		move.l  #$1010202,(WarmStartMagic).w              ; $017f6
 		jsr     (InstallExceptionVectors).w               ; $017fe
 		bset.b  #$1,$bfe001.l                             ; $01802
@@ -94,7 +94,7 @@ Init_Loop2:
 		move.b  #$1,(HofScoreHigh).w                      ; $018b0
 		move.b  #$1,(SfxEnabled).w                        ; $018b6
 		move.b  #$1,(MusicEnabled).w                      ; $018bc
-L_018c2:
+Init_WarmStart:
 		clr.b   (HumanControlled).w                       ; $018c2
 		clr.b   (HumanControlled+1).w                     ; $018c6
 		clr.b   (HumanControlled+2).w                     ; $018ca
@@ -116,8 +116,8 @@ L_018c2:
 		jsr     (MusicOn).w                               ; $01922
 		move.b  #$8,(GameState).w                         ; $01926
 		jsr     (StartDisplay).l                          ; $0192c
-		jmp     (L_00aca).w                               ; $01932
-; --- InstallInterrupts: called from Init
+		jmp     (StartAttract).w                          ; $01932
+; --- InstallInterrupts: called from InitSupervisor
 InstallInterrupts:
 		move.w  #$7fff,$dff09a.l                          ; $01936
 		move.w  #$7fff,$dff09c.l                          ; $0193e
@@ -156,7 +156,7 @@ AckInterrupt:
 ; bitplanes and copper list (InitDisplay) and switch on DMA and the
 ; interrupts
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from Init_WarmStart
 StartDisplay:
 		move.w  #$2700,sr                                 ; $019c4
 		jsr     (SfxReset).w                              ; $019c8
@@ -182,7 +182,7 @@ StartDisplay:
 ;-----------------------------------------------------------------------------
 ; HardwareOff - disable all interrupts, clear requests, stop all DMA
 ;-----------------------------------------------------------------------------
-; Called from Init
+; Called from InitSupervisor
 HardwareOff:
 		nop                                               ; $01a2c
 		move.w  #$7fff,$dff09a.l                          ; $01a2e
