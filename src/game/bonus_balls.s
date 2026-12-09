@@ -192,16 +192,16 @@ DrawShield:
 		move.b  (ObjY+4).w,d2                             ; $0b9a2
 		addi.w  #$60,d2                                   ; $0b9a6
 		move.w  #$17,d6                                   ; $0b9aa
-		movea.l #D_225b4,a0                               ; $0b9ae
+		movea.l #SpriteSheetPicture+$5b58,a0              ; $0b9ae
 		tst.b   (ShieldSprite).w                          ; $0b9b4
 		beq.w   L_0b9e0                                   ; $0b9b8
-		movea.l #D_225b6,a0                               ; $0b9bc
+		movea.l #SpriteSheetPicture+$5b5a,a0              ; $0b9bc
 		cmpi.b  #$2,(ShieldSprite).w                      ; $0b9c2
 		beq.w   L_0b9e0                                   ; $0b9c8
-		movea.l #D_225b8,a0                               ; $0b9cc
+		movea.l #SpriteSheetPicture+$5b5c,a0              ; $0b9cc
 		tst.w   (AltShield).w                             ; $0b9d2
 		beq.w   L_0b9e0                                   ; $0b9d6
-		movea.l #D_2399c,a0                               ; $0b9da
+		movea.l #SpriteSheetPicture+$6f40,a0              ; $0b9da
 L_0b9e0:
 		suba.l  a5,a5                                     ; $0b9e0
 		jsr     (DrawSprite).l                            ; $0b9e2
@@ -685,9 +685,9 @@ L_0bfae:
 		move.b  d0,(a0,d1.w)                              ; $0bfcc
 		move.b  (FrameCounter).w,d0                       ; $0bfd0
 		ror.b   #$4,d0                                    ; $0bfd4
-		move.b  (D_18869).l,d3                            ; $0bfd6
+		move.b  (WavePhase).l,d3                          ; $0bfd6
 		eor.b   d3,d0                                     ; $0bfdc
-		add.b   (D_1886c).l,d0                            ; $0bfde
+		add.b   (WavePhase+3).l,d0                        ; $0bfde
 		move.b  d0,d4                                     ; $0bfe4
 		andi.w  #$7,d0                                    ; $0bfe6
 		move.w  d0,d2                                     ; $0bfea
@@ -761,7 +761,7 @@ L_0c0b2:
 		lea.l   (ObjFlags).w,a0                           ; $0c0e4
 		move.b  #$31,(a0,d1.w)                            ; $0c0e8
 		move.b  (FrameCounter).w,d0                       ; $0c0ee
-		add.b   (D_1886f).l,d0                            ; $0c0f2
+		add.b   (WavePhase+6).l,d0                        ; $0c0f2
 		andi.w  #$1,d0                                    ; $0c0f8
 		move.w  d0,d2                                     ; $0c0fc
 		lea.l   (ObjType).w,a0                            ; $0c0fe
@@ -914,7 +914,7 @@ DrawBalls:
 		lea.l   (ObjScreenPtr).w,a6                       ; $0c2e0
 		move.w  #$3,d3                                    ; $0c2e4
 L_0c2e8:
-		movea.l #D_1e2bc,a0                               ; $0c2e8
+		movea.l #SpriteSheetPicture+$1860,a0              ; $0c2e8
 		move.b  (a2,d3.w),d1                              ; $0c2ee
 		move.b  -$a(a2,d3.w),d4                           ; $0c2f2
 		roxl.b  #$1,d4                                    ; $0c2f6
@@ -972,7 +972,7 @@ L_0c360:
 		roxl.w  #$1,d1                                    ; $0c37a
 		move.b  (a3,d3.w),d2                              ; $0c37c
 		addi.w  #$60,d2                                   ; $0c380
-		movea.l #D_1e2bc,a0                               ; $0c384
+		movea.l #SpriteSheetPicture+$1860,a0              ; $0c384
 		clr.l   d4                                        ; $0c38a
 		move.b  $3c(a2,d3.w),d4                           ; $0c38c
 		mulu.w  #$6e0,d4                                  ; $0c390

@@ -50,7 +50,7 @@ DrawTimeLabel:
 		lea.l   (TextTime).w,a0                           ; $06b4c
 		tst.w   (Language).w                              ; $06b50
 		beq.w   L_06b5e                                   ; $06b54
-		lea.l   (D_1ba1c).l,a0                            ; $06b58
+		lea.l   (TextTimeGerman).l,a0                     ; $06b58
 L_06b5e:
 		move.b  #$6,(PanelColour).w                       ; $06b5e
 		move.b  (HumanControlled).w,d0                    ; $06b64
@@ -106,11 +106,11 @@ L_06be8:
 		jsr     (DrawPanelChar).l                         ; $06c06
 		rts                                               ; $06c0c
 SpeedNameSprites:
-		dc.l	D_234a4		; $06c0e
-		dc.l	D_234a0		; $06c12
-		dc.l	D_23188		; $06c16
-		dc.l	D_23180		; $06c1a
-		dc.l	D_23184		; $06c1e
+		dc.l	SpriteSheetPicture+$6a48		; $06c0e
+		dc.l	SpriteSheetPicture+$6a44		; $06c12
+		dc.l	SpriteSheetPicture+$672c		; $06c16
+		dc.l	SpriteSheetPicture+$6724		; $06c1a
+		dc.l	SpriteSheetPicture+$6728		; $06c1e
 
 ;-----------------------------------------------------------------------------
 ; DrawSpeedName - "BORING" ... "TURBO" for GameSpeed (SpeedNameSprites);
@@ -130,7 +130,7 @@ DrawSpeedName:
 		bra.w   L_06c4c                                   ; $06c3e
 ; --- DrawSpeedLabel: called from ClearGameVariables
 DrawSpeedLabel:
-		movea.l #D_2317c,a0                               ; $06c42
+		movea.l #SpriteSheetPicture+$6720,a0              ; $06c42
 		move.w  #$90,d1                                   ; $06c48
 L_06c4c:
 		move.w  #$a,d2                                    ; $06c4c
@@ -176,10 +176,10 @@ L_06cc2:
 PlayerIconTable:
 		dc.l	$00000028		; $06cc8
 		dc.l	$00000050		; $06ccc
-		dc.l	D_2296e		; $06cd0
-		dc.l	D_22970		; $06cd4
-		dc.l	D_22972		; $06cd8
-		dc.l	D_22972		; $06cdc
+		dc.l	SpriteSheetPicture+$5f12		; $06cd0
+		dc.l	SpriteSheetPicture+$5f14		; $06cd4
+		dc.l	SpriteSheetPicture+$5f16		; $06cd8
+		dc.l	SpriteSheetPicture+$5f16		; $06cdc
 ; --- DrawIconLit: called from FlashPlayerIcons
 DrawIconLit:
 		move.l  d2,-(a7)                                  ; $06ce0
@@ -995,11 +995,11 @@ L_077ce:
 		jsr     (DrawStatusLine).w                        ; $0784a
 		jsr     (SetBeltColours).l                        ; $0784e
 		rts                                               ; $07854
-D_07856:
+RandomSeed1:
 		dc.b	$00,$00	; $07856
-D_07858:
+RandomSeed2:
 		dc.b	$00,$00	; $07858
-D_0785a:
+RandomSeed3:
 		dc.b	$00,$00	; $0785a
 ; --- Random: called from ComputerOpponent, DrawJudgeDust, DropBomb, ExplodeBomb, GS3_BoutOver, GS6_PauseMode (+13 more)
 Random:
@@ -1016,9 +1016,9 @@ Random:
 RandomWord:
 		movem.l d3/a0,-(a7)                               ; $0786a
 		addq.w  #$1,(RandomIndex).w                       ; $0786e
-		addi.w  #$1b1,(D_07856).w                         ; $07872
-		addi.w  #$23b,(D_07858).w                         ; $07878
-		addi.w  #$2b3,(D_0785a).w                         ; $0787e
+		addi.w  #$1b1,(RandomSeed1).w                     ; $07872
+		addi.w  #$23b,(RandomSeed2).w                     ; $07878
+		addi.w  #$2b3,(RandomSeed3).w                     ; $0787e
 		clr.l   d0                                        ; $07884
 		move.w  (RandomIndex).w,d0                        ; $07886
 		lea.l   (Random).w,a0                             ; $0788a
@@ -1027,9 +1027,9 @@ RandomWord:
 		move.b  $64(a0,d0.w),d3                           ; $07896
 		eor.b   d3,d0                                     ; $0789a
 		sub.b   (RandomIndex).w,d0                        ; $0789c
-		mulu.w  (D_07856).w,d0                            ; $078a0
-		add.w   (D_07858).w,d0                            ; $078a4
-		move.w  (D_0785a).w,d3                            ; $078a8
+		mulu.w  (RandomSeed1).w,d0                        ; $078a0
+		add.w   (RandomSeed2).w,d0                        ; $078a4
+		move.w  (RandomSeed3).w,d3                        ; $078a8
 		eor.w   d3,d0                                     ; $078ac
 		andi.l  #$ffff,d0                                 ; $078ae
 		movem.l (a7)+,d3/a0                               ; $078b4
@@ -1328,7 +1328,7 @@ DrawPanelChar:
 		adda.w  d2,a0                                     ; $07c60
 		adda.w  d2,a1                                     ; $07c62
 		lsl.w   #$3,d0                                    ; $07c64
-		lea.l   (D_08e9e).l,a2                            ; $07c66
+		lea.l   (PanelFont).l,a2                          ; $07c66
 		adda.w  d0,a2                                     ; $07c6c
 		move.b  (PanelColour).w,d4                        ; $07c6e
 		andi.w  #$f,d4                                    ; $07c72
@@ -1359,7 +1359,7 @@ L_07c86:
 		dbra    d3,L_07c86                                ; $07cbc
 		movem.l (a7)+,d0-d7/a0-a3                         ; $07cc0
 		rts                                               ; $07cc4
-D_07cc6:
+PointsIconPos:
 		dc.b	$01,$04,$05,$03,$03,$03	; $07cc6
 
 ;-----------------------------------------------------------------------------
@@ -1374,7 +1374,7 @@ AwardPoints:
 		clr.w   d1                                        ; $07cd4
 		clr.w   d2                                        ; $07cd6
 		move.b  (CurrentFighter).w,d2                     ; $07cd8
-		lea.l   (D_07cc6).w,a0                            ; $07cdc
+		lea.l   (PointsIconPos).w,a0                      ; $07cdc
 		move.b  (a0,d2.w),d4                              ; $07ce0
 		move.b  $3(a0,d2.w),d5                            ; $07ce4
 		lea.l   (FighterPoints).w,a0                      ; $07ce8
@@ -1385,7 +1385,7 @@ AwardPoints:
 		move.b  #$7,(a0,d2.w)                             ; $07cfc
 L_07d02:
 		move.b  (a0,d2.w),d3                              ; $07d02
-		lea.l   (D_07d38).l,a0                            ; $07d06
+		lea.l   (PointsIconCols).l,a0                     ; $07d06
 		move.b  (a0,d2.w),d1                              ; $07d0c
 		clr.w   d2                                        ; $07d10
 L_07d12:
@@ -1402,9 +1402,9 @@ L_07d24:
 		blt.b   L_07d12                                   ; $07d30
 		movem.l (a7)+,d0-d5/a0-a1                         ; $07d32
 		rts                                               ; $07d36
-D_07d38:
+PointsIconCols:
 		dc.b	$00,$0a,$14,$28,$32,$3c	; $07d38
-D_07d3e:
+ScoreSlot:
 		dc.b	$00,$03,$06,$01,$04,$05	; $07d3e
 
 ;-----------------------------------------------------------------------------
@@ -1434,7 +1434,7 @@ AddScore:
 		move.b  -$3(a0,d2.w),d3                           ; $07d7c
 		abcd.b  d4,d3                                     ; $07d80
 		move.b  d3,-$3(a0,d2.w)                           ; $07d82
-		lea.l   (D_07d3e).w,a0                            ; $07d86
+		lea.l   (ScoreSlot).w,a0                          ; $07d86
 		move.b  (a0,d2.w),d1                              ; $07d8a
 		lea.l   (PlayerScores).w,a1                       ; $07d8e
 		move.w  #$0,ccr                                   ; $07d92
@@ -1525,10 +1525,10 @@ L_07e5e:
 		move.b  (MessageNumber).w,d2                      ; $07e6e
 		cmp.b   #$28,d2                                   ; $07e72
 		bge.b   L_07e4e                                   ; $07e76
-		lea.l   (D_088fd).l,a0                            ; $07e78
+		lea.l   (BubbleWidths).l,a0                       ; $07e78
 		tst.w   (Language).w                              ; $07e7e
 		beq.w   L_07e8c                                   ; $07e82
-		lea.l   (D_1b844).l,a0                            ; $07e86
+		lea.l   (BubbleWidthsGerman).l,a0                 ; $07e86
 L_07e8c:
 		move.b  (a0,d2.w),d0                              ; $07e8c
 		addq.b  #$2,d0                                    ; $07e90
@@ -1561,7 +1561,7 @@ EraseBubbleTail:
 		addi.w  #$13,d1                                   ; $07eee
 		move.w  #$8a,d2                                   ; $07ef2
 		move.w  #$7,d6                                    ; $07ef6
-		movea.l #D_22e7e,a0                               ; $07efa
+		movea.l #SpriteSheetPicture+$6422,a0              ; $07efa
 		movea.l (ScreenFront).w,a1                        ; $07f00
 		suba.l  a5,a5                                     ; $07f04
 		jsr     (EraseSpriteW).l                          ; $07f06
@@ -1577,7 +1577,7 @@ DrawBubbleTail:
 		addi.w  #$13,d1                                   ; $07f24
 		move.w  #$8a,d2                                   ; $07f28
 		move.w  #$7,d6                                    ; $07f2c
-		movea.l #D_22e7e,a0                               ; $07f30
+		movea.l #SpriteSheetPicture+$6422,a0              ; $07f30
 		movea.l (ScreenBack).w,a1                         ; $07f36
 		suba.l  a5,a5                                     ; $07f3a
 		jsr     (DrawSpriteW).l                           ; $07f3c
@@ -1628,7 +1628,7 @@ L_07fa6:
 		move.b  d0,(a0,d2.w)                              ; $07faa
 		lea.l   (FighterFrame).w,a0                       ; $07fae
 		move.b  (a0,d2.w),d1                              ; $07fb2
-		lea.l   (D_098a2).l,a0                            ; $07fb6
+		lea.l   (FrameWidths).l,a0                        ; $07fb6
 		move.b  (a0,d1.w),d0                              ; $07fbc
 		lsr.b   #$2,d0                                    ; $07fc0
 		addq.b  #$1,d0                                    ; $07fc2
@@ -1823,7 +1823,7 @@ L_081e8:
 		move.b  d0,(FighterFrame).w                       ; $0820c
 		jsr     (DrawJudgeDust).l                         ; $08210
 		rts                                               ; $08216
-D_08218:
+DustOffsets:
 		dc.b	$00,$01,$02,$03,$14,$15,$16,$17,$18,$03,$02,$01,$00,$18,$17,$16	; $08218
 		dc.b	$15,$02,$04,$06,$08,$0a,$0c,$0e,$10,$00,$01,$17,$18,$05,$13,$12	; $08228
 		dc.b	$07,$00,$01,$02,$03,$04,$06,$08,$0a,$0c,$0e,$10,$12,$14,$16,$18	; $08238
@@ -1841,7 +1841,7 @@ DrawJudgeDust:
 		movea.l (ScreenBack).w,a1                         ; $08264
 		suba.l  a5,a5                                     ; $08268
 		lea.l   (DustTimer).w,a2                          ; $0826a
-		lea.l   (D_08218).l,a3                            ; $0826e
+		lea.l   (DustOffsets).l,a3                        ; $0826e
 		lea.l   (DustX).w,a4                              ; $08274
 		clr.w   d7                                        ; $08278
 L_0827a:
@@ -1874,7 +1874,7 @@ L_082ba:
 		addi.w  #$8c,d2                                   ; $082d6
 		move.b  -$8(a4,d7.w),d0                           ; $082da
 		add.b   d0,d0                                     ; $082de
-		movea.l #D_22dc0,a0                               ; $082e0
+		movea.l #SpriteSheetPicture+$6364,a0              ; $082e0
 		adda.l  d0,a0                                     ; $082e6
 		move.w  #$1,d0                                    ; $082e8
 		jsr     (DrawSpriteW).l                           ; $082ec

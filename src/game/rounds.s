@@ -113,17 +113,17 @@ L_05c9c:
 		clr.w   d2                                        ; $05cc0
 		move.b  #$1,(GameState).w                         ; $05cc2
 		rts                                               ; $05cc8
-D_05cca:
+SortPairA:
 		dc.b	$00,$01,$00	; $05cca
-D_05ccd:
+SortPairB:
 		dc.b	$01,$02,$01	; $05ccd
-D_05cd0:
+ResultMessages:
 		dc.b	$a0,$00,$12,$22,$34,$44,$56,$b0,$63,$63,$63,$34,$67,$67,$b0,$70	; $05cd0
 		dc.b	$86,$76,$86,$76,$86,$b0,$97,$97,$97,$97,$97,$97	; $05ce0
-D_05cec:
+CpuOnlyMessages:
 		dc.b	$0a,$0b,$0c,$0d,$0e,$0f,$19,$1a,$1b,$19,$0b,$0c,$0d,$0e,$0f,$19	; $05cec
 		dc.b	$1a,$1b,$0b,$0b,$0b,$17,$18,$1c,$1d,$1e,$1f,$0f,$1e,$1f,$1c,$1d	; $05cfc
-D_05d0c:
+ResultMessageTime:
 		dc.b	$c8,$96,$7d,$64,$64,$64	; $05d0c
 
 ;-----------------------------------------------------------------------------
@@ -138,8 +138,8 @@ GS3_BoutOver:
 		move.b  #$1,(SecondPlace).w                       ; $05d18
 		move.b  #$2,(ThirdPlace).w                        ; $05d1e
 		move.b  #$2,(AiRowOffset).w                       ; $05d24
-		lea.l   (D_05cca).w,a0                            ; $05d2a
-		lea.l   (D_05ccd).w,a1                            ; $05d2e
+		lea.l   (SortPairA).w,a0                          ; $05d2a
+		lea.l   (SortPairB).w,a1                          ; $05d2e
 		lea.l   (FirstPlace).w,a2                         ; $05d32
 		lea.l   (FighterPoints).w,a3                      ; $05d36
 		lea.l   (ScoreHigh).w,a4                          ; $05d3a
@@ -204,14 +204,14 @@ L_05e04:
 		move.b  d0,(ResultCase).w                         ; $05e0c
 		clr.w   d1                                        ; $05e10
 		move.b  d0,d1                                     ; $05e12
-		lea.l   (D_05cd0).w,a0                            ; $05e14
+		lea.l   (ResultMessages).w,a0                     ; $05e14
 		move.b  (a0,d1.w),d0                              ; $05e18
 		lsr.b   #$4,d0                                    ; $05e1c
 		move.b  (HumansByPlace).w,d1                      ; $05e1e
 		bne.w   L_05e38                                   ; $05e22
 		jsr     (Random).l                                ; $05e26
 		andi.w  #$1f,d0                                   ; $05e2c
-		lea.l   (D_05cec).w,a0                            ; $05e30
+		lea.l   (CpuOnlyMessages).w,a0                    ; $05e30
 		move.b  (a0,d0.w),d0                              ; $05e34
 L_05e38:
 		move.b  d0,(ResultMessage).w                      ; $05e38
@@ -259,7 +259,7 @@ L_05ed2:
 		jsr     (BoutOverFrame).l                         ; $05ed2
 		tst.b   (MessageTimer).w                          ; $05ed8
 		bne.b   L_05eae                                   ; $05edc
-		lea.l   (D_05d0c).w,a0                            ; $05ede
+		lea.l   (ResultMessageTime).w,a0                  ; $05ede
 		move.b  (Difficulty).w,d2                         ; $05ee2
 		move.b  (a0,d2.w),(MessageTimer).w                ; $05ee6
 		move.b  (ResultMessage).w,(RequestedMessage).w    ; $05eec
@@ -368,7 +368,7 @@ L_0609c:
 		clr.w   d1                                        ; $060aa
 		move.b  (ResultCase).w,d2                         ; $060ac
 		move.b  #$1,d1                                    ; $060b0
-		lea.l   (D_05cd0).w,a0                            ; $060b4
+		lea.l   (ResultMessages).w,a0                     ; $060b4
 		move.b  (a0,d2.w),d0                              ; $060b8
 		andi.b  #$7,d0                                    ; $060bc
 		bne.w   L_060d0                                   ; $060c0
@@ -378,7 +378,7 @@ L_0609c:
 L_060d0:
 		move.b  d1,(GameState).w                          ; $060d0
 		move.b  (ResultCase).w,d2                         ; $060d4
-		lea.l   (D_05cd0).w,a0                            ; $060d8
+		lea.l   (ResultMessages).w,a0                     ; $060d8
 		move.b  (a0,d2.w),d0                              ; $060dc
 		andi.w  #$7,d0                                    ; $060e0
 		move.b  d0,(AiRowOffset).w                        ; $060e4
@@ -800,8 +800,8 @@ SwapScreens:
 ScreenSetTable:
 		dc.l	$00078000		; $0663c
 		dc.l	$00070000		; $06640
-		dc.l	D_1c1dc		; $06644
-		dc.l	D_1c5dc		; $06648
+		dc.l	EraseListA		; $06644
+		dc.l	EraseListB		; $06648
 		dc.l	$00070000		; $0664c
 		dc.l	$00078000		; $06650
 		dc.l	$00066e20		; $06654

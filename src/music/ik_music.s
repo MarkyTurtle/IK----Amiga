@@ -1729,13 +1729,11 @@ Pat_40:
 		dc.w	$0001,$0001,$0002,$0002,$0005,$0005
 		dc.w	$00b4,36    		; D#3        36 frames
 		dc.w	$00be,12    		; D-3        12 frames
-D_0f1e0:
 		dc.w	$20,24    		; rest 24 frames
 		dc.w	$00f0,6     		; A#2        6 frames
 		dc.w	$00d6,18    		; C-3        18 frames
 		dc.w	$20,48    		; rest 48 frames
 		dc.w	$00b4,18    		; D#3        18 frames
-D_0f1f4:
 		dc.w	$20,6     		; rest 6 frames
 		dc.w	$00a0,18    		; F-3        18 frames
 		dc.w	$20,6     		; rest 6 frames

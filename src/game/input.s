@@ -110,5 +110,5 @@ DecodeJoystick:
 		or.w    d7,d0                                     ; $01bc0
 		eori.w  #$1f,d0                                   ; $01bc2
 		rts                                               ; $01bc6
-D_01bc8:
+PicturesConverted:
 		dc.b	$00,$00	; $01bc8

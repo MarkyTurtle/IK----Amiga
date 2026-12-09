@@ -13,10 +13,10 @@ CopperInterrupt:
 		move.w  #$2000,sr                                 ; $01230
 L_01234:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $01234
-		cmpi.w  #$1,(D_015d8).l                           ; $01238
+		cmpi.w  #$1,(CopperIntCount).l                    ; $01238
 		bgt.w   L_01292                                   ; $01240
 		beq.w   L_01276                                   ; $01244
-		tst.w   (D_015dc).l                               ; $01248
+		tst.w   (SfxPending).l                            ; $01248
 		beq.w   L_012ba                                   ; $0124e
 		move.w  #$0,$dff0d8.l                             ; $01252
 		move.w  #$1,$dff0d6.l                             ; $0125a
@@ -24,27 +24,27 @@ L_01234:
 		move.w  #$8,$dff096.l                             ; $0126a
 		bra.w   L_012ba                                   ; $01272
 L_01276:
-		tst.w   (D_015dc).l                               ; $01276
+		tst.w   (SfxPending).l                            ; $01276
 		beq.w   L_012ba                                   ; $0127c
-		move.w  #$2,(D_012ca).l                           ; $01280
+		move.w  #$2,(SfxStartCount).l                     ; $01280
 		jsr     (SfxStartSample).l                        ; $01288
 		bra.w   L_012ba                                   ; $0128e
 L_01292:
-		tst.w   (D_015dc).l                               ; $01292
+		tst.w   (SfxPending).l                            ; $01292
 		beq.w   L_012ba                                   ; $01298
-		cmpi.w  #$1,(D_012ca).l                           ; $0129c
+		cmpi.w  #$1,(SfxStartCount).l                     ; $0129c
 		beq.w   L_012ae                                   ; $012a4
 		jsr     (SfxStartSample).l                        ; $012a8
 L_012ae:
-		clr.w   (D_015e0).l                               ; $012ae
-		clr.w   (D_015dc).l                               ; $012b4
+		clr.w   (SfxPendingNum).l                         ; $012ae
+		clr.w   (SfxPending).l                            ; $012b4
 L_012ba:
-		addq.w  #$1,(D_015d8).l                           ; $012ba
+		addq.w  #$1,(CopperIntCount).l                    ; $012ba
 		movem.l (a7)+,d0-d7/a0-a6                         ; $012c0
 		rte                                               ; $012c4
-D_012c6:
+NullSample:
 		dc.b	$80,$80,$80,$80	; $012c6
-D_012ca:
+SfxStartCount:
 		dc.b	$00,$00	; $012ca
 
 ;-----------------------------------------------------------------------------
@@ -60,13 +60,13 @@ AudioInterrupt:
 L_012e8:
 		move.l  $78000.l,d1                               ; $012e8
 		dbra    d0,L_012e8                                ; $012ee
-		subq.w  #$1,(D_012ca).w                           ; $012f2
-		cmpi.w  #$1,(D_012ca).w                           ; $012f6
+		subq.w  #$1,(SfxStartCount).w                     ; $012f2
+		cmpi.w  #$1,(SfxStartCount).w                     ; $012f6
 		beq.w   L_0132e                                   ; $012fc
 		move.w  #$8,$dff096.l                             ; $01300
 		move.w  #$400,$dff09a.l                           ; $01308
 		move.w  #$1,$dff0d6.l                             ; $01310
-		move.l  #D_012c6,$dff0d0.l                        ; $01318
+		move.l  #NullSample,$dff0d0.l                     ; $01318
 		move.w  #$1,$dff0d4.l                             ; $01322
 		clr.w   (SfxBusy).w                               ; $0132a
 L_0132e:
@@ -158,28 +158,14 @@ L_0145a:
 		rts                                               ; $0145a
 SfxEventTable:
 		dc.b	$1b,$07,$0e,$06,$10,$12,$14,$15,$45,$20,$2f,$2b,$27,$43,$3d,$44	; $0145c
-		dc.b	$3a	; $0146c
-D_0146d:
-		dc.b	$05,$ff,$00,$ff,$02,$01,$02,$ff,$08,$04,$ff,$ff,$ff,$09,$09,$02	; $0146d
-		dc.b	$ff	; $0147d
-D_0147e:
-		dc.b	$ff,$01,$ff,$03,$01,$ff,$ff,$03,$ff,$02,$ff,$ff,$ff,$ff,$ff,$ff	; $0147e
-		dc.b	$04	; $0148e
-D_0148f:
-		dc.b	$ff,$08,$ff,$08,$04,$ff,$ff,$07,$ff,$04,$ff,$ff,$ff,$ff,$ff,$ff	; $0148f
-		dc.b	$09	; $0149f
-D_014a0:
-		dc.b	$01,$ff,$05,$ff,$01,$05,$00,$00,$01,$09,$ff,$ff,$ff,$04,$ff,$05	; $014a0
-		dc.b	$ff	; $014b0
-D_014b1:
-		dc.b	$04,$ff,$08,$ff,$03,$ff,$ff,$03,$08,$03,$ff,$ff,$ff,$04,$ff,$06	; $014b1
-		dc.b	$ff	; $014c1
-D_014c2:
-		dc.b	$01,$ff,$06,$ff,$01,$ff,$ff,$00,$06,$02,$ff,$ff,$ff,$04,$ff,$05	; $014c2
-		dc.b	$ff	; $014d2
-D_014d3:
-		dc.b	$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$0d,$0c,$0e,$ff,$ff,$ff	; $014d3
-		dc.b	$ff,$00,$00	; $014e3
+		dc.b	$3a,$05,$ff,$00,$ff,$02,$01,$02,$ff,$08,$04,$ff,$ff,$ff,$09,$09	; $0146c
+		dc.b	$02,$ff,$ff,$01,$ff,$03,$01,$ff,$ff,$03,$ff,$02,$ff,$ff,$ff,$ff	; $0147c
+		dc.b	$ff,$ff,$04,$ff,$08,$ff,$08,$04,$ff,$ff,$07,$ff,$04,$ff,$ff,$ff	; $0148c
+		dc.b	$ff,$ff,$ff,$09,$01,$ff,$05,$ff,$01,$05,$00,$00,$01,$09,$ff,$ff	; $0149c
+		dc.b	$ff,$04,$ff,$05,$ff,$04,$ff,$08,$ff,$03,$ff,$ff,$03,$08,$03,$ff	; $014ac
+		dc.b	$ff,$ff,$04,$ff,$06,$ff,$01,$ff,$06,$ff,$01,$ff,$ff,$00,$06,$02	; $014bc
+		dc.b	$ff,$ff,$ff,$04,$ff,$05,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $014cc
+		dc.b	$ff,$0d,$0c,$0e,$ff,$ff,$ff,$ff,$00,$00	; $014dc
 
 ;-----------------------------------------------------------------------------
 ; PickFrameSfx - the frame that triggered a sound (SfxEventTable,
@@ -203,35 +189,35 @@ L_01506:
 		lea.l   (ScoredHit).w,a0                          ; $0150a
 		tst.b   (a0,d1.w)                                 ; $0150e
 		beq.w   L_01542                                   ; $01512
-		lea.l   (D_014a0).w,a0                            ; $01516
+		lea.l   (SfxEventTable+$44).w,a0                  ; $01516
 		move.b  (a0,d2.w),d0                              ; $0151a
-		lea.l   (D_014b1).w,a0                            ; $0151e
+		lea.l   (SfxEventTable+$55).w,a0                  ; $0151e
 		move.b  (a0,d2.w),d3                              ; $01522
 		bmi.w   L_0158e                                   ; $01526
 		beq.w   L_0158e                                   ; $0152a
 		move.b  d3,(DelayedSfxTimer).w                    ; $0152e
-		lea.l   (D_014c2).w,a0                            ; $01532
+		lea.l   (SfxEventTable+$66).w,a0                  ; $01532
 		move.b  (a0,d2.w),(DelayedSfx).w                  ; $01536
 		jmp     (L_0158e).l                               ; $0153c
 L_01542:
 		lea.l   (HitTaken).w,a0                           ; $01542
 		move.b  (a0,d1.w),d0                              ; $01546
 		beq.w   L_0155c                                   ; $0154a
-		lea.l   (D_014d3).w,a0                            ; $0154e
+		lea.l   (SfxEventTable+$77).w,a0                  ; $0154e
 		move.b  (a0,d2.w),d0                              ; $01552
 		jmp     (L_0158e).l                               ; $01556
 L_0155c:
 		move.b  (SfxStepFlags).w,d0                       ; $0155c
 		andi.w  #$4d,d0                                   ; $01560
 		beq.w   L_01598                                   ; $01564
-		lea.l   (D_0146d).w,a0                            ; $01568
+		lea.l   (SfxEventTable+$11).w,a0                  ; $01568
 		move.b  (a0,d2.w),d0                              ; $0156c
-		lea.l   (D_0147e).w,a0                            ; $01570
+		lea.l   (SfxEventTable+$22).w,a0                  ; $01570
 		move.b  (a0,d2.w),d3                              ; $01574
 		beq.w   L_0158e                                   ; $01578
 		bmi.w   L_0158e                                   ; $0157c
 		move.b  d3,(DelayedSfxTimer).w                    ; $01580
-		lea.l   (D_0148f).w,a0                            ; $01584
+		lea.l   (SfxEventTable+$33).w,a0                  ; $01584
 		move.b  (a0,d2.w),(DelayedSfx).w                  ; $01588
 L_0158e:
 		tst.b   d0                                        ; $0158e
@@ -252,44 +238,44 @@ PlaySfx:
 		beq.w   L_015d6                                   ; $015aa
 		tst.b   (InVBlank).w                              ; $015ae
 		beq.w   L_015c8                                   ; $015b2
-		move.w  d1,(D_015e2).l                            ; $015b6
-		move.w  #$1,(D_015e4).l                           ; $015bc
+		move.w  d1,(SfxQueuedNum2).l                      ; $015b6
+		move.w  #$1,(SfxQueued2).l                        ; $015bc
 		bra.w   L_015d6                                   ; $015c4
 L_015c8:
-		move.w  d1,(D_015de).l                            ; $015c8
-		move.w  #$1,(D_015da).l                           ; $015ce
+		move.w  d1,(SfxQueuedNum).l                       ; $015c8
+		move.w  #$1,(SfxQueued).l                         ; $015ce
 L_015d6:
 		rts                                               ; $015d6
-D_015d8:
+CopperIntCount:
 		dc.b	$00,$00	; $015d8
-D_015da:
+SfxQueued:
 		dc.b	$00,$00	; $015da
-D_015dc:
+SfxPending:
 		dc.b	$00,$00	; $015dc
-D_015de:
+SfxQueuedNum:
 		dc.b	$00,$00	; $015de
-D_015e0:
+SfxPendingNum:
 		dc.b	$00,$00	; $015e0
-D_015e2:
+SfxQueuedNum2:
 		dc.b	$00,$00	; $015e2
-D_015e4:
+SfxQueued2:
 		dc.b	$00,$00	; $015e4
 ; --- SfxStartQueued: called from VBlank
 SfxStartQueued:
-		move.w  (D_015da).w,(D_015dc).w                   ; $015e6
+		move.w  (SfxQueued).w,(SfxPending).w              ; $015e6
 		beq.w   L_01614                                   ; $015ec
-		clr.w   (D_015da).w                               ; $015f0
-		move.w  (D_015de).w,(D_015e0).w                   ; $015f4
+		clr.w   (SfxQueued).w                             ; $015f0
+		move.w  (SfxQueuedNum).w,(SfxPendingNum).w        ; $015f4
 L_015fa:
 		move.w  #$ffff,(SfxBusy).w                        ; $015fa
 		move.w  #$400,$dff09a.l                           ; $01600
 		move.w  #$8,$dff096.l                             ; $01608
 		bra.w   L_0162a                                   ; $01610
 L_01614:
-		move.w  (D_015e4).w,(D_015dc).w                   ; $01614
+		move.w  (SfxQueued2).w,(SfxPending).w             ; $01614
 		beq.w   L_0162a                                   ; $0161a
-		clr.w   (D_015e4).w                               ; $0161e
-		move.w  (D_015e2).w,(D_015e0).w                   ; $01622
+		clr.w   (SfxQueued2).w                            ; $0161e
+		move.w  (SfxQueuedNum2).w,(SfxPendingNum).w       ; $01622
 		bra.b   L_015fa                                   ; $01628
 L_0162a:
 		rts                                               ; $0162a
@@ -301,12 +287,12 @@ L_0162a:
 ;-----------------------------------------------------------------------------
 ; Called from CopperInterrupt
 SfxStartSample:
-		move.w  (D_015e0).w,d1                            ; $0162c
+		move.w  (SfxPendingNum).w,d1                      ; $0162c
 		andi.w  #$1f,d1                                   ; $01630
 		cmpi.b  #$12,d1                                   ; $01634
 		blt.w   L_01648                                   ; $01638
-		clr.w   (D_015dc).w                               ; $0163c
-		clr.w   (D_015da).w                               ; $01640
+		clr.w   (SfxPending).w                            ; $0163c
+		clr.w   (SfxQueued).w                             ; $01640
 		bra.w   L_016f0                                   ; $01644
 L_01648:
 		lsl.w   #$2,d1                                    ; $01648

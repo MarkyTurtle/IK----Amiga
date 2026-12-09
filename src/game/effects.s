@@ -6,10 +6,10 @@
 ; --- ResetEraseLists: called from ClearGameVariables
 ResetEraseLists:
 		jsr     (RestoreFightArea).l                      ; $0adae
-		clr.l   (D_1c1dc).l                               ; $0adb4
-		clr.w   (D_1c1e0).l                               ; $0adba
-		clr.l   (D_1c5dc).l                               ; $0adc0
-		clr.w   (D_1c5e0).l                               ; $0adc6
+		clr.l   (EraseListA).l                            ; $0adb4
+		clr.w   (EraseListA+4).l                          ; $0adba
+		clr.l   (EraseListB).l                            ; $0adc0
+		clr.w   (EraseListB+4).l                          ; $0adc6
 		rts                                               ; $0adcc
 
 ;-----------------------------------------------------------------------------
@@ -30,8 +30,8 @@ RestoreFightArea:
 RestoreFightAreaBack:
 		movea.l (ScreenBack).w,a0                         ; $0adf4
 		movea.l #ArenaPicture,a1                          ; $0adf8
-		adda.l  #D_04920,a0                               ; $0adfe
-		adda.l  #D_04920,a1                               ; $0ae04
+		adda.l  #$4920,a0                                 ; $0adfe
+		adda.l  #$4920,a1                                 ; $0ae04
 		move.w  #$52,d7                                   ; $0ae0a
 L_0ae0e:
 		movem.l (a1),d0-d6/a2-a4                          ; $0ae0e
@@ -183,7 +183,7 @@ DrawShadow:
 		lea.l   (ShadowFrames).l,a0                       ; $0af94
 		tst.w   d1                                        ; $0af9a
 		beq.w   L_0afa6                                   ; $0af9c
-		lea.l   (D_579a0).l,a0                            ; $0afa0
+		lea.l   (LeftoverMemory+$190).l,a0                ; $0afa0
 L_0afa6:
 		lea.l   (a0,d0.w),a0                              ; $0afa6
 		lea.l   $3c00(a5),a1                              ; $0afaa

@@ -30,121 +30,16 @@ L_1c1be:
 		jmp     (GameEntry).w                             ; $1c1c4
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1c1c8
 		dc.b	$00,$00,$00,$00	; $1c1d8
-D_1c1dc:
-		dc.b	$00,$00,$00,$00	; $1c1dc
-D_1c1e0:
-		dcb.b	1020,0			; $1c1e0-$1c5db
-D_1c5dc:
-		dc.b	$00,$00,$00,$00	; $1c5dc
-D_1c5e0:
-		dcb.b	1148,0			; $1c5e0-$1ca5b
+EraseListA:
+		dcb.b	1024,0			; $1c1dc-$1c5db
+EraseListB:
+		dcb.b	1152,0			; $1c5dc-$1ca5b
 
 ;-----------------------------------------------------------------------------
 ; SpriteSheetPicture - 320x200x4, ST layout (converted at start-up)
 ;-----------------------------------------------------------------------------
 SpriteSheetPicture:
 		incbin	"data/bin/sprite_sheet_st.bin"		; $1ca5c-$2475b (32000 bytes)
-D_1dc94		equ	SpriteSheetPicture+$1238	; $1dc94
-D_1ddbc		equ	SpriteSheetPicture+$1360	; $1ddbc
-D_1e2bc		equ	SpriteSheetPicture+$1860	; $1e2bc
-D_1f44e		equ	SpriteSheetPicture+$29f2	; $1f44e
-D_1f450		equ	SpriteSheetPicture+$29f4	; $1f450
-D_1f452		equ	SpriteSheetPicture+$29f6	; $1f452
-D_1f454		equ	SpriteSheetPicture+$29f8	; $1f454
-D_1f456		equ	SpriteSheetPicture+$29fa	; $1f456
-D_1f458		equ	SpriteSheetPicture+$29fc	; $1f458
-D_1f45a		equ	SpriteSheetPicture+$29fe	; $1f45a
-D_1f45c		equ	SpriteSheetPicture+$2a00	; $1f45c
-D_1f45e		equ	SpriteSheetPicture+$2a02	; $1f45e
-D_1f460		equ	SpriteSheetPicture+$2a04	; $1f460
-D_1f462		equ	SpriteSheetPicture+$2a06	; $1f462
-D_1f9ee		equ	SpriteSheetPicture+$2f92	; $1f9ee
-D_1f9f0		equ	SpriteSheetPicture+$2f94	; $1f9f0
-D_1f9f2		equ	SpriteSheetPicture+$2f96	; $1f9f2
-D_1f9f4		equ	SpriteSheetPicture+$2f98	; $1f9f4
-D_1f9f6		equ	SpriteSheetPicture+$2f9a	; $1f9f6
-D_1f9f8		equ	SpriteSheetPicture+$2f9c	; $1f9f8
-D_1f9fa		equ	SpriteSheetPicture+$2f9e	; $1f9fa
-D_1f9fc		equ	SpriteSheetPicture+$2fa0	; $1f9fc
-D_1f9fe		equ	SpriteSheetPicture+$2fa2	; $1f9fe
-D_1fa00		equ	SpriteSheetPicture+$2fa4	; $1fa00
-D_1fa02		equ	SpriteSheetPicture+$2fa6	; $1fa02
-D_2002e		equ	SpriteSheetPicture+$35d2	; $2002e
-D_20030		equ	SpriteSheetPicture+$35d4	; $20030
-D_20032		equ	SpriteSheetPicture+$35d6	; $20032
-D_20034		equ	SpriteSheetPicture+$35d8	; $20034
-D_20036		equ	SpriteSheetPicture+$35da	; $20036
-D_20038		equ	SpriteSheetPicture+$35dc	; $20038
-D_2003a		equ	SpriteSheetPicture+$35de	; $2003a
-D_203f0		equ	SpriteSheetPicture+$3994	; $203f0
-D_203f2		equ	SpriteSheetPicture+$3996	; $203f2
-D_203f4		equ	SpriteSheetPicture+$3998	; $203f4
-D_203f6		equ	SpriteSheetPicture+$399a	; $203f6
-D_203f8		equ	SpriteSheetPicture+$399c	; $203f8
-D_203fa		equ	SpriteSheetPicture+$399e	; $203fa
-D_203fc		equ	SpriteSheetPicture+$39a0	; $203fc
-D_203fe		equ	SpriteSheetPicture+$39a2	; $203fe
-D_20400		equ	SpriteSheetPicture+$39a4	; $20400
-D_20402		equ	SpriteSheetPicture+$39a6	; $20402
-D_20c10		equ	SpriteSheetPicture+$41b4	; $20c10
-D_20c12		equ	SpriteSheetPicture+$41b6	; $20c12
-D_20c14		equ	SpriteSheetPicture+$41b8	; $20c14
-D_20c16		equ	SpriteSheetPicture+$41ba	; $20c16
-D_20c18		equ	SpriteSheetPicture+$41bc	; $20c18
-D_20c1a		equ	SpriteSheetPicture+$41be	; $20c1a
-D_20c1c		equ	SpriteSheetPicture+$41c0	; $20c1c
-D_20c1e		equ	SpriteSheetPicture+$41c2	; $20c1e
-D_20c20		equ	SpriteSheetPicture+$41c4	; $20c20
-D_20c22		equ	SpriteSheetPicture+$41c6	; $20c22
-D_21430		equ	SpriteSheetPicture+$49d4	; $21430
-D_21432		equ	SpriteSheetPicture+$49d6	; $21432
-D_21434		equ	SpriteSheetPicture+$49d8	; $21434
-D_21436		equ	SpriteSheetPicture+$49da	; $21436
-D_21438		equ	SpriteSheetPicture+$49dc	; $21438
-D_2143a		equ	SpriteSheetPicture+$49de	; $2143a
-D_2143c		equ	SpriteSheetPicture+$49e0	; $2143c
-D_21a5c		equ	SpriteSheetPicture+$5000	; $21a5c
-D_21a5e		equ	SpriteSheetPicture+$5002	; $21a5e
-D_21c50		equ	SpriteSheetPicture+$51f4	; $21c50
-D_21c52		equ	SpriteSheetPicture+$51f6	; $21c52
-D_21c54		equ	SpriteSheetPicture+$51f8	; $21c54
-D_21c56		equ	SpriteSheetPicture+$51fa	; $21c56
-D_21c58		equ	SpriteSheetPicture+$51fc	; $21c58
-D_21c5a		equ	SpriteSheetPicture+$51fe	; $21c5a
-D_21c5c		equ	SpriteSheetPicture+$5200	; $21c5c
-D_21c5e		equ	SpriteSheetPicture+$5202	; $21c5e
-D_21c60		equ	SpriteSheetPicture+$5204	; $21c60
-D_221dc		equ	SpriteSheetPicture+$5780	; $221dc
-D_221de		equ	SpriteSheetPicture+$5782	; $221de
-D_2247c		equ	SpriteSheetPicture+$5a20	; $2247c
-D_2247e		equ	SpriteSheetPicture+$5a22	; $2247e
-D_22480		equ	SpriteSheetPicture+$5a24	; $22480
-D_22482		equ	SpriteSheetPicture+$5a26	; $22482
-D_225b4		equ	SpriteSheetPicture+$5b58	; $225b4
-D_225b6		equ	SpriteSheetPicture+$5b5a	; $225b6
-D_225b8		equ	SpriteSheetPicture+$5b5c	; $225b8
-D_2296e		equ	SpriteSheetPicture+$5f12	; $2296e
-D_22970		equ	SpriteSheetPicture+$5f14	; $22970
-D_22972		equ	SpriteSheetPicture+$5f16	; $22972
-D_2297c		equ	SpriteSheetPicture+$5f20	; $2297c
-D_2297e		equ	SpriteSheetPicture+$5f22	; $2297e
-D_22980		equ	SpriteSheetPicture+$5f24	; $22980
-D_22982		equ	SpriteSheetPicture+$5f26	; $22982
-D_22a9c		equ	SpriteSheetPicture+$6040	; $22a9c
-D_22dbc		equ	SpriteSheetPicture+$6360	; $22dbc
-D_22dc0		equ	SpriteSheetPicture+$6364	; $22dc0
-D_22e7c		equ	SpriteSheetPicture+$6420	; $22e7c
-D_22e7e		equ	SpriteSheetPicture+$6422	; $22e7e
-D_22e80		equ	SpriteSheetPicture+$6424	; $22e80
-D_22e82		equ	SpriteSheetPicture+$6426	; $22e82
-D_22fac		equ	SpriteSheetPicture+$6550	; $22fac
-D_2317c		equ	SpriteSheetPicture+$6720	; $2317c
-D_23180		equ	SpriteSheetPicture+$6724	; $23180
-D_23184		equ	SpriteSheetPicture+$6728	; $23184
-D_23188		equ	SpriteSheetPicture+$672c	; $23188
-D_234a0		equ	SpriteSheetPicture+$6a44	; $234a0
-D_234a4		equ	SpriteSheetPicture+$6a48	; $234a4
-D_2399c		equ	SpriteSheetPicture+$6f40	; $2399c
 
 ;-----------------------------------------------------------------------------
 ; DiskCodeUnused ($2475C-$248C9, 366 bytes) - not reached from the game.
@@ -187,7 +82,6 @@ TitleHelpPage		equ	TitlePicture+$14	; $248de
 TitleCredits		equ	TitlePicture+$4b00	; $293ca
 TitleStudioPanel		equ	TitlePicture+$4b14	; $293de
 TitleMusicCredit		equ	TitlePicture+$6400	; $2acca
-D_2c5c8		equ	TitlePicture+$7cfe	; $2c5c8
 
 ;-----------------------------------------------------------------------------
 ; ArenaPicture - 320x200x4, ST layout

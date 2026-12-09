@@ -218,7 +218,7 @@ L_0c8aa:
 		lea.l   (FighterX).w,a0                           ; $0c8c2
 		move.b  (a0,d7.w),d1                              ; $0c8c6
 		lea.l   (FighterFacing).w,a0                      ; $0c8ca
-		lea.l   (D_098a2).l,a1                            ; $0c8ce
+		lea.l   (FrameWidths).l,a1                        ; $0c8ce
 		tst.b   (a0,d7.w)                                 ; $0c8d4
 		bne.w   L_0c8e4                                   ; $0c8d8
 		add.b   (a1,d3.w),d1                              ; $0c8dc
@@ -232,7 +232,7 @@ L_0c8ee:
 		move.w  #$b8,d2                                   ; $0c8ee
 		move.w  #$1,d6                                    ; $0c8f2
 		move.w  #$1,d0                                    ; $0c8f6
-		movea.l #D_22dbc,a0                               ; $0c8fa
+		movea.l #SpriteSheetPicture+$6360,a0              ; $0c8fa
 		movea.l (ScreenBack).w,a1                         ; $0c900
 		suba.l  a5,a5                                     ; $0c904
 		jsr     (DrawSpriteW).l                           ; $0c906
@@ -424,45 +424,45 @@ L_0cb46:
 L_0cb5e:
 		rts                                               ; $0cb5e
 FuseSprites:
-		dc.l	D_203f0		; $0cb60
-		dc.l	D_203f2		; $0cb64
-		dc.l	D_203f4		; $0cb68
-		dc.l	D_203f6		; $0cb6c
-		dc.l	D_203f8		; $0cb70
-		dc.l	D_203fa		; $0cb74
-		dc.l	D_203fc		; $0cb78
-		dc.l	D_203fe		; $0cb7c
-		dc.l	D_20400		; $0cb80
-		dc.l	D_20402		; $0cb84
-		dc.l	D_20c10		; $0cb88
-		dc.l	D_20c12		; $0cb8c
-		dc.l	D_20c14		; $0cb90
-		dc.l	D_20c16		; $0cb94
-		dc.l	D_20c18		; $0cb98
-		dc.l	D_20c1a		; $0cb9c
-		dc.l	D_20c1c		; $0cba0
-		dc.l	D_20c1e		; $0cba4
-		dc.l	D_20c20		; $0cba8
-		dc.l	D_20c22		; $0cbac
-		dc.l	D_21430		; $0cbb0
-		dc.l	D_21432		; $0cbb4
-		dc.l	D_21434		; $0cbb8
-		dc.l	D_21436		; $0cbbc
-		dc.l	D_21438		; $0cbc0
-		dc.l	D_2143a		; $0cbc4
-		dc.l	D_2143c		; $0cbc8
-		dc.l	D_21c50		; $0cbcc
-		dc.l	D_21c52		; $0cbd0
-		dc.l	D_21c54		; $0cbd4
-		dc.l	D_21c56		; $0cbd8
-		dc.l	D_21c58		; $0cbdc
-		dc.l	D_21c5a		; $0cbe0
-		dc.l	D_21c5c		; $0cbe4
-		dc.l	D_21c5e		; $0cbe8
-		dc.l	D_21c60		; $0cbec
-		dc.l	D_21c60		; $0cbf0
-		dc.l	D_21c60		; $0cbf4
-		dc.l	D_21c60		; $0cbf8
+		dc.l	SpriteSheetPicture+$3994		; $0cb60
+		dc.l	SpriteSheetPicture+$3996		; $0cb64
+		dc.l	SpriteSheetPicture+$3998		; $0cb68
+		dc.l	SpriteSheetPicture+$399a		; $0cb6c
+		dc.l	SpriteSheetPicture+$399c		; $0cb70
+		dc.l	SpriteSheetPicture+$399e		; $0cb74
+		dc.l	SpriteSheetPicture+$39a0		; $0cb78
+		dc.l	SpriteSheetPicture+$39a2		; $0cb7c
+		dc.l	SpriteSheetPicture+$39a4		; $0cb80
+		dc.l	SpriteSheetPicture+$39a6		; $0cb84
+		dc.l	SpriteSheetPicture+$41b4		; $0cb88
+		dc.l	SpriteSheetPicture+$41b6		; $0cb8c
+		dc.l	SpriteSheetPicture+$41b8		; $0cb90
+		dc.l	SpriteSheetPicture+$41ba		; $0cb94
+		dc.l	SpriteSheetPicture+$41bc		; $0cb98
+		dc.l	SpriteSheetPicture+$41be		; $0cb9c
+		dc.l	SpriteSheetPicture+$41c0		; $0cba0
+		dc.l	SpriteSheetPicture+$41c2		; $0cba4
+		dc.l	SpriteSheetPicture+$41c4		; $0cba8
+		dc.l	SpriteSheetPicture+$41c6		; $0cbac
+		dc.l	SpriteSheetPicture+$49d4		; $0cbb0
+		dc.l	SpriteSheetPicture+$49d6		; $0cbb4
+		dc.l	SpriteSheetPicture+$49d8		; $0cbb8
+		dc.l	SpriteSheetPicture+$49da		; $0cbbc
+		dc.l	SpriteSheetPicture+$49dc		; $0cbc0
+		dc.l	SpriteSheetPicture+$49de		; $0cbc4
+		dc.l	SpriteSheetPicture+$49e0		; $0cbc8
+		dc.l	SpriteSheetPicture+$51f4		; $0cbcc
+		dc.l	SpriteSheetPicture+$51f6		; $0cbd0
+		dc.l	SpriteSheetPicture+$51f8		; $0cbd4
+		dc.l	SpriteSheetPicture+$51fa		; $0cbd8
+		dc.l	SpriteSheetPicture+$51fc		; $0cbdc
+		dc.l	SpriteSheetPicture+$51fe		; $0cbe0
+		dc.l	SpriteSheetPicture+$5200		; $0cbe4
+		dc.l	SpriteSheetPicture+$5202		; $0cbe8
+		dc.l	SpriteSheetPicture+$5204		; $0cbec
+		dc.l	SpriteSheetPicture+$5204		; $0cbf0
+		dc.l	SpriteSheetPicture+$5204		; $0cbf4
+		dc.l	SpriteSheetPicture+$5204		; $0cbf8
 BombFuse:
 		jsr     (KickBomb).l                              ; $0cbfc
 		clr.w   d1                                        ; $0cc02
@@ -615,7 +615,7 @@ FragmentFly:
 		move.b  (FrameCounter).w,d2                       ; $0ce0c
 		andi.w  #$3,d2                                    ; $0ce10
 		add.b   d2,d0                                     ; $0ce14
-		lea.l   (D_0ce36).l,a0                            ; $0ce16
+		lea.l   (FragmentSpin).l,a0                       ; $0ce16
 		move.b  (a0,d0.w),d0                              ; $0ce1c
 		lea.l   (ObjSpin).w,a0                            ; $0ce20
 		add.b   d0,(a0,d1.w)                              ; $0ce24
@@ -623,7 +623,7 @@ FragmentFly:
 		jsr     (DrawFragment).l                          ; $0ce2e
 L_0ce34:
 		rts                                               ; $0ce34
-D_0ce36:
+FragmentSpin:
 		dc.b	$00,$01,$00,$01,$00,$ff,$00,$ff,$00,$00,$00,$01,$00,$ff,$00,$00	; $0ce36
 
 ;-----------------------------------------------------------------------------
@@ -641,7 +641,7 @@ FragmentHitsPlayer:
 		beq.w   L_0cf1a                                   ; $0ce58
 		clr.l   (a0,d0.w)                                 ; $0ce5c
 		movea.l d4,a1                                     ; $0ce60
-		movea.l #D_1dc94,a0                               ; $0ce62
+		movea.l #SpriteSheetPicture+$1238,a0              ; $0ce62
 		suba.l  a5,a5                                     ; $0ce68
 		lea.l   (ObjSpin).w,a4                            ; $0ce6a
 		move.b  (a4,d5.w),d7                              ; $0ce6e
@@ -695,7 +695,7 @@ L_0cf1a:
 DrawFragment:
 		movea.l (VBlankScreen).w,a1                       ; $0cf1c
 		suba.l  a5,a5                                     ; $0cf20
-		movea.l #D_1dc94,a0                               ; $0cf22
+		movea.l #SpriteSheetPicture+$1238,a0              ; $0cf22
 		clr.l   d0                                        ; $0cf28
 		move.b  (ObjectIndex).w,d0                        ; $0cf2a
 		lea.l   (ObjScreenPtr).w,a4                       ; $0cf2e
@@ -821,7 +821,7 @@ DrawBomb:
 		move.b  -$46(a4,d7.w),d2                          ; $0d0e2
 		addi.w  #$60,d2                                   ; $0d0e6
 		move.w  #$a,d6                                    ; $0d0ea
-		movea.l #D_22e7c,a0                               ; $0d0ee
+		movea.l #SpriteSheetPicture+$6420,a0              ; $0d0ee
 		movem.l d1-d2/d6-d7/a1,-(a7)                      ; $0d0f4
 		jsr     (EraseSpriteB).l                          ; $0d0f8
 		movem.l (a7)+,d1-d2/d6-d7/a1                      ; $0d0fe
@@ -879,7 +879,7 @@ KickBomb:
 		move.b  -$46(a4,d7.w),d2                          ; $0d190
 		addi.w  #$60,d2                                   ; $0d194
 		move.w  #$a,d6                                    ; $0d198
-		movea.l #D_22e7c,a0                               ; $0d19c
+		movea.l #SpriteSheetPicture+$6420,a0              ; $0d19c
 		movem.l d1-d2/d6-d7/a1,-(a7)                      ; $0d1a2
 		jsr     (EraseSpriteHit).l                        ; $0d1a6
 		movem.l (a7)+,d1-d2/d6-d7/a1                      ; $0d1ac

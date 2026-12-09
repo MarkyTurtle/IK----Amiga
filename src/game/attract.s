@@ -26,8 +26,8 @@ GS8_Attract:
 		jsr     (WaitFrames).l                            ; $024c4
 		move.l  #$70000,(ScreenFront).w                   ; $024ca
 		move.l  #$78000,(ScreenBack).w                    ; $024d2
-		move.l  #D_1c1dc,(EraseList).w                    ; $024da
-		move.l  #D_1c1dc,(EraseListWrite).w               ; $024e2
+		move.l  #EraseListA,(EraseList).w                 ; $024da
+		move.l  #EraseListA,(EraseListWrite).w            ; $024e2
 		move.l  #$66e20,(HitMaskFighters).l               ; $024ea
 		move.l  #$6ae20,(HitMaskSprites).l                ; $024f4
 		move.l  #$66e20,(HitMaskFightersNext).l           ; $024fe
@@ -93,8 +93,8 @@ L_025c2:
 		bpl.b   L_025c2                                   ; $025ee
 L_025f0:
 		jsr     (ClearEraseList).l                        ; $025f0
-		move.l  #D_1c1dc,(EraseList).w                    ; $025f6
-		move.l  #D_1c1dc,(EraseListWrite).w               ; $025fe
+		move.l  #EraseListA,(EraseList).w                 ; $025f6
+		move.l  #EraseListA,(EraseListWrite).w            ; $025fe
 		move.w  #$1b7,d1                                  ; $02606
 		lea.l   $67fa0.l,a0                               ; $0260a
 		clr.l   d0                                        ; $02610
@@ -212,7 +212,7 @@ L_0283a:
 		lea.l   (EchoMirror).w,a2                         ; $02840
 		tst.b   (a2,d5.w)                                 ; $02844
 		bpl.w   L_02852                                   ; $02848
-		adda.l  #D_0f1e0,a1                               ; $0284c
+		adda.l  #$f1e0,a1                                 ; $0284c
 L_02852:
 		lea.l   (EchoScreenPos).w,a2                      ; $02852
 		movea.l (a2,d6.w),a0                              ; $02856
@@ -262,7 +262,7 @@ L_028bc:
 MakeBigEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $028c8
 		movea.l a1,a2                                     ; $028cc
-		adda.l  #D_0f1f4,a2                               ; $028ce
+		adda.l  #$f1f4,a2                                 ; $028ce
 		lea.l   $67fa0.l,a0                               ; $028d4
 		move.w  #$27,d6                                   ; $028da
 L_028de:
@@ -288,7 +288,7 @@ L_028e2:
 MakeSmallEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $0290c
 		movea.l a1,a2                                     ; $02910
-		adda.l  #D_0f1ea,a2                               ; $02912
+		adda.l  #$f1ea,a2                                 ; $02912
 		move.w  #$13,d7                                   ; $02918
 L_0291c:
 		move.w  #$4,d6                                    ; $0291c
@@ -416,15 +416,7 @@ PaletteFadeSource:
 PaletteWork:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a5a
 TitleColours:
-		dc.b	$00,$00	; $02a6a
-D_02a6c:
-		dc.b	$00,$00	; $02a6c
-D_02a6e:
-		dc.b	$00,$00,$00,$00,$00,$00	; $02a6e
-D_02a74:
-		dc.b	$00,$00,$00,$00	; $02a74
-D_02a78:
-		dc.b	$00,$00	; $02a78
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $02a6a
 ; --- ResetTitle: called from GS8_Attract
 ResetTitle:
 		clr.w   (TitleStep).w                             ; $02a7a
@@ -541,7 +533,7 @@ TStep02_RevealLogo:
 		beq.w   L_02bf0                                   ; $02bde
 		addq.w  #$1,(SparkleColourIndex).w                ; $02be2
 		move.w  d6,$dff19a.l                              ; $02be6
-		move.w  d6,(D_02a74).w                            ; $02bec
+		move.w  d6,(TitleColours+10).w                    ; $02bec
 L_02bf0:
 		btst.b  #$0,(FrameCounter).w                      ; $02bf0
 		beq.w   L_02c0c                                   ; $02bf6
@@ -588,67 +580,52 @@ SetCopperBands:
 		move.w  (CopperBandLine).w,d0                     ; $02cd0
 		lsl.w   #$8,d0                                    ; $02cd4
 		addi.w  #$3401,d0                                 ; $02cd6
-		move.w  d0,(D_02d68).l                            ; $02cda
+		move.w  d0,(CopperLogoBands+$2c).l                ; $02cda
 		addi.w  #$100,d0                                  ; $02ce0
-		move.w  d0,(D_02d68).l                            ; $02ce4
+		move.w  d0,(CopperLogoBands+$2c).l                ; $02ce4
 		addi.w  #$100,d0                                  ; $02cea
-		move.w  d0,(D_02d8c).l                            ; $02cee
+		move.w  d0,(CopperLogoBands+$50).l                ; $02cee
 		addi.w  #$100,d0                                  ; $02cf4
-		move.w  d0,(D_02db0).l                            ; $02cf8
+		move.w  d0,(CopperLogoBands+$74).l                ; $02cf8
 		addi.w  #$100,d0                                  ; $02cfe
-		move.w  d0,(D_02dd4).l                            ; $02d02
+		move.w  d0,(CopperLogoBands+$98).l                ; $02d02
 		addi.w  #$100,d0                                  ; $02d08
-		move.w  d0,(D_02df8).l                            ; $02d0c
+		move.w  d0,(CopperLogoBands+$bc).l                ; $02d0c
 		addi.w  #$100,d0                                  ; $02d12
-		move.w  d0,(D_02e1c).l                            ; $02d16
+		move.w  d0,(CopperLogoBands+$e0).l                ; $02d16
 		addi.w  #$100,d0                                  ; $02d1c
-		move.w  d0,(D_02e40).l                            ; $02d20
+		move.w  d0,(CopperLogoBands+$104).l               ; $02d20
 		addi.w  #$100,d0                                  ; $02d26
-		move.w  d0,(D_02e64).l                            ; $02d2a
+		move.w  d0,(CopperLogoBands+$128).l               ; $02d2a
 		addi.w  #$100,d0                                  ; $02d30
-		move.w  d0,(D_02e88).l                            ; $02d34
+		move.w  d0,(CopperLogoBands+$14c).l               ; $02d34
 		rts                                               ; $02d3a
 CopperLogoBands:
 		dc.b	$00,$e0,$00,$07,$00,$e2,$00,$00,$00,$e4,$00,$07,$00,$e6,$00,$28	; $02d3c
 		dc.b	$00,$e8,$00,$07,$00,$ea,$00,$50,$00,$ec,$00,$07,$00,$ee,$00,$78	; $02d4c
-		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1	; $02d5c
-D_02d68:
-		dc.b	$35,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$06,$00,$01,$84,$08,$00	; $02d68
-		dc.b	$01,$86,$0a,$00,$01,$88,$0c,$00,$01,$8a,$0e,$00,$01,$8c,$00,$00	; $02d78
-		dc.b	$01,$8e,$0c,$cc	; $02d88
-D_02d8c:
+		dc.b	$01,$00,$42,$00,$00,$8e,$34,$81,$00,$90,$fc,$c1,$35,$01,$ff,$00	; $02d5c
+		dc.b	$01,$80,$00,$00,$01,$82,$06,$00,$01,$84,$08,$00,$01,$86,$0a,$00	; $02d6c
+		dc.b	$01,$88,$0c,$00,$01,$8a,$0e,$00,$01,$8c,$00,$00,$01,$8e,$0c,$cc	; $02d7c
 		dc.b	$36,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$05,$00,$01,$84,$07,$00	; $02d8c
 		dc.b	$01,$86,$08,$00,$01,$88,$0a,$00,$01,$8a,$0c,$00,$01,$8c,$00,$00	; $02d9c
-		dc.b	$01,$8e,$0c,$cc	; $02dac
-D_02db0:
-		dc.b	$37,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$04,$00,$01,$84,$06,$00	; $02db0
-		dc.b	$01,$86,$07,$00,$01,$88,$08,$00,$01,$8a,$0a,$00,$01,$8c,$00,$00	; $02dc0
-		dc.b	$01,$8e,$0a,$aa	; $02dd0
-D_02dd4:
-		dc.b	$38,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$03,$00,$01,$84,$05,$00	; $02dd4
-		dc.b	$01,$86,$06,$00,$01,$88,$06,$00,$01,$8a,$08,$00,$01,$8c,$00,$00	; $02de4
-		dc.b	$01,$8e,$08,$88	; $02df4
-D_02df8:
-		dc.b	$39,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$02,$00,$01,$84,$04,$00	; $02df8
-		dc.b	$01,$86,$04,$00,$01,$88,$04,$00,$01,$8a,$06,$00,$01,$8c,$00,$00	; $02e08
-		dc.b	$01,$8e,$06,$66	; $02e18
-D_02e1c:
+		dc.b	$01,$8e,$0c,$cc,$37,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$04,$00	; $02dac
+		dc.b	$01,$84,$06,$00,$01,$86,$07,$00,$01,$88,$08,$00,$01,$8a,$0a,$00	; $02dbc
+		dc.b	$01,$8c,$00,$00,$01,$8e,$0a,$aa,$38,$01,$ff,$00,$01,$80,$00,$00	; $02dcc
+		dc.b	$01,$82,$03,$00,$01,$84,$05,$00,$01,$86,$06,$00,$01,$88,$06,$00	; $02ddc
+		dc.b	$01,$8a,$08,$00,$01,$8c,$00,$00,$01,$8e,$08,$88,$39,$01,$ff,$00	; $02dec
+		dc.b	$01,$80,$00,$00,$01,$82,$02,$00,$01,$84,$04,$00,$01,$86,$04,$00	; $02dfc
+		dc.b	$01,$88,$04,$00,$01,$8a,$06,$00,$01,$8c,$00,$00,$01,$8e,$06,$66	; $02e0c
 		dc.b	$3a,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$01,$00,$01,$84,$03,$00	; $02e1c
 		dc.b	$01,$86,$02,$00,$01,$88,$02,$00,$01,$8a,$04,$00,$01,$8c,$00,$00	; $02e2c
-		dc.b	$01,$8e,$04,$44	; $02e3c
-D_02e40:
-		dc.b	$3b,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$00,$00,$01,$84,$02,$00	; $02e40
-		dc.b	$01,$86,$01,$00,$01,$88,$00,$00,$01,$8a,$02,$00,$01,$8c,$00,$00	; $02e50
-		dc.b	$01,$8e,$02,$22	; $02e60
-D_02e64:
-		dc.b	$3c,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$00,$00,$01,$84,$00,$00	; $02e64
-		dc.b	$01,$86,$00,$00,$01,$88,$00,$00,$01,$8a,$00,$00,$01,$8c,$00,$00	; $02e74
-		dc.b	$01,$8e,$00,$00	; $02e84
-D_02e88:
-		dc.b	$3d,$01,$ff,$00,$ff,$ff,$ff,$fe	; $02e88
-D_02e90:
+		dc.b	$01,$8e,$04,$44,$3b,$01,$ff,$00,$01,$80,$00,$00,$01,$82,$00,$00	; $02e3c
+		dc.b	$01,$84,$02,$00,$01,$86,$01,$00,$01,$88,$00,$00,$01,$8a,$02,$00	; $02e4c
+		dc.b	$01,$8c,$00,$00,$01,$8e,$02,$22,$3c,$01,$ff,$00,$01,$80,$00,$00	; $02e5c
+		dc.b	$01,$82,$00,$00,$01,$84,$00,$00,$01,$86,$00,$00,$01,$88,$00,$00	; $02e6c
+		dc.b	$01,$8a,$00,$00,$01,$8c,$00,$00,$01,$8e,$00,$00,$3d,$01,$ff,$00	; $02e7c
+		dc.b	$ff,$ff,$ff,$fe	; $02e8c
+OldSeed1:
 		dc.b	$00,$00	; $02e90
-D_02e92:
+OldSeed2:
 		dc.b	$00,$00	; $02e92
 
 ;-----------------------------------------------------------------------------
@@ -661,34 +638,34 @@ SparkleRandom:
 		rts                                               ; $02e9a
 SparkleRandomOld:
 		movem.l d3/a0,-(a7)                               ; $02e9c
-		addq.w  #$1,(D_02e90).w                           ; $02ea0
-		move.w  (D_02e90).w,d0                            ; $02ea4
-		add.w   d0,(D_02e92).w                            ; $02ea8
+		addq.w  #$1,(OldSeed1).w                          ; $02ea0
+		move.w  (OldSeed1).w,d0                           ; $02ea4
+		add.w   d0,(OldSeed2).w                           ; $02ea8
 		add.b   (FrameCounter).w,d0                       ; $02eac
-		mulu.w  (D_02e92).w,d0                            ; $02eb0
-		move.w  (D_02e92).w,d3                            ; $02eb4
+		mulu.w  (OldSeed2).w,d0                           ; $02eb0
+		move.w  (OldSeed2).w,d3                           ; $02eb4
 		lea.l   (SfxSamples).l,a0                         ; $02eb8
 		move.b  (a0,d0.w),d0                              ; $02ebe
 		move.b  (a0,d3.w),d3                              ; $02ec2
 		eor.w   d3,d0                                     ; $02ec6
 		move.b  (FrameCounter).w,d3                       ; $02ec8
 		eor.b   d3,d0                                     ; $02ecc
-		add.w   (D_02e90).w,d0                            ; $02ece
-		or.w    (D_02e92).w,d0                            ; $02ed2
+		add.w   (OldSeed1).w,d0                           ; $02ece
+		or.w    (OldSeed2).w,d0                           ; $02ed2
 		movem.l (a7)+,d3/a0                               ; $02ed6
 		rts                                               ; $02eda
-D_02edc:
+SparkleStartsA:
 		dc.b	$1c,$00,$28,$00,$35,$c0,$28,$00,$19,$00,$19,$00,$19,$00,$19,$00	; $02edc
-D_02eec:
+SparkleStartsB:
 		dc.b	$28,$00,$28,$00,$28,$00,$28,$00,$19,$00,$19,$00,$19,$00,$19,$00	; $02eec
-D_02efc:
+SparkleStartsC:
 		dc.b	$19,$00,$34,$80,$34,$80,$19,$00,$14,$00,$14,$00,$24,$40,$24,$40	; $02efc
-D_02f0c:
-		dc.l	D_02eec		; $02f0c
-		dc.l	D_02efc		; $02f10
-		dc.l	D_02edc		; $02f14
-		dc.l	D_02eec		; $02f18
-D_02f1c:
+SparkleStarts:
+		dc.l	SparkleStartsB		; $02f0c
+		dc.l	SparkleStartsC		; $02f10
+		dc.l	SparkleStartsA		; $02f14
+		dc.l	SparkleStartsB		; $02f18
+SparkleRound:
 		dc.b	$00,$00	; $02f1c
 
 ;-----------------------------------------------------------------------------
@@ -698,11 +675,11 @@ D_02f1c:
 ; Called from GS8_Attract
 InitSparkles:
 		lea.l   (WorkBuffers).l,a0                        ; $02f1e
-		move.w  (D_02f1c).w,d0                            ; $02f24
-		addq.w  #$1,(D_02f1c).w                           ; $02f28
+		move.w  (SparkleRound).w,d0                       ; $02f24
+		addq.w  #$1,(SparkleRound).w                      ; $02f28
 		lsl.w   #$2,d0                                    ; $02f2c
 		andi.w  #$c,d0                                    ; $02f2e
-		lea.l   (D_02f0c).w,a1                            ; $02f32
+		lea.l   (SparkleStarts).w,a1                      ; $02f32
 		movea.l (a1,d0.w),a1                              ; $02f36
 		move.w  #$12b,d7                                  ; $02f3a
 L_02f3e:
@@ -757,20 +734,20 @@ L_02f9a:
 		clr.w   (a0)+                                     ; $02fb2
 		dbra    d7,L_02f3e                                ; $02fb4
 		rts                                               ; $02fb8
-D_02fba:
+SparkleAimsA:
 		dc.b	$00,$40,$00,$40,$ff,$c0,$ff,$c0,$ff,$c0,$00,$40,$00,$40,$ff,$c0	; $02fba
-D_02fca:
+SparkleAimsB:
 		dc.b	$00,$40,$00,$00,$ff,$c0,$00,$00,$00,$00,$00,$40,$00,$40,$00,$00	; $02fca
-D_02fda:
-		dc.l	D_02fba		; $02fda
-		dc.l	D_02fca		; $02fde
+SparkleAims:
+		dc.l	SparkleAimsA		; $02fda
+		dc.l	SparkleAimsB		; $02fde
 ; --- ShuffleSparkles: called from TStep02_RevealLogo
 ShuffleSparkles:
 		jsr     (Random).l                                ; $02fe2
 		tst.b   d0                                        ; $02fe8
 		bmi.w   L_03024                                   ; $02fea
 		andi.w  #$4,d0                                    ; $02fee
-		lea.l   (D_02fda).w,a2                            ; $02ff2
+		lea.l   (SparkleAims).w,a2                        ; $02ff2
 		movea.l (a2,d0.w),a0                              ; $02ff6
 		lea.l   (WorkBuffers).l,a1                        ; $02ffa
 		move.w  #$18,d7                                   ; $03000
@@ -833,7 +810,6 @@ L_030a2:
 		or.w    d4,(a1,d5.w)                              ; $030ca
 L_030ce:
 		add.w   d2,d0                                     ; $030ce
-L_030d0:
 		cmpi.w  #$1540,d0                                 ; $030d0
 		bge.w   L_030dc                                   ; $030d4
 L_030d8:
@@ -875,11 +851,7 @@ L_03122:
 ; WorkBuffers - $1cf4 bytes of zeros on disk: run-time buffers
 ;-----------------------------------------------------------------------------
 WorkBuffers:
-		dcb.b	3110,0			; $0312c-$03d51
-D_03d52:
-		dcb.b	3022,0			; $03d52-$0491f
-D_04920:
-		dcb.b	1280,0			; $04920-$04e1f
+		dcb.b	7412,0			; $0312c-$04e1f
 TStep03_Sparkles:
 		jsr     (MoveSparkles).w                          ; $04e20
 		cmpi.w  #$5,(TitleStepFrames).w                   ; $04e24
@@ -887,19 +859,19 @@ TStep03_Sparkles:
 		move.w  #$1,(TitleStepDone).w                     ; $04e2e
 L_04e34:
 		rts                                               ; $04e34
-D_04e36:
+FadeTo04:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04e36
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$0e,$0e,$00,$00,$00,$00	; $04e46
 TStep04_FadeToSparkles:
-		lea.l   (D_04e36).w,a1                            ; $04e56
+		lea.l   (FadeTo04).w,a1                           ; $04e56
 		move.w  #$4,d0                                    ; $04e5a
 		jsr     (FadePalette).l                           ; $04e5e
 		jsr     (MoveSparkles).w                          ; $04e64
 		rts                                               ; $04e68
-D_04e6a:
+FadeTo05:
 		dcb.b	32,0			; $04e6a-$04e89
 TStep05_FadeOut:
-		lea.l   (D_04e6a).w,a1                            ; $04e8a
+		lea.l   (FadeTo05).w,a1                           ; $04e8a
 		move.w  #$5,d0                                    ; $04e8e
 		jsr     (FadePalette).l                           ; $04e92
 		jsr     (MoveSparkles).w                          ; $04e98
@@ -937,35 +909,35 @@ TStep09_DrawMusicCredit:
 		jsr     (OverlayMusicCredit).l                    ; $04ef4
 		move.w  #$1,(TitleStepDone).w                     ; $04efa
 		rts                                               ; $04f00
-D_04f02:
+FadeTo10:
 		dc.b	$00,$00,$00,$00,$00,$00,$0e,$e0,$00,$00,$00,$00,$00,$00,$0e,$ee	; $04f02
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04f12
 TStep10_Fade:
-		lea.l   (D_04f02).w,a1                            ; $04f22
+		lea.l   (FadeTo10).w,a1                           ; $04f22
 		move.w  #$1,d0                                    ; $04f26
 		jsr     (FadePalette).l                           ; $04f2a
 		rts                                               ; $04f30
-D_04f32:
+FadeTo11:
 		dc.b	$00,$00,$00,$e0,$00,$00,$0e,$e0,$00,$00,$00,$ee,$00,$00,$0e,$ee	; $04f32
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04f42
 TStep11_Fade:
-		lea.l   (D_04f32).w,a1                            ; $04f52
+		lea.l   (FadeTo11).w,a1                           ; $04f52
 		move.w  #$1,d0                                    ; $04f56
 		jsr     (FadePalette).l                           ; $04f5a
 		rts                                               ; $04f60
-D_04f62:
+FadeTo12:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $04f62
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $04f72
 TStep12_Fade:
-		lea.l   (D_04f62).w,a1                            ; $04f82
+		lea.l   (FadeTo12).w,a1                           ; $04f82
 		move.w  #$1,d0                                    ; $04f86
 		jsr     (FadePalette).l                           ; $04f8a
 		rts                                               ; $04f90
-D_04f92:
+FadeTo13:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $04f92
 		dc.b	$02,$22,$02,$00,$02,$00,$04,$00,$06,$00,$08,$00,$00,$00,$0a,$aa	; $04fa2
 TStep13_FadeIn:
-		lea.l   (D_04f92).w,a1                            ; $04fb2
+		lea.l   (FadeTo13).w,a1                           ; $04fb2
 		move.w  #$2,d0                                    ; $04fb6
 		jsr     (FadePalette).l                           ; $04fba
 		tst.w   (TitleStepDone).w                         ; $04fc0
@@ -979,28 +951,28 @@ TStep14_Hold:
 		move.w  #$1,(TitleStepDone).w                     ; $04fda
 L_04fe0:
 		rts                                               ; $04fe0
-D_04fe2:
+FadeTo15:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $04fe2
 		dc.b	$02,$22,$0e,$00,$0e,$00,$0e,$00,$0e,$00,$00,$00,$0e,$00,$00,$00	; $04ff2
 TStep15_Fade:
-		lea.l   (D_04fe2).w,a1                            ; $05002
+		lea.l   (FadeTo15).w,a1                           ; $05002
 		move.w  #$3,d0                                    ; $05006
 		jsr     (FadePalette).l                           ; $0500a
 		rts                                               ; $05010
-D_05012:
+FadeTo16:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05012
 		dc.b	$02,$22,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $05022
 TStep16_FadeLogo:
-		lea.l   (D_05012).w,a1                            ; $05032
+		lea.l   (FadeTo16).w,a1                           ; $05032
 		move.w  #$3,d0                                    ; $05036
 		jsr     (FadePalette).l                           ; $0503a
 		rts                                               ; $05040
-D_05042:
+Palette17:
 		dc.b	$00,$00,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05042
 		dc.b	$02,$22,$00,$e0,$0e,$00,$0e,$e0,$00,$0e,$00,$ee,$0e,$0e,$0e,$ee	; $05052
 TStep17_CreditsOnly:
 		jsr     (CreditsOnly).l                           ; $05062
-		movem.l (D_05042).w,d0-d7                         ; $05068
+		movem.l (Palette17).w,d0-d7                       ; $05068
 		movem.l d0-d7,(PaletteWork).w                     ; $0506e
 		jsr     (SolidifyText).l                          ; $05074
 		move.w  #$1,(TitleStepDone).w                     ; $0507a
@@ -1012,7 +984,7 @@ TStep18_Hold:
 L_05092:
 		rts                                               ; $05092
 TStep19_Fade:
-		lea.l   (D_04f62).w,a1                            ; $05094
+		lea.l   (FadeTo12).w,a1                           ; $05094
 		move.w  #$3,d0                                    ; $05098
 		jsr     (FadePalette).l                           ; $0509c
 		rts                                               ; $050a2
@@ -1056,24 +1028,24 @@ PaletteTitle:
 ; a random stride from TileStrides)
 ;-----------------------------------------------------------------------------
 TStep22_SetupTiles:
-		clr.w   (D_052ce).l                               ; $05136
-		clr.w   (D_052cc).l                               ; $0513c
-		clr.w   (D_052d0).l                               ; $05142
-		clr.w   (D_05180).l                               ; $05148
-		clr.w   (D_05182).l                               ; $0514e
+		clr.w   (EffectIndex).l                           ; $05136
+		clr.w   (EffectFrame).l                           ; $0513c
+		clr.w   (EffectDone).l                            ; $05142
+		clr.w   (TilesDone).l                             ; $05148
+		clr.w   (TileNext).l                              ; $0514e
 		jsr     (Random).l                                ; $05154
 		andi.w  #$6,d0                                    ; $0515a
 		lea.l   (TileStrides).l,a0                        ; $0515e
-		move.w  (a0,d0.w),(D_05184).l                     ; $05164
+		move.w  (a0,d0.w),(TileStride).l                  ; $05164
 		movem.l (PaletteTitle).w,d0-d7                    ; $0516c
 		movem.l d0-d7,(PaletteWork).w                     ; $05172
 		move.w  #$1,(TitleStepDone).w                     ; $05178
 		rts                                               ; $0517e
-D_05180:
+TilesDone:
 		dc.b	$00,$00	; $05180
-D_05182:
+TileNext:
 		dc.b	$00,$00	; $05182
-D_05184:
+TileStride:
 		dc.b	$00,$00	; $05184
 TileStrides:
 		dc.b	$00,$07,$00,$25,$00,$0d,$00,$11	; $05186
@@ -1089,8 +1061,8 @@ TileOrderGerman:
 		dc.b	$26,$27,$32,$34,$35,$36,$37,$38,$39,$3a,$3b,$31	; $051fa
 TStep23_TileReveal:
 		jsr     (CycleCoinColours).l                      ; $05206
-		move.w  (D_05180).w,d7                            ; $0520c
-		move.w  (D_05182).w,d6                            ; $05210
+		move.w  (TilesDone).w,d7                          ; $0520c
+		move.w  (TileNext).w,d6                           ; $05210
 		move.b  (FrameCounter).w,d0                       ; $05214
 		andi.w  #$0,d0                                    ; $05218
 		bne.w   L_05296                                   ; $0521c
@@ -1116,7 +1088,7 @@ L_05256:
 		lea.l   $a0(a0),a0                                ; $0526a
 		lea.l   $a0(a1),a1                                ; $0526e
 		dbra    d2,L_05256                                ; $05272
-		add.w   (D_05184).w,d6                            ; $05276
+		add.w   (TileStride).w,d6                         ; $05276
 		cmpi.w  #$3c,d6                                   ; $0527a
 		blt.w   L_05286                                   ; $0527e
 		subi.w  #$3c,d6                                   ; $05282
@@ -1126,8 +1098,8 @@ L_05286:
 		blt.w   L_05296                                   ; $0528c
 		move.w  #$1,(TitleStepDone).w                     ; $05290
 L_05296:
-		move.w  d7,(D_05180).w                            ; $05296
-		move.w  d6,(D_05182).w                            ; $0529a
+		move.w  d7,(TilesDone).w                          ; $05296
+		move.w  d6,(TileNext).w                           ; $0529a
 		rts                                               ; $0529e
 ; --- TileAddress: called from TStep23_TileReveal
 TileAddress:
@@ -1146,37 +1118,37 @@ TileAddress:
 		lea.l   (a0,d0.w),a0                              ; $052c2
 		lea.l   (a0,d1.w),a0                              ; $052c6
 		rts                                               ; $052ca
-D_052cc:
+EffectFrame:
 		dc.b	$00,$00	; $052cc
-D_052ce:
+EffectIndex:
 		dc.b	$00,$00	; $052ce
-D_052d0:
+EffectDone:
 		dc.b	$00,$00	; $052d0
-D_052d2:
+EffectColumn:
 		dc.b	$00,$01,$00,$02,$00,$06,$00,$03,$00,$03,$00,$04,$00,$07,$00,$02	; $052d2
 		dc.b	$00,$02,$00,$03,$00,$09,$00,$00,$00,$00,$00,$01	; $052e2
-D_052ee:
+EffectRow:
 		dc.b	$00,$02,$00,$02,$00,$03,$00,$03,$00,$01,$00,$01,$00,$02,$00,$04	; $052ee
 		dc.b	$00,$00,$00,$00,$00,$01,$00,$05,$00,$01,$00,$01	; $052fe
-D_0530a:
+EffectWidth:
 		dc.b	$00,$03,$00,$05,$00,$01,$00,$03,$00,$02,$00,$04,$00,$03,$00,$05	; $0530a
 		dc.b	$00,$04,$00,$07,$00,$05,$00,$09,$00,$04,$00,$01	; $0531a
-D_05326:
+EffectKind:
 		dc.b	$00,$01,$00,$02,$00,$03,$00,$00,$00,$01,$00,$02,$00,$03,$00,$00	; $05326
 		dc.b	$00,$01,$00,$02,$00,$03,$00,$00,$00,$01,$00,$02	; $05336
-D_05342:
+EffectColumnGerman:
 		dc.b	$00,$00,$00,$01,$00,$08,$00,$07,$00,$07,$00,$02,$00,$02,$00,$03	; $05342
 		dc.b	$00,$06,$00,$04,$00,$04,$00,$05,$00,$09,$00,$01,$00,$01	; $05352
-D_05360:
+EffectRowGerman:
 		dc.b	$00,$01,$00,$03,$00,$04,$00,$04,$00,$00,$00,$00,$00,$01,$00,$02	; $05360
 		dc.b	$00,$03,$00,$04,$00,$01,$00,$01,$00,$02,$00,$05,$00,$01	; $05370
-D_0537e:
+EffectWidthGerman:
 		dc.b	$00,$03,$00,$08,$00,$01,$00,$01,$00,$04,$00,$05,$00,$02,$00,$04	; $0537e
 		dc.b	$00,$02,$00,$02,$00,$03,$00,$05,$00,$04,$00,$08,$00,$04	; $0538e
-D_0539c:
+EffectKindGerman:
 		dc.b	$00,$03,$00,$02,$00,$03,$00,$00,$00,$01,$00,$00,$00,$03,$00,$02	; $0539c
 		dc.b	$00,$03,$00,$00,$00,$01,$00,$02,$00,$03,$00,$00,$00,$01	; $053ac
-D_053ba:
+EffectRoutines:
 		dc.l	L_05470		; $053ba
 		dc.l	L_05552		; $053be
 		dc.l	L_054b4		; $053c2
@@ -1192,19 +1164,19 @@ TStep24_PanelEffects:
 		andi.w  #$0,d0                                    ; $053d4
 		bne.w   L_0546e                                   ; $053d8
 		move.w  #$e,d7                                    ; $053dc
-		lea.l   (D_052d2).w,a3                            ; $053e0
-		lea.l   (D_052ee).w,a4                            ; $053e4
-		lea.l   (D_0530a).w,a5                            ; $053e8
-		lea.l   (D_05326).w,a6                            ; $053ec
+		lea.l   (EffectColumn).w,a3                       ; $053e0
+		lea.l   (EffectRow).w,a4                          ; $053e4
+		lea.l   (EffectWidth).w,a5                        ; $053e8
+		lea.l   (EffectKind).w,a6                         ; $053ec
 		tst.w   (TitleGerman).w                           ; $053f0
 		beq.w   L_0540c                                   ; $053f4
 		move.w  #$f,d7                                    ; $053f8
-		lea.l   (D_05342).w,a3                            ; $053fc
-		lea.l   (D_05360).w,a4                            ; $05400
-		lea.l   (D_0537e).w,a5                            ; $05404
-		lea.l   (D_0539c).w,a6                            ; $05408
+		lea.l   (EffectColumnGerman).w,a3                 ; $053fc
+		lea.l   (EffectRowGerman).w,a4                    ; $05400
+		lea.l   (EffectWidthGerman).w,a5                  ; $05404
+		lea.l   (EffectKindGerman).w,a6                   ; $05408
 L_0540c:
-		move.w  (D_052ce).w,d0                            ; $0540c
+		move.w  (EffectIndex).w,d0                        ; $0540c
 		cmp.w   d7,d0                                     ; $05410
 		blt.w   L_05420                                   ; $05412
 		move.w  #$1,(TitleStepDone).w                     ; $05416
@@ -1222,14 +1194,14 @@ L_05420:
 		lea.l   (a2,d1.w),a2                              ; $05444
 		move.w  (a6,d0.w),d1                              ; $05448
 		mulu.w  #$4,d1                                    ; $0544c
-		lea.l   (D_053ba).w,a0                            ; $05450
+		lea.l   (EffectRoutines).w,a0                     ; $05450
 		movea.l (a0,d1.w),a0                              ; $05454
 		jsr     (a0)                                      ; $05458
-		tst.w   (D_052d0).w                               ; $0545a
+		tst.w   (EffectDone).w                            ; $0545a
 		beq.w   L_0546e                                   ; $0545e
-		clr.w   (D_052d0).w                               ; $05462
-		addq.w  #$1,(D_052ce).w                           ; $05466
-		clr.w   (D_052cc).w                               ; $0546a
+		clr.w   (EffectDone).w                            ; $05462
+		addq.w  #$1,(EffectIndex).w                       ; $05466
+		clr.w   (EffectFrame).w                           ; $0546a
 L_0546e:
 		rts                                               ; $0546e
 L_05470:
@@ -1250,10 +1222,10 @@ L_05482:
 		dbra    d5,L_0547a                                ; $05492
 		lea.l   $a0(a2),a2                                ; $05496
 		dbra    d6,L_05474                                ; $0549a
-		addq.w  #$1,(D_052cc).w                           ; $0549e
-		cmpi.w  #$10,(D_052cc).w                          ; $054a2
+		addq.w  #$1,(EffectFrame).w                       ; $0549e
+		cmpi.w  #$10,(EffectFrame).w                      ; $054a2
 		blt.w   L_054b2                                   ; $054a8
-		move.w  #$1,(D_052d0).w                           ; $054ac
+		move.w  #$1,(EffectDone).w                        ; $054ac
 L_054b2:
 		rts                                               ; $054b2
 L_054b4:
@@ -1278,10 +1250,10 @@ L_054d2:
 		dbra    d5,L_054be                                ; $054e2
 		lea.l   $a0(a2),a2                                ; $054e6
 		dbra    d6,L_054b8                                ; $054ea
-		addq.w  #$1,(D_052cc).w                           ; $054ee
-		cmpi.w  #$10,(D_052cc).w                          ; $054f2
+		addq.w  #$1,(EffectFrame).w                       ; $054ee
+		cmpi.w  #$10,(EffectFrame).w                      ; $054f2
 		blt.w   L_05502                                   ; $054f8
-		move.w  #$1,(D_052d0).w                           ; $054fc
+		move.w  #$1,(EffectDone).w                        ; $054fc
 L_05502:
 		rts                                               ; $05502
 L_05504:
@@ -1300,10 +1272,10 @@ L_05510:
 		clr.w   $28(a2)                                   ; $05530
 		clr.w   $50(a2)                                   ; $05534
 		clr.w   $78(a2)                                   ; $05538
-		addq.w  #$1,(D_052cc).w                           ; $0553c
-		cmpi.w  #$d,(D_052cc).w                           ; $05540
+		addq.w  #$1,(EffectFrame).w                       ; $0553c
+		cmpi.w  #$d,(EffectFrame).w                       ; $05540
 		blt.w   L_05550                                   ; $05546
-		move.w  #$1,(D_052d0).w                           ; $0554a
+		move.w  #$1,(EffectDone).w                        ; $0554a
 L_05550:
 		rts                                               ; $05550
 L_05552:
@@ -1329,10 +1301,10 @@ L_05562:
 		move.w  d4,d3                                     ; $05584
 		lea.l   $a0(a2),a2                                ; $05586
 		dbra    d7,L_05562                                ; $0558a
-		addq.w  #$1,(D_052cc).w                           ; $0558e
-		cmpi.w  #$d,(D_052cc).w                           ; $05592
+		addq.w  #$1,(EffectFrame).w                       ; $0558e
+		cmpi.w  #$d,(EffectFrame).w                       ; $05592
 		blt.w   L_055a2                                   ; $05598
-		move.w  #$1,(D_052d0).w                           ; $0559c
+		move.w  #$1,(EffectDone).w                        ; $0559c
 L_055a2:
 		rts                                               ; $055a2
 TStep25_Hold:
@@ -1352,19 +1324,19 @@ CycleCoinColours:
 		move.b  (FrameCounter).w,d0                       ; $055bc
 		andi.w  #$3,d0                                    ; $055c0
 		bne.w   L_055d8                                   ; $055c4
-		movem.w (D_02a6c).w,d0-d6                         ; $055c8
-		movem.w d0-d5,(D_02a6e).w                         ; $055ce
-		move.w  d6,(D_02a6c).w                            ; $055d4
+		movem.w (TitleColours+2).w,d0-d6                  ; $055c8
+		movem.w d0-d5,(TitleColours+4).w                  ; $055ce
+		move.w  d6,(TitleColours+2).w                     ; $055d4
 L_055d8:
 		rts                                               ; $055d8
-D_055da:
+SplitTimer:
 		dc.b	$00,$00	; $055da
-D_055dc:
+SplitPhase:
 		dc.b	$00,$00	; $055dc
 TStep26_SetupSplit:
 		jsr     (CycleCoinColours).w                      ; $055de
-		move.w  #$50,(D_055da).w                          ; $055e2
-		move.w  #$2,(D_055dc).w                           ; $055e8
+		move.w  #$50,(SplitTimer).w                       ; $055e2
+		move.w  #$2,(SplitPhase).w                        ; $055e8
 		move.w  #$1,(TitleStepDone).w                     ; $055ee
 		rts                                               ; $055f4
 
@@ -1379,10 +1351,10 @@ TStep27_SplitPanel:
 		beq.w   L_05610                                   ; $05606
 		jsr     (SplitColumns).l                          ; $0560a
 L_05610:
-		subq.w  #$1,(D_055da).w                           ; $05610
+		subq.w  #$1,(SplitTimer).w                        ; $05610
 		bne.w   L_0562c                                   ; $05614
-		move.w  #$50,(D_055da).w                          ; $05618
-		subq.w  #$1,(D_055dc).w                           ; $0561e
+		move.w  #$50,(SplitTimer).w                       ; $05618
+		subq.w  #$1,(SplitPhase).w                        ; $0561e
 		bne.w   L_0562c                                   ; $05622
 		move.w  #$1,(TitleStepDone).w                     ; $05626
 L_0562c:
@@ -1391,7 +1363,7 @@ L_0562c:
 SplitRows:
 		move.w  #$4e,d7                                   ; $0562e
 		lea.l   $72652.l,a0                               ; $05632
-		cmpi.w  #$1,(D_055dc).w                           ; $05638
+		cmpi.w  #$1,(SplitPhase).w                        ; $05638
 		bne.w   L_0567a                                   ; $0563e
 		lea.l   $726a2.l,a0                               ; $05642
 L_05648:
@@ -1429,7 +1401,7 @@ SplitColumns:
 		lea.l   $7564a.l,a1                               ; $056b0
 		lea.l   $73e8a.l,a2                               ; $056b6
 		lea.l   $73e8a.l,a3                               ; $056bc
-		cmpi.w  #$1,(D_055dc).w                           ; $056c2
+		cmpi.w  #$1,(SplitPhase).w                        ; $056c2
 		bne.w   L_056e0                                   ; $056c8
 		lea.l   $73eda.l,a0                               ; $056cc
 		lea.l   $73e3a.l,a1                               ; $056d2
@@ -1545,9 +1517,9 @@ L_0590a:
 		tst.w   (HelpCycleHold).w                         ; $0590a
 		beq.w   L_05940                                   ; $0590e
 		move.w  (TitleColours).w,d0                       ; $05912
-		movem.w (D_02a6c).w,d1-d7                         ; $05916
+		movem.w (TitleColours+2).w,d1-d7                  ; $05916
 		movem.w d1-d7,(TitleColours).w                    ; $0591c
-		move.w  d0,(D_02a78).w                            ; $05922
+		move.w  d0,(TitleColours+14).w                    ; $05922
 		subq.w  #$1,(HelpCycleRepeat).w                   ; $05926
 		bne.w   L_05972                                   ; $0592a
 		subq.w  #$1,(HelpCycleHold).w                     ; $0592e

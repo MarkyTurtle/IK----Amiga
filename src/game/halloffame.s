@@ -290,7 +290,7 @@ DrawEntryBorder:
 		movea.l (ScreenFront).w,a1                        ; $0a4ec
 		suba.l  a5,a5                                     ; $0a4f0
 		lea.l   (EraseSprite).l,a6                        ; $0a4f2
-		clr.w   (D_0a5b0).l                               ; $0a4f8
+		clr.w   (BorderOffset).l                          ; $0a4f8
 		jsr     (BorderSprites).l                         ; $0a4fe
 		addq.w  #$2,(BorderShift).w                       ; $0a504
 		andi.w  #$3f,(BorderShift).w                      ; $0a508
@@ -299,7 +299,7 @@ DrawEntryBorder:
 L_0a516:
 		andi.w  #$7,(BorderPhase).w                       ; $0a516
 		lea.l   (DrawSprite).l,a6                         ; $0a51c
-		clr.w   (D_0a5b0).l                               ; $0a522
+		clr.w   (BorderOffset).l                          ; $0a522
 		jsr     (BorderSprites).l                         ; $0a528
 L_0a52e:
 		rts                                               ; $0a52e
@@ -341,19 +341,19 @@ L_0a5a0:
 		subi.w  #$20,d2                                   ; $0a5a6
 		dbra    d3,L_0a5a0                                ; $0a5aa
 		rts                                               ; $0a5ae
-D_0a5b0:
+BorderOffset:
 		dc.b	$00,$00	; $0a5b0
 ; --- BorderSprite: called from BorderSprites
 BorderSprite:
-		movea.l #D_22a9c,a0                               ; $0a5b2
+		movea.l #SpriteSheetPicture+$6040,a0              ; $0a5b2
 		moveq   #0,d4                                     ; $0a5b8
 		move.w  (BorderPhase).w,d4                        ; $0a5ba
-		add.w   (D_0a5b0).l,d4                            ; $0a5be
+		add.w   (BorderOffset).l,d4                       ; $0a5be
 		andi.w  #$7,d4                                    ; $0a5c4
 		add.w   d4,d4                                     ; $0a5c8
 		adda.l  d4,a0                                     ; $0a5ca
 		jsr     (a6)                                      ; $0a5cc
-		addq.w  #$1,(D_0a5b0).l                           ; $0a5ce
+		addq.w  #$1,(BorderOffset).l                      ; $0a5ce
 		rts                                               ; $0a5d4
 ; --- DrawCharBoth: called from EnterName
 DrawCharBoth:

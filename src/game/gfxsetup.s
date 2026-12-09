@@ -11,9 +11,9 @@
 ;-----------------------------------------------------------------------------
 ; Called from Init
 ConvertPictures:
-		tst.w   (D_01bc8).w                               ; $01bca
+		tst.w   (PicturesConverted).w                     ; $01bca
 		bne.w   L_01bf6                                   ; $01bce
-		move.w  #$ffff,(D_01bc8).w                        ; $01bd2
+		move.w  #$ffff,(PicturesConverted).w              ; $01bd2
 		lea.l   (ArenaPicture).l,a0                       ; $01bd8
 		bsr.w   ConvertPictureST                          ; $01bde
 		lea.l   (SpriteSheetPicture).l,a0                 ; $01be2
@@ -79,7 +79,7 @@ L_01d16:
 		move.l  d0,(a1)+                                  ; $01d16
 		dbra    d7,L_01d06                                ; $01d18
 		lea.l   (ShadowFrames).l,a0                       ; $01d1c
-		lea.l   (D_579a0).l,a1                            ; $01d22
+		lea.l   (LeftoverMemory+$190).l,a1                ; $01d22
 		move.w  #$2ff,d7                                  ; $01d28
 L_01d2c:
 		move.w  (a0)+,d0                                  ; $01d2c
@@ -108,7 +108,7 @@ L_01d72:
 		beq.w   L_01dea                                   ; $01d80
 		adda.l  #FighterFrameTable,a0                     ; $01d84
 		movea.l a0,a1                                     ; $01d8a
-		adda.l  #D_0f600,a1                               ; $01d8c
+		adda.l  #$f600,a1                                 ; $01d8c
 L_01d92:
 		clr.l   d0                                        ; $01d92
 		move.w  (a0)+,d0                                  ; $01d94

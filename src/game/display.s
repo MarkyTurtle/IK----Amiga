@@ -41,7 +41,7 @@ CopperGame:
 		dc.b	$01,$94,$0e,$b9,$7f,$01,$ff,$00,$01,$94,$0e,$ca,$80,$01,$ff,$00	; $00d80
 		dc.b	$01,$94,$0f,$db,$81,$01,$ff,$00,$01,$82,$0c,$cc,$01,$8e,$07,$8c	; $00d90
 		dc.b	$01,$84,$0d,$d0,$01,$88,$0a,$aa,$01,$94	; $00da0
-D_00daa:
+CopRipple:
 		dc.b	$0c,$68,$82,$01,$ff,$00,$01,$8c,$01,$4c,$83,$01,$ff,$00,$01,$8c	; $00daa
 		dc.b	$02,$5e,$84,$01,$ff,$00,$01,$8c,$02,$6e,$85,$01,$ff,$00,$01,$8c	; $00dba
 		dc.b	$02,$6f,$86,$01,$ff,$00,$01,$8c,$02,$6f,$89,$01,$ff,$00,$01,$8e	; $00dca
@@ -50,16 +50,16 @@ D_00daa:
 		dc.b	$09,$9f,$94,$01,$ff,$00,$01,$8e,$0a,$af,$99,$01,$ff,$00,$01,$9e	; $00dfa
 		dc.b	$04,$44,$01,$9c,$06,$66,$01,$96,$00,$80,$9c,$01,$ff,$00,$01,$8c	; $00e0a
 		dc.b	$08,$88,$a7,$01,$ff,$00,$01,$82	; $00e1a
-D_00e22:
+CopFightColour1:
 		dc.b	$00,$0f,$01,$84,$0c,$88,$01,$86,$00,$06,$01,$88,$0c,$cc,$01,$8a	; $00e22
 		dc.b	$0c,$00,$01,$8c,$08,$88,$01,$8e,$06,$00,$01,$90,$00,$00,$01,$92	; $00e32
-D_00e42:
+CopBeltBlue:
 		dc.b	$0c,$c0,$01,$94,$0a,$64,$01,$96,$00,$80,$01,$98	; $00e42
-D_00e4e:
+CopBeltWhite:
 		dc.b	$0c,$00,$01,$9a	; $00e4e
-D_00e52:
+CopBeltRed:
 		dc.b	$0c,$0c,$01,$9c,$06,$66,$01,$9e,$04,$44,$f4,$01,$ff,$00,$01,$9e	; $00e52
-D_00e62:
+CopShadow:
 		dc.b	$02,$22,$01,$82,$00,$00,$01,$8a,$00,$00,$01,$8e,$00,$00,$ff,$ff	; $00e62
 		dc.b	$ff,$fe	; $00e72
 
@@ -77,19 +77,19 @@ CopperTitle:
 ; Ripple colours - the four sea-ripple colours that * or 8 cycles
 ; (RippleColour = 0, 2, 4, 6), written into the copper list
 ;-----------------------------------------------------------------------------
-D_00ebc:
+RippleColours:
 		dc.b	$0c,$68,$02,$6e,$0e,$86,$04,$ae	; $00ebc
 ; --- UpdateCopperList: called from VBlank
 UpdateCopperList:
-		lea.l   (D_00ebc).w,a0                            ; $00ec4
+		lea.l   (RippleColours).w,a0                      ; $00ec4
 		clr.w   d0                                        ; $00ec8
 		move.b  (RippleColour).w,d0                       ; $00eca
-		move.w  (a0,d0.w),(D_00daa).w                     ; $00ece
-		move.w  (BeltColourWhite).w,(D_00e4e).w           ; $00ed4
-		move.w  (BeltColourRed).w,(D_00e52).w             ; $00eda
-		move.w  (BeltColourBlue).w,(D_00e42).w            ; $00ee0
-		move.w  (FightColour1).w,(D_00e22).w              ; $00ee6
-		move.w  (ShadowColour).w,(D_00e62).w              ; $00eec
+		move.w  (a0,d0.w),(CopRipple).w                   ; $00ece
+		move.w  (BeltColourWhite).w,(CopBeltWhite).w      ; $00ed4
+		move.w  (BeltColourRed).w,(CopBeltRed).w          ; $00eda
+		move.w  (BeltColourBlue).w,(CopBeltBlue).w        ; $00ee0
+		move.w  (FightColour1).w,(CopFightColour1).w      ; $00ee6
+		move.w  (ShadowColour).w,(CopShadow).w            ; $00eec
 		rts                                               ; $00ef2
 
 ;-----------------------------------------------------------------------------
@@ -144,7 +144,7 @@ VBlank:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $00f8e
 		move.w  #$20,$dff09c.l                            ; $00f92
 		move.w  #$2200,sr                                 ; $00f9a
-		clr.w   (D_015d8).l                               ; $00f9e
+		clr.w   (CopperIntCount).l                        ; $00f9e
 		move.b  #$1,(InVBlank).w                          ; $00fa4
 		addq.b  #$1,(FrameCounter).w                      ; $00faa
 		bne.w   L_00fb6                                   ; $00fae

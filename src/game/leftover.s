@@ -6,4 +6,3 @@
 LeftoverMemory:
 		incbin	"data/bin/leftover.bin"		; $57810-$58dff (5616 bytes)
 FighterFrameTableMirrored		equ	LeftoverMemory+$10	; $57820
-D_579a0		equ	LeftoverMemory+$190	; $579a0

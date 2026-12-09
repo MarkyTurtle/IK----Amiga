@@ -1404,4 +1404,188 @@ REFEXPR.update({
     0x009c0: 'HofScoreHigh+50', 0x009f3: 'HofScoreLow+50', 0x00a26: 'HofNewFlag+50',
     0x00a59: 'HofInitial1+50', 0x00a8c: 'HofInitial2+50', 0x00abf: 'HofInitial3+50',
 })
-IMM_NUMBERS = [0x19b48]           # adda.l #$8c0,a0: an offset in the sprite sheet
+# instructions whose operand is a number that only looks like an address
+IMM_NUMBERS = [0x19b48,           # adda.l #$8c0,a0: an offset in the sprite sheet
+               0x0adfe, 0x0ae04, 0x08d60, 0x08dd4,   # $4920: screen offset of line 117
+               0x18cee, 0x18d38]  # DrawSunReflection: screen offsets $30D0 and $3D52
+
+# ---- second code block: waves, gags ----------------------------------------
+NAMES.update({
+    0x18848: 'WaveRoutine',       # set to AnimateWaves, never read
+    0x1884d: 'VaryStep',          # VaryWaves: VaryCount / 16
+    0x1884e: 'WaveTick',          # AnimateWaves calls; VaryWaves runs when it wraps to 0
+    0x1884f: 'VaryCount',
+    0x18853: 'GagAnimStep',       # the running gag's step (fish leap, spider's drop, ...)
+    0x18858: 'GagMirror',         # 1: the gag goes the other way / back up
+    0x18859: 'GagSetupC',         # third column of GagSetup for this pick (bird, spider)
+    0x1885a: 'Unused1885A',       # only ever cleared
+    0x1885b: 'Unused1885B',
+    0x1885c: 'Unused1885C',
+    0x1885d: 'GagParam',          # GagSetup's value for the pick's group of 8
+    0x18860: 'CaterpillarPath',   # the caterpillar's next path, 0-7 in turn
+    0x18861: 'GagVariant',        # pick & 7: which start position/path
+    0x18862: 'GagPick',           # the raw pick, 0-31
+    0x18863: 'FishLeaps',         # leaps left for the fish
+    0x18864: 'GagCount',          # gags started
+    0x18865: 'BirdKind',          # 0/$28/$50/$78: which bird sprite row
+    0x18866: 'FishFrameTime',     # frames on this fish frame
+    0x18867: 'FishFrameDelay',    # ... and how many before the next (3-4)
+    0x18868: 'GagJustPicked',
+    0x18869: 'WavePhase',         # 21 wave phases (0-31)
+    0x1887e: 'WaveSpeed',         # 21 phase steps
+    0x18893: 'WavePattern',       # 21 byte patterns from the phases (shore, glints)
+    0x188a8: 'WaveShade',         # 21 more, from the second pattern table
+    0x188be: 'GlintPos',          # 8 words: screen offsets of the glints
+    0x188e8: 'WaveReflect',       # 21 words: pattern offset per reflection line
+    0x1891a: 'PacStep',           # Pac-Man gag: step along its path
+    0x1891c: 'PeriPath',          # periscope: path 0-7 (PeriPaths)
+    0x1891e: 'PeriPathPos',       # ... position in the path
+    0x18920: 'PeriPause',         # ... frames to wait ($80+ command: 10)
+    0x18922: 'PeriFrame',         # ... sprite frame from the path
+    0x18924: 'WakeFrame',         # ... wake animation 0-6
+    0x18926: 'WakeTimer',         # ... frames to the next wake frame
+    0x18928: 'BirdErasePos',      # screen address under the bird (RestoreUnderBird)
+    0x1892c: 'FishErasePos',      # screen addresses to restore next frame (RestoreBackground)
+    0x18930: 'CaterpillarErasePos',
+    0x18934: 'LastSpritePos',     # DrawSpriteW: screen address of the sprite just drawn
+    0x18a04: 'WaveStartPhase',    # 21 starting phases (InitWaves)
+    0x18a60: 'WaveCurve',         # phase -> index; patterns at +$20 and +$29; offsets at +$4A
+    0x18a92: 'WaveSkew',          # 21 per-wave offsets into WaveCurve
+    0x18bb2: 'ReflectPatterns',   # plane 2/3 patterns for the reflection
+    0x18d56: 'ShoreOffsets',      # 18 screen offsets for DrawWaterLights
+    0x18d9e: 'ShoreWaves',        # ... and the wave each one follows
+    0x18e04: 'GlintSpotsA',       # 64 glint positions each
+    0x18e84: 'GlintSpotsB',
+    0x18ec4: 'GlintSpotsC',
+    0x19190: 'VaryTable',         # 16 speed changes for VaryWaves
+    0x1936e: 'SpiderSteps',
+    0x193d6: 'BirdPath',          # per step: 1 = move left
+    0x1985a: 'SpiderOffsets',     # words: screen offsets, x at +$52
+    0x199cc: 'CaterpillarLengths',
+    0x199d4: 'FishSpots',         # 16 x, then 16 y
+    0x19bcc: 'GagErasePos',       # screen address for the periscope/leaf/Pac-Man erase
+    0x19bd0: 'GagPosX',           # words: position of the periscope/leaf/Pac-Man
+    0x19bd2: 'GagPosY',
+    0x19bd4: 'GagInit',           # 1: set the gag up on its next tick
+    0x19bd6: 'PacCount',
+    0x19bd8: 'LeafErase',         # 16 longs: screen addresses of the falling leaves
+    0x19c18: 'LeafIndex',         # 0-15
+    0x19c84: 'LeafDrift',         # words: x step per frame
+    0x19ca4: 'LeafStart',         # words: x, then y at +$20
+    0x19e68: 'PacStart',          # words: x at +8, y at +$18
+    0x19e88: 'PacSpritesRight',   # sprite addresses
+    0x19eb0: 'PacSpritesLeft',
+    0x1a00c: 'PeriSprites',
+    0x1a064: 'WakeSprites',       # 7 sprite addresses, then the paths
+    0x1a142: 'PeriPaths',         # 8 paths: frame per step, $80+ = pause, $FF = end
+    0x1a162: 'PeriStart',         # words: 8 x, then 8 y
+    0x1b844: 'BubbleWidthsGerman',
+    0x1ba0a: 'PlayerNamesGerman',
+    0x1ba1c: 'TextTimeGerman',
+    0x088fd: 'BubbleWidths',
+    0x08324: 'NameLengths',       # ShowMessage player names: length, start, colour
+    0x08327: 'NameStart',
+    0x0832a: 'PlayerNames',
+    0x08339: 'NameColours',
+})
+for _i in range(8):
+    NAMES[0x1a080 + [0, 0x24, 0x3b, 0x5b, 0x6e, 0x87, 0x90, 0xa1][_i]] = f'PeriPath{_i}'
+REFEXPR.update({**{0x18869 + i: f'WavePhase+{i}' for i in (1, 2, 3, 4, 5, 6, 17)},
+                **{0x188be + 2*i: f'GlintPos+{2*i}' for i in range(1, 8)}})
+
+# ---- title sequence data -----------------------------------------------------
+NAMES.update({
+    0x02e90: 'OldSeed1',          # SparkleRandomOld's two seeds
+    0x02e92: 'OldSeed2',
+    0x02edc: 'SparkleStartsA',    # sparkle start points: 4 x words, then 4 y
+    0x02eec: 'SparkleStartsB',
+    0x02efc: 'SparkleStartsC',
+    0x02f0c: 'SparkleStarts',     # the sets, one per InitSparkles call in turn
+    0x02f1c: 'SparkleRound',      # InitSparkles calls
+    0x02fba: 'SparkleAimsA',      # ShuffleSparkles: points to re-aim at
+    0x02fca: 'SparkleAimsB',
+    0x02fda: 'SparkleAims',
+    0x04e36: 'FadeTo04',          # target palettes of the title steps' fades
+    0x04e6a: 'FadeTo05',
+    0x04f02: 'FadeTo10',
+    0x04f32: 'FadeTo11',
+    0x04f62: 'FadeTo12',          # also step 19
+    0x04f92: 'FadeTo13',
+    0x04fe2: 'FadeTo15',
+    0x05012: 'FadeTo16',
+    0x05042: 'Palette17',
+    0x05180: 'TilesDone',         # TStep23: tiles copied (60 in all)
+    0x05182: 'TileNext',          # ... next tile, stepping by TileStride (mod 60)
+    0x05184: 'TileStride',        # one of TileStrides, chosen at random
+    0x052cc: 'EffectFrame',       # TStep24 panel effects: frame of this effect (16)
+    0x052ce: 'EffectIndex',       # ... which effect
+    0x052d0: 'EffectDone',
+    0x052d2: 'EffectColumn',      # per effect, English panel: column, row, width, kind
+    0x052ee: 'EffectRow',
+    0x0530a: 'EffectWidth',
+    0x05326: 'EffectKind',
+    0x05342: 'EffectColumnGerman',
+    0x05360: 'EffectRowGerman',
+    0x0537e: 'EffectWidthGerman',
+    0x0539c: 'EffectKindGerman',
+    0x053ba: 'EffectRoutines',    # by kind: shift right, shift left, ...
+    0x055da: 'SplitTimer',        # TStep26/27: frames of the split
+    0x055dc: 'SplitPhase',
+})
+REFEXPR.update({
+    0x02a6c: 'TitleColours+2', 0x02a6e: 'TitleColours+4', 0x02a74: 'TitleColours+10',
+    0x02a78: 'TitleColours+14',
+    **{0x02d68 + 0x24 * i: f'CopperLogoBands+${0x2c + 0x24 * i:x}' for i in range(9)},
+})
+
+# ---- data in the other sections ---------------------------------------------
+NAMES.update({
+    0x012c6: 'NullSample',        # 4 bytes of silence: AUD3 is pointed here after an effect
+    0x012ca: 'SfxStartCount',     # CopperInterrupt: starts left for the queued effect
+    0x015d8: 'CopperIntCount',    # copper interrupts so far this frame (VBlank clears it)
+    0x015da: 'SfxQueued',         # PlaySfx: an effect is waiting (first slot)...
+    0x015de: 'SfxQueuedNum',      # ... and its number
+    0x015e4: 'SfxQueued2',        # second slot
+    0x015e2: 'SfxQueuedNum2',
+    0x015dc: 'SfxPending',        # SfxStartQueued: the effect CopperInterrupt is to start...
+    0x015e0: 'SfxPendingNum',     # ... and its number
+    0x01980: 'IntEnaCopy',        # Level3Interrupt: INTENAR and INTREQR as read
+    0x01982: 'IntReqCopy',
+    0x01bc8: 'PicturesConverted', # ConvertPictures runs once ($FFFF after)
+    0x016f2: 'DefaultHof',        # default hall-of-fame table, copied in by Init
+    0x00daa: 'CopRipple',         # values inside CopperGame that UpdateCopperList rewrites
+    0x00e22: 'CopFightColour1',
+    0x00e42: 'CopBeltBlue',
+    0x00e4e: 'CopBeltWhite',
+    0x00e52: 'CopBeltRed',
+    0x00e62: 'CopShadow',
+    0x00ebc: 'RippleColours',     # by RippleColour
+    0x05cca: 'SortPairA',         # GS3: the three pairs compared to sort the places
+    0x05ccd: 'SortPairB',
+    0x05cd0: 'ResultMessages',    # by ResultCase: message in the high nibble
+    0x05cec: 'CpuOnlyMessages',   # 32, picked at random when no human placed
+    0x05d0c: 'ResultMessageTime', # by Difficulty
+    0x07856: 'RandomSeed1',       # RandomWord's three seeds
+    0x07858: 'RandomSeed2',
+    0x0785a: 'RandomSeed3',
+    0x07cc6: 'PointsIconPos',     # AwardPoints, per fighter: column, then row 3 on
+    0x07d38: 'PointsIconCols',
+    0x07d3e: 'ScoreSlot',         # per fighter: offset of his score in PlayerScores
+    0x08218: 'DustOffsets',       # 32 x, then 32 y at +$21
+    0x08e9e: 'PanelFont',         # DrawPanelChar: 8 bytes a character
+    0x0918e: 'StarDX',            # DrawDazedStars: offsets and sprites
+    0x0919a: 'StarDY',
+    0x091a6: 'StarSprites',
+    0x098a2: 'FrameWidths',       # per fighter frame: width (and step reference)
+    0x0a5b0: 'BorderOffset',
+    0x0ce36: 'FragmentSpin',
+    0x1c1dc: 'EraseListA',        # erase lists, one per screen (ScreenSetTable)
+    0x1c5dc: 'EraseListB',
+})
+REFEXPR.update({
+    **{0x0145c + 0x11 * i: f'SfxEventTable+${0x11 * i:x}' for i in range(1, 8)},
+    0x09e0b: 'MoveStartStep+1',
+    0x1c1e0: 'EraseListA+4', 0x1c5e0: 'EraseListB+4',
+})
+IMM_NUMBERS += [0x0284c, 0x02912, 0x028ce,    # echo buffer offsets $F1E0, $F1EA, $F1F4
+                0x01d8c]                      # FighterFrameTable + $F600: the mirrored frames

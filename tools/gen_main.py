@@ -48,6 +48,7 @@ for a, (s, m, ops) in code.items():
         if mm and '(' not in ops.split(',')[-1]: targets.add(int(mm.group(1), 16))
     for mm in re.finditer(r'(?<![#\w])\$([0-9a-f]+)\.([wl])', ops):      # absolute
         v = int(mm.group(1), 16)
+        if a in IMM_NUMBERS: continue
         if in_img(v) and not (mm.group(2) == 'w' and v >= 0x8000): targets.add(v)
     for mm in re.finditer(r'\$([0-9a-f]+)\(pc', ops): targets.add(int(mm.group(1), 16))
     if m.split('.')[0] in ('move', 'movea', 'lea', 'pea', 'cmpa', 'adda', 'suba') and a not in IMM_NUMBERS:
@@ -71,8 +72,13 @@ def ref(v):
     if v in owner and owner[v] != v:
         targets.add(owner[v]); return f'{lab(owner[v])}+{v-owner[v]}'
     return lab(v)
+# an unnamed address inside an incbin blob is written as Blob+offset where it is
+# used; a named one keeps an equ with its name
+for _a, (_p, _n) in INCBIN.items():
+    for t in [x for x in targets if _a < x < _a + _n and x not in NAMES]:
+        REFEXPR.setdefault(t, f'{lab(_a)}+${t - _a:x}')
 for t in list(targets):
-    if t in ann.get('REFEXPR', {}): targets.discard(t)
+    if t in REFEXPR: targets.discard(t)
     elif t in owner and owner[t] != t: targets.discard(t); targets.add(owner[t])
 
 # ---- emit -------------------------------------------------------------------
@@ -91,6 +97,7 @@ def fix_ops(m, ops, a, size):
     def absr(q):
         v = int(q.group(1), 16)
         if q.group(2) == 'w' and v >= 0x8000: return f'${0xffff0000 | v:08x}.w'  # sign-extended short address
+        if a in IMM_NUMBERS: return f'(${v:x}).{q.group(2)}'
         return f'({ref(v)}).{q.group(2)}' if in_img(v) and (v in targets or v in owner or v in REFEXPR) else q.group(0)
     ops = re.sub(r'(?<![#\w])\$([0-9a-f]+)\.([wl])', absr, ops)
     # immediate pointers

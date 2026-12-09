@@ -21,11 +21,12 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,927 instructions, 2,246 labels |
-| Named so far | 953 labels, 288 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
+| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 9,927 instructions, 2,046 labels |
+| Named so far | 1,173 labels, 288 comment blocks, 134 commented lines; every routine that is called has a name; "called from" lines on 227 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
-| Not yet | local branch targets keep `L_xxxxx` labels and many data tables keep `D_xxxxx`; a few guesses are marked in the docs |
+| Data labels | none left as `D_xxxxx`: every variable and table has a name, or is written as an offset into a named array or picture |
+| Not yet | local branch targets keep `L_xxxxx` labels; a few guesses are marked in the docs |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
@@ -87,7 +88,10 @@ tools/main_ann.py ──────────────┼──> tools/gen
    `$600`–`$D5D3` and `$1894C`–`$1C18D`.
 2. **`gen_main.py`** writes labelled source vasm can assemble:
    - branch targets become `L_xxxxx`;
-   - referenced data becomes `D_xxxxx`;
+   - referenced data becomes `D_xxxxx` until it is named (every one is named now);
+   - an address inside an array, inside an `incbin` picture or inside an instruction is
+     written as `Name+offset` (`HumanControlled+1`, `SpriteSheetPicture+$5b58`), with no
+     label of its own;
    - absolute addresses inside the image become labels, written as `(label).w` or
      `(label).l` so the original instruction sizes are kept;
    - a few encodings are forced to match the original: explicit branch sizes, bit
@@ -107,7 +111,11 @@ tools/main_ann.py ──────────────┼──> tools/gen
    - `HEADER`: the memory map at the top of `main.s`;
    - `SECTIONS`: where the source is split into files;
    - `BINARIES`: which large blobs become `incbin` files;
-   - `PTRTABLES`, `MUSIC_POINTERS`: data that holds addresses (see above).
+   - `PTRTABLES`, `MUSIC_POINTERS`: data that holds addresses (see above);
+   - `REFEXPR`: address → expression, for array elements the code uses directly and for
+     bases that lie inside code (`SceneryMask-4`);
+   - `IMM_NUMBERS`: instructions whose operand only looks like an address, such as screen
+     offsets (`lea ($3d52).w,a2` then `adda.l (ScreenFront).w,a2`), so it stays a number.
 
    Addresses in `BLOCK` and `LINE` must be the start of an instruction or data item;
    anything else is dropped.

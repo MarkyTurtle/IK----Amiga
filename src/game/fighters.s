@@ -500,7 +500,7 @@ L_09844:
 		lea.l   (OnFloor).w,a0                            ; $09898
 		clr.b   (a0,d2.w)                                 ; $0989c
 		rts                                               ; $098a0
-D_098a2:
+FrameWidths:
 		dc.b	$18,$17,$15,$15,$18,$11,$1a,$1a,$19,$18,$10,$18,$15,$12,$22,$12	; $098a2
 		dc.b	$20,$10,$1f,$18,$18,$1c,$14,$15,$17,$16,$17,$16,$12,$0e,$1b,$1d	; $098b2
 		dc.b	$24,$14,$18,$18,$14,$13,$1b,$1e,$15,$22,$22,$23,$18,$1f,$22,$23	; $098c2
@@ -629,7 +629,7 @@ L_09a4c:
 		lea.l   (CurrentStep).w,a0                        ; $09a54
 		move.b  (a0,d2.w),d0                              ; $09a58
 		clr.w   d3                                        ; $09a5c
-		lea.l   (D_09e0b).l,a0                            ; $09a5e
+		lea.l   (MoveStartStep+1).l,a0                    ; $09a5e
 		move.b  (a0,d1.w),d3                              ; $09a64
 		cmp.w   d3,d0                                     ; $09a68
 		blt.w   L_09a74                                   ; $09a6a
@@ -817,7 +817,7 @@ StepMoveXFacing:
 		move.b  (a0,d2.w),d1                              ; $09cf8
 		addi.b  #$28,d0                                   ; $09cfc
 		move.b  d0,(AiPick).w                             ; $09d00
-		lea.l   (D_098a2).l,a0                            ; $09d04
+		lea.l   (FrameWidths).l,a0                        ; $09d04
 		sub.b   (a0,d1.w),d0                              ; $09d0a
 		move.b  d0,(AiRowOffset).w                        ; $09d0e
 		jmp     (L_09d48).l                               ; $09d12
@@ -830,7 +830,7 @@ L_09d18:
 		move.b  d0,(AiRowOffset).w                        ; $09d2e
 		lea.l   (FighterFrame).w,a0                       ; $09d32
 		move.b  (a0,d2.w),d1                              ; $09d36
-		lea.l   (D_098a2).l,a0                            ; $09d3a
+		lea.l   (FrameWidths).l,a0                        ; $09d3a
 		add.b   (a0,d1.w),d0                              ; $09d40
 		move.b  d0,(AiPick).w                             ; $09d44
 L_09d48:
@@ -852,7 +852,7 @@ L_09d48:
 L_09d80:
 		clr.w   d0                                        ; $09d80
 		move.b  (HofRowNumber).w,d0                       ; $09d82
-		lea.l   (D_098a2).l,a0                            ; $09d86
+		lea.l   (FrameWidths).l,a0                        ; $09d86
 		add.b   (a0,d1.w),d0                              ; $09d8c
 		subi.w  #$28,d0                                   ; $09d90
 		bpl.w   L_09d9a                                   ; $09d94
@@ -871,7 +871,7 @@ L_09da8:
 		move.b  (a0,d2.w),d0                              ; $09dbc
 		bne.w   L_09de0                                   ; $09dc0
 		move.w  #$ae,d0                                   ; $09dc4
-		lea.l   (D_098a2).l,a0                            ; $09dc8
+		lea.l   (FrameWidths).l,a0                        ; $09dc8
 		sub.b   (a0,d1.w),d0                              ; $09dce
 		lea.l   (FighterX).w,a0                           ; $09dd2
 		move.b  d0,(a0,d2.w)                              ; $09dd6
@@ -899,11 +899,9 @@ L_09e08:
 ; tools/extract_moves.py draws them (data/assets/gfx/moves).
 ;-----------------------------------------------------------------------------
 MoveStartStep:
-		dc.b	$00	; $09e0a
-D_09e0b:
-		dc.b	$02,$08,$0c,$12,$16,$1a,$1e,$24,$29,$30,$34,$3a,$40,$45,$4d,$58	; $09e0b
-		dc.b	$5f,$66,$6d,$75,$79,$7b,$7f,$87,$88,$8b,$90,$95,$a3,$a4,$a6,$ae	; $09e1b
-		dc.b	$bd,$c2,$ca,$d2,$dc,$e5,$e9,$ed,$f3	; $09e2b
+		dc.b	$00,$02,$08,$0c,$12,$16,$1a,$1e,$24,$29,$30,$34,$3a,$40,$45,$4d	; $09e0a
+		dc.b	$58,$5f,$66,$6d,$75,$79,$7b,$7f,$87,$88,$8b,$90,$95,$a3,$a4,$a6	; $09e1a
+		dc.b	$ae,$bd,$c2,$ca,$d2,$dc,$e5,$e9,$ed,$f3	; $09e2a
 MoveStepFrame:
 		dc.b	$00,$00,$05,$16,$17,$16,$05,$00,$0f,$14,$0f,$00,$01,$02,$03,$3b	; $09e34
 		dc.b	$0c,$00,$0d,$15,$0d,$00,$21,$20,$21,$00,$11,$12,$11,$00,$0c,$3b	; $09e44
