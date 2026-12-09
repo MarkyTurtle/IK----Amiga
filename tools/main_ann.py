@@ -1320,3 +1320,88 @@ for _a, _n in _ikm.music_names(_ikm.Img(_os.path.join(_os.path.dirname(_os.path.
     NAMES.setdefault(_a, _n)
 BLOCK[0x0fb74] = _box('Music samples - 8-bit signed, played by the music player through',
                       'MusicInstruments (see docs/MUSIC.md).')
+
+# ---- variables, named from how the code uses them -------------------------
+NAMES.update({
+    0x00615: 'ScreenToggle',      # 0/4: which entry of ScreenSetTable is in use (SwapScreens)
+    0x00616: 'InVBlank',          # 1 while the VBlank handler runs
+    0x00618: 'TitleDisplay',      # 1: VBlank shows CopperTitle, 0: CopperGame
+    0x0061e: 'BeltColourWhite',   # belt colours written into CopperGame by UpdateCopperList
+    0x00620: 'BeltColourRed',
+    0x00622: 'BeltColourBlue',
+    0x00624: 'FightColour1',      # colour 1 of the fighter palette: blue, red ($E00) in the bomb round
+    0x0062a: 'TitleGerman',       # picks the German title tiles; cleared, never set
+    0x0062c: 'Unused062C',        # only ever cleared
+    0x0062e: 'TextPlaneMask',     # ANDed into DrawCharAt's planes: 0 hides the text
+    0x00644: 'VBlankScreen',      # ScreenFront as it was at the last VBlank (bonus-round drawing)
+    0x00650: 'GameVariables',     # start of the $33C bytes ClearGameVariables clears
+    0x0068f: 'RangeFighter',      # MeasureRange: the fighter measuring
+    0x00690: 'RangeTarget',       # ... and the one measured to
+    0x00693: 'HumansByPlace',     # bits 2/1/0: the 1st/2nd/3rd placed fighter is human
+    0x00694: 'ResultMessage',     # message chosen for the end of the bout
+    0x006a2: 'BallHitSfxHold',    # frames before another ball-hit sound
+    0x006a3: 'BounceSfxHold',     # frames before another bounce sound
+    0x006a6: 'ShieldShown',       # the balls round shield is drawn
+    0x007d5: 'ScoreLock',         # non-zero while AddScore is adding (no re-entry)
+    0x007e0: 'VBlankCount',       # counted in VBlank, never read
+    0x007ed: 'TurnedRound',       # per fighter: a step turned him round (step flag $02)
+    0x007ff: 'MoveHeld',          # per fighter: the joystick still asks for the current move
+    0x00805: 'MoveHalted',        # per fighter: stopped at a stop point after the joystick changed
+    0x00808: 'StopPoint',         # per fighter: this step may end the move (step flag $04)
+    0x0081d: 'PrevStepFlags',     # per fighter: StepFlags of the step before
+    0x0084c: 'MessageValue',      # BCD number printed by code $9D in a message
+    0x0084e: 'FirstAttacker',     # first fighter seen in an attack frame this bout ($FF = none)
+    0x00864: 'SfxLastFrame',      # per fighter: the frame the sound check saw last time
+    0x00867: 'SfxPick',           # SfxFromAnimation: the sound chosen ($FF none)
+    0x00868: 'SfxFrame',          # ... the new frame being looked up
+    0x0086a: 'SfxStepFlags',      # ... its step flags
+    0x0086b: 'SfxFighterLoop',    # ... fighter counter 2-0
+    0x00876: 'SpanLeft',          # PlaceJudge, per fighter: left column (of 40)
+    0x00879: 'SpanRight',         # ... right column
+    0x0087c: 'SpanWidth',         # ... width in columns
+    0x0087f: 'GapStart',          # widest free gap for the judge
+    0x00880: 'GapWidth',
+    0x00881: 'MsgCharCount',      # ShowMessage: characters drawn so far
+    0x00882: 'NameCharIndex',     # ShowMessage: next letter of a player's name
+    0x00887: 'LastChar',          # DrawChar: the character (minus $30) just drawn
+    0x00888: 'SavedTextRow',      # ShowMessage: TextRow before double height
+    0x008a1: 'DustTimer',         # judge dust, 8 puffs: frames left (0 = place a new puff)
+    0x008a9: 'DustX',             # ... x offsets, then y offsets 8 bytes on
+    0x008b9: 'DustIndex',         # ... the puff being drawn
+    0x008da: 'BonusStartMove',    # move the balls round starts on (written, never read)
+    0x008eb: 'ResultCase',        # bout over: tie case + HumansByPlace, index into ResultMessages
+    0x008fb: 'FighterLoop',       # FighterControl: fighters left to run
+    0x00902: 'MusicSlowCount',    # MusicSlowFlag: skip every 6th music tick
+    0x00903: 'Unused0903',        # only ever cleared
+    0x0092e: 'RandomIndex',       # RandomWord: position in the Random table
+    0x00939: 'StartFromKeys',     # F1/F2 chose the players: leave the title display
+    0x0093c: 'CharLinesLeft',     # DrawCharAt: lines of the character left
+    0x0093e: 'DrawingFighter',    # DrawCurrentFighter: the fighter (word)
+    0x00940: 'DrawingFrame',      # ... and his frame (word)
+    0x00950: 'TextLineBytes',     # bytes per screen line for DrawCharAt ($A0)
+    0x00956: 'CodeMsgLine',       # ShowCodeMessage: screen offset of the line being printed
+    0x00958: 'MuteFrameSfx',      # bout over: skip animation sounds (a delayed sound 6 is due)
+    0x0097a: 'LastRawKey',        # ReadKeyboard: last scan code, to ignore repeats
+})
+# array elements the code uses directly: written as Array+n, with no label
+REFEXPR.update({
+    0x0060a: 'HumanControlled+1', 0x0060b: 'HumanControlled+2',
+    0x0067e: 'FighterFrame+1', 0x0067f: 'FighterFrame+2',
+    0x00681: 'FighterX+1', 0x00682: 'FighterX+2',
+    0x00684: 'FighterFacing+1', 0x00685: 'FighterFacing+2',
+    0x006c9: 'ObjY+4', 0x006d3: 'ObjVYFrac+4', 0x006dd: 'ObjVY+4', 0x006e7: 'ObjXFrac+4',
+    0x006f1: 'ObjX+4', 0x006fb: 'ObjVX+4', 0x00705: 'ObjVXFrac+4',
+    **{0x0070b + i: f'ObjFlags+{i}' for i in range(1, 10)},
+    0x00719: 'ObjGravity+4', 0x00723: 'ObjFloor+4', 0x00748: 'BombState+1',
+    0x007cd: 'PauseStep+1', 0x007ce: 'PauseStep+2',
+    0x007d3: 'FighterPoints+1', 0x007d4: 'FighterPoints+2',
+    0x007d7: 'PlayerScores+1', 0x007d9: 'PlayerScores+3', 0x007da: 'PlayerScores+4',
+    0x0080c: 'HitTaken+1', 0x0080d: 'HitTaken+2', 0x0080f: 'ScoredHit+1', 0x00810: 'ScoredHit+2',
+    0x00821: 'LastPlayerMove+1',
+    0x00878: 'SpanLeft+2', 0x0087b: 'SpanRight+2', 0x0087e: 'SpanWidth+2',
+    0x008f7: 'PlayerIconFlash+1', 0x00937: 'EntryName+1', 0x00938: 'EntryName+2',
+    0x00987: 'LastKey+1',
+    0x009c0: 'HofScoreHigh+50', 0x009f3: 'HofScoreLow+50', 0x00a26: 'HofNewFlag+50',
+    0x00a59: 'HofInitial1+50', 0x00a8c: 'HofInitial2+50', 0x00abf: 'HofInitial3+50',
+})
+IMM_NUMBERS = [0x19b48]           # adda.l #$8c0,a0: an offset in the sprite sheet

@@ -18,7 +18,7 @@ L_00aca:
 SoftRestart:
 		cmpi.b  #$8,(GameState).w                         ; $00ad4
 		bne.w   L_00aea                                   ; $00ada
-		move.w  #$1,(D_00618).w                           ; $00ade
+		move.w  #$1,(TitleDisplay).w                      ; $00ade
 		jsr     (CopyArenaToScreens).l                    ; $00ae4
 L_00aea:
 		move.b  #$0,(GameState).w                         ; $00aea

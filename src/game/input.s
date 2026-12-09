@@ -16,9 +16,9 @@ ReadKeyboard:
 		move.b  $bfec01.l,d0                              ; $01a58
 		ror.b   #$1,d0                                    ; $01a5e
 		not.b   d0                                        ; $01a60
-		cmp.w   (D_0097a).w,d0                            ; $01a62
+		cmp.w   (LastRawKey).w,d0                         ; $01a62
 		beq.w   L_01aa2                                   ; $01a66
-		move.w  d0,(D_0097a).w                            ; $01a6a
+		move.w  d0,(LastRawKey).w                         ; $01a6a
 		lea.l   (KeyMap).l,a1                             ; $01a6e
 		move.b  d0,d1                                     ; $01a74
 		move.b  d1,d2                                     ; $01a76

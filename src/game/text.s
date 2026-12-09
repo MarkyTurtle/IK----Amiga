@@ -275,9 +275,9 @@ ShowMessage:
 		jmp     (L_08c28).l                               ; $08a4e
 L_08a54:
 		clr.b   (TextDoubleHeight).w                      ; $08a54
-		clr.b   (D_00888).w                               ; $08a58
+		clr.b   (SavedTextRow).w                          ; $08a58
 		clr.b   (TextRow).w                               ; $08a5c
-		clr.b   (D_00881).w                               ; $08a60
+		clr.b   (MsgCharCount).w                          ; $08a60
 		move.b  (BubbleColumn).w,(TextColumn).w           ; $08a64
 		addq.b  #$1,(TextColumn).w                        ; $08a6a
 		clr.w   d0                                        ; $08a6e
@@ -294,7 +294,7 @@ L_08a98:
 		movea.l (a0,d2.w),a4                              ; $08a98
 L_08a9c:
 		clr.w   d2                                        ; $08a9c
-		move.b  (D_00881).w,d2                            ; $08a9e
+		move.b  (MsgCharCount).w,d2                       ; $08a9e
 		clr.w   d0                                        ; $08aa2
 		move.b  (a4,d2.w),d0                              ; $08aa4
 		cmpi.w  #$a,d0                                    ; $08aa8
@@ -319,13 +319,13 @@ L_08ac6:
 		move.b  (a0,d2.w),d1                              ; $08aea
 		lea.l   (D_08327).l,a0                            ; $08aee
 		move.b  (a0,d2.w),d0                              ; $08af4
-		move.b  d0,(D_00882).w                            ; $08af8
+		move.b  d0,(NameCharIndex).w                      ; $08af8
 		move.b  (TextColour).w,d0                         ; $08afc
 		move.w  d0,-(a7)                                  ; $08b00
 		lea.l   (D_08339).l,a0                            ; $08b02
 		move.b  (a0,d2.w),(TextColour).w                  ; $08b08
 L_08b0e:
-		move.b  (D_00882).w,d2                            ; $08b0e
+		move.b  (NameCharIndex).w,d2                      ; $08b0e
 		lea.l   (D_0832a).l,a0                            ; $08b12
 		tst.w   (Language).w                              ; $08b18
 		beq.w   L_08b26                                   ; $08b1c
@@ -333,7 +333,7 @@ L_08b0e:
 L_08b26:
 		move.b  (a0,d2.w),d0                              ; $08b26
 		jsr     (DrawChar).l                              ; $08b2a
-		addq.b  #$1,(D_00882).w                           ; $08b30
+		addq.b  #$1,(NameCharIndex).w                     ; $08b30
 		subq.b  #$1,d1                                    ; $08b34
 		bne.b   L_08b0e                                   ; $08b36
 		move.w  (a7)+,d0                                  ; $08b38
@@ -350,9 +350,9 @@ L_08b60:
 		cmpi.w  #$9a,d0                                   ; $08b60
 		bne.w   L_08b86                                   ; $08b64
 		move.b  #$1,(TextDoubleHeight).w                  ; $08b68
-		move.b  (D_00881).w,d0                            ; $08b6e
+		move.b  (MsgCharCount).w,d0                       ; $08b6e
 		bne.w   L_08c1a                                   ; $08b72
-		move.b  (TextRow).w,(D_00888).w                   ; $08b76
+		move.b  (TextRow).w,(SavedTextRow).w              ; $08b76
 		move.w  #$3,d0                                    ; $08b7c
 		jmp     (L_08bb4).l                               ; $08b80
 L_08b86:
@@ -375,7 +375,7 @@ L_08bb8:
 L_08bbe:
 		cmpi.w  #$9d,d0                                   ; $08bbe
 		bne.w   L_08bfc                                   ; $08bc2
-		move.b  (D_0084c).w,d0                            ; $08bc6
+		move.b  (MessageValue).w,d0                       ; $08bc6
 		lsr.b   #$4,d0                                    ; $08bca
 		bne.w   L_08bda                                   ; $08bcc
 		move.b  #$40,d0                                   ; $08bd0
@@ -384,7 +384,7 @@ L_08bda:
 		addi.b  #$30,d0                                   ; $08bda
 L_08bde:
 		jsr     (DrawChar).l                              ; $08bde
-		move.b  (D_0084c).w,d0                            ; $08be4
+		move.b  (MessageValue).w,d0                       ; $08be4
 		andi.w  #$f,d0                                    ; $08be8
 		addi.b  #$30,d0                                   ; $08bec
 		jsr     (DrawChar).l                              ; $08bf0
@@ -393,12 +393,12 @@ L_08bfc:
 		cmpi.w  #$9e,d0                                   ; $08bfc
 		bne.w   L_08c1a                                   ; $08c00
 		clr.b   (TextDoubleHeight).w                      ; $08c04
-		move.b  (D_00881).w,d0                            ; $08c08
+		move.b  (MsgCharCount).w,d0                       ; $08c08
 		bne.w   L_08c1a                                   ; $08c0c
-		move.b  (D_00888).w,d0                            ; $08c10
+		move.b  (SavedTextRow).w,d0                       ; $08c10
 		jmp     (L_08bb4).l                               ; $08c14
 L_08c1a:
-		addq.b  #$1,(D_00881).w                           ; $08c1a
+		addq.b  #$1,(MsgCharCount).w                      ; $08c1a
 		bmi.w   L_08c28                                   ; $08c1e
 		jmp     (L_08a9c).l                               ; $08c22
 L_08c28:
@@ -413,7 +413,7 @@ L_08c28:
 ; Called from ShowMessage
 DrawChar:
 		subi.b  #$30,d0                                   ; $08c2a
-		move.b  d0,(D_00887).w                            ; $08c2e
+		move.b  d0,(LastChar).w                           ; $08c2e
 		movem.l d0-d2,-(a7)                               ; $08c32
 		mulu.w  #$5,d0                                    ; $08c36
 		clr.l   d2                                        ; $08c3a
@@ -661,7 +661,7 @@ D_091a6:
 ;-----------------------------------------------------------------------------
 ; Called from DrawCurrentFighter
 DrawDazedStars:
-		move.w  (D_0093e).w,d0                            ; $091d6
+		move.w  (DrawingFighter).w,d0                     ; $091d6
 		lea.l   (DownTimer).w,a0                          ; $091da
 		tst.b   (a0,d0.w)                                 ; $091de
 		beq.w   L_0928e                                   ; $091e2
@@ -674,13 +674,13 @@ L_091fc:
 		clr.l   d4                                        ; $091fc
 		move.b  (a0,d0.w),d4                              ; $091fe
 		clr.w   d3                                        ; $09202
-		cmpi.w  #$27,(D_00940).w                          ; $09204
+		cmpi.w  #$27,(DrawingFrame).w                     ; $09204
 		beq.w   L_09226                                   ; $0920a
 		addq.w  #$2,d3                                    ; $0920e
-		cmpi.w  #$2b,(D_00940).w                          ; $09210
+		cmpi.w  #$2b,(DrawingFrame).w                     ; $09210
 		beq.w   L_09226                                   ; $09216
 		addq.w  #$2,d3                                    ; $0921a
-		cmpi.w  #$2f,(D_00940).w                          ; $0921c
+		cmpi.w  #$2f,(DrawingFrame).w                     ; $0921c
 		bne.w   L_0928e                                   ; $09222
 L_09226:
 		lea.l   (FighterFacing).w,a0                      ; $09226
@@ -726,7 +726,7 @@ DrawScorePopup:
 		clr.w   d2                                        ; $09294
 		clr.w   d3                                        ; $09296
 		lea.l   (PopupTimer).w,a0                         ; $09298
-		move.w  (D_0093e).w,d0                            ; $0929c
+		move.w  (DrawingFighter).w,d0                     ; $0929c
 		tst.b   (a0,d0.w)                                 ; $092a0
 		beq.w   L_092fc                                   ; $092a4
 		lea.l   (PopupValue).w,a0                         ; $092a8
@@ -762,11 +762,11 @@ L_092fc:
 ; Called from DrawCurrentFighter
 DrawImpactFlash:
 		lea.l   (ImpactFlash).w,a0                        ; $092fe
-		move.w  (D_0093e).w,d0                            ; $09302
+		move.w  (DrawingFighter).w,d0                     ; $09302
 		tst.b   (a0,d0.w)                                 ; $09306
 		beq.w   L_09364                                   ; $0930a
 		clr.l   d3                                        ; $0930e
-		move.w  (D_00940).w,d3                            ; $09310
+		move.w  (DrawingFrame).w,d3                       ; $09310
 		cmpi.w  #$28,d3                                   ; $09314
 		blt.w   L_09364                                   ; $09318
 		cmpi.w  #$2b,d3                                   ; $0931c

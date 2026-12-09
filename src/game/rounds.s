@@ -40,11 +40,11 @@ L_05b6e:
 		dbra    d2,L_05b6e                                ; $05b9a
 		clr.w   d2                                        ; $05b9e
 		clr.b   (PauseStep).w                             ; $05ba0
-		clr.b   (D_007cd).w                               ; $05ba4
-		clr.b   (D_007ce).w                               ; $05ba8
+		clr.b   (PauseStep+1).w                           ; $05ba4
+		clr.b   (PauseStep+2).w                           ; $05ba8
 		clr.b   (FighterFacing).w                         ; $05bac
-		clr.b   (D_00684).w                               ; $05bb0
-		clr.b   (D_00685).w                               ; $05bb4
+		clr.b   (FighterFacing+1).w                       ; $05bb0
+		clr.b   (FighterFacing+2).w                       ; $05bb4
 		jsr     (Random).l                                ; $05bb8
 		andi.w  #$1,d0                                    ; $05bbe
 		bne.w   L_05be4                                   ; $05bc2
@@ -176,8 +176,8 @@ L_05d86:
 		asl.b   #$1,d0                                    ; $05da4
 		move.b  (ThirdPlace).w,d2                         ; $05da6
 		or.b    (a0,d2.w),d0                              ; $05daa
-		move.b  d0,(D_00693).w                            ; $05dae
-		clr.b   (D_008eb).w                               ; $05db2
+		move.b  d0,(HumansByPlace).w                      ; $05dae
+		clr.b   (ResultCase).w                            ; $05db2
 		move.b  (FirstPlace).w,d1                         ; $05db6
 		move.b  (SecondPlace).w,d2                        ; $05dba
 		jsr     (ComparePlacing).l                        ; $05dbe
@@ -197,26 +197,26 @@ L_05dea:
 		bne.w   L_05e04                                   ; $05df8
 		move.w  #$7,d0                                    ; $05dfc
 L_05e00:
-		move.b  d0,(D_008eb).w                            ; $05e00
+		move.b  d0,(ResultCase).w                         ; $05e00
 L_05e04:
-		move.b  (D_008eb).w,d0                            ; $05e04
-		add.b   (D_00693).w,d0                            ; $05e08
-		move.b  d0,(D_008eb).w                            ; $05e0c
+		move.b  (ResultCase).w,d0                         ; $05e04
+		add.b   (HumansByPlace).w,d0                      ; $05e08
+		move.b  d0,(ResultCase).w                         ; $05e0c
 		clr.w   d1                                        ; $05e10
 		move.b  d0,d1                                     ; $05e12
 		lea.l   (D_05cd0).w,a0                            ; $05e14
 		move.b  (a0,d1.w),d0                              ; $05e18
 		lsr.b   #$4,d0                                    ; $05e1c
-		move.b  (D_00693).w,d1                            ; $05e1e
+		move.b  (HumansByPlace).w,d1                      ; $05e1e
 		bne.w   L_05e38                                   ; $05e22
 		jsr     (Random).l                                ; $05e26
 		andi.w  #$1f,d0                                   ; $05e2c
 		lea.l   (D_05cec).w,a0                            ; $05e30
 		move.b  (a0,d0.w),d0                              ; $05e34
 L_05e38:
-		move.b  d0,(D_00694).w                            ; $05e38
+		move.b  d0,(ResultMessage).w                      ; $05e38
 		move.w  #$2,d2                                    ; $05e3c
-		lea.l   (D_007ff).w,a0                            ; $05e40
+		lea.l   (MoveHeld).w,a0                           ; $05e40
 		lea.l   (RequestedMove).w,a1                      ; $05e44
 		lea.l   (DownTimer).w,a2                          ; $05e48
 		lea.l   (PopupTimer).w,a3                         ; $05e4c
@@ -241,10 +241,10 @@ L_05e8e:
 		dbra    d2,L_05e58                                ; $05e8e
 		clr.w   d2                                        ; $05e92
 		move.b  #$64,(MessageTimer).w                     ; $05e94
-		clr.w   (D_00958).w                               ; $05e9a
+		clr.w   (MuteFrameSfx).w                          ; $05e9a
 		cmpi.b  #$6,(DelayedSfx).w                        ; $05e9e
 		bne.w   L_05eae                                   ; $05ea4
-		move.w  #$1,(D_00958).w                           ; $05ea8
+		move.w  #$1,(MuteFrameSfx).w                      ; $05ea8
 L_05eae:
 		jsr     (FighterControl).l                        ; $05eae
 		lea.l   (L_00be0+2).w,a0                          ; $05eb4
@@ -252,7 +252,7 @@ L_05eae:
 		beq.w   L_05ec6                                   ; $05ebc
 		move.l  #PauseSpin,(a7)                           ; $05ec0
 L_05ec6:
-		tst.w   (D_00958).w                               ; $05ec6
+		tst.w   (MuteFrameSfx).w                          ; $05ec6
 		bne.w   L_05ed2                                   ; $05eca
 		jsr     (SfxFromAnimation).w                      ; $05ece
 L_05ed2:
@@ -262,26 +262,26 @@ L_05ed2:
 		lea.l   (D_05d0c).w,a0                            ; $05ede
 		move.b  (Difficulty).w,d2                         ; $05ee2
 		move.b  (a0,d2.w),(MessageTimer).w                ; $05ee6
-		move.b  (D_00694).w,(RequestedMessage).w          ; $05eec
+		move.b  (ResultMessage).w,(RequestedMessage).w    ; $05eec
 		jsr     (WaitMessage).l                           ; $05ef2
 		tst.b   (HumanCount).w                            ; $05ef8
 		beq.w   L_0609c                                   ; $05efc
 		clr.w   d0                                        ; $05f00
-		move.b  (D_008eb).w,d0                            ; $05f02
+		move.b  (ResultCase).w,d0                         ; $05f02
 		cmpi.b  #$1,d0                                    ; $05f06
 		beq.w   L_0609c                                   ; $05f0a
-		cmpi.b  #$6,(D_00694).w                           ; $05f0e
+		cmpi.b  #$6,(ResultMessage).w                     ; $05f0e
 		beq.w   L_05f22                                   ; $05f14
-		cmpi.b  #$9,(D_00694).w                           ; $05f18
+		cmpi.b  #$9,(ResultMessage).w                     ; $05f18
 		bne.w   L_06012                                   ; $05f1e
 L_05f22:
 		cmpi.b  #$2,(RoundNumber).w                       ; $05f22
 		blt.w   L_06012                                   ; $05f28
 		move.b  (HumanControlled).w,d0                    ; $05f2c
-		and.b   (D_0060a).w,d0                            ; $05f30
+		and.b   (HumanControlled+1).w,d0                  ; $05f30
 		eori.b  #$1,d0                                    ; $05f34
 		or.b    (LastPlayerMove).w,d0                     ; $05f38
-		or.b    (D_00821).w,d0                            ; $05f3c
+		or.b    (LastPlayerMove+1).w,d0                   ; $05f3c
 		beq.w   L_05fd0                                   ; $05f40
 		tst.b   (HumanControlled).w                       ; $05f44
 		beq.w   L_05f8a                                   ; $05f48
@@ -289,7 +289,7 @@ L_05f22:
 		bne.w   L_05f8a                                   ; $05f50
 		move.b  (PlayerScores).w,d0                       ; $05f54
 		lsl.w   #$8,d0                                    ; $05f58
-		move.b  (D_007d7).w,d0                            ; $05f5a
+		move.b  (PlayerScores+1).w,d0                     ; $05f5a
 		cmp.w   #$50,d0                                   ; $05f5e
 		bge.w   L_05f8a                                   ; $05f62
 		clr.b   (HumanControlled).w                       ; $05f66
@@ -300,16 +300,16 @@ L_05f22:
 		jsr     (WaitMessage).l                           ; $05f80
 		bra.w   L_06012                                   ; $05f86
 L_05f8a:
-		tst.b   (D_0060a).w                               ; $05f8a
+		tst.b   (HumanControlled+1).w                     ; $05f8a
 		beq.w   L_06012                                   ; $05f8e
-		tst.b   (D_00821).w                               ; $05f92
+		tst.b   (LastPlayerMove+1).w                      ; $05f92
 		bne.w   L_06012                                   ; $05f96
-		move.b  (D_007d9).w,d0                            ; $05f9a
+		move.b  (PlayerScores+3).w,d0                     ; $05f9a
 		lsl.w   #$8,d0                                    ; $05f9e
-		move.b  (D_007da).w,d0                            ; $05fa0
+		move.b  (PlayerScores+4).w,d0                     ; $05fa0
 		cmp.w   #$50,d0                                   ; $05fa4
 		bge.w   L_06012                                   ; $05fa8
-		clr.b   (D_0060a).w                               ; $05fac
+		clr.b   (HumanControlled+1).w                     ; $05fac
 		move.w  #$1,d2                                    ; $05fb0
 		jsr     (DrawIconPlain).l                         ; $05fb4
 		move.b  #$25,(RequestedMessage).w                 ; $05fba
@@ -318,7 +318,7 @@ L_05f8a:
 		bra.w   L_06012                                   ; $05fcc
 L_05fd0:
 		clr.b   (HumanControlled).w                       ; $05fd0
-		clr.b   (D_0060a).w                               ; $05fd4
+		clr.b   (HumanControlled+1).w                     ; $05fd4
 		clr.b   (HumanCount).w                            ; $05fd8
 		move.w  #$0,d2                                    ; $05fdc
 		jsr     (DrawIconPlain).l                         ; $05fe0
@@ -333,7 +333,7 @@ L_05fd0:
 L_06012:
 		move.b  (RoundClock).w,d0                         ; $06012
 		beq.w   L_0609c                                   ; $06016
-		move.b  d0,(D_0084c).w                            ; $0601a
+		move.b  d0,(MessageValue).w                       ; $0601a
 		jsr     (EraseSprites).l                          ; $0601e
 		jsr     (DrawFighters).l                          ; $06024
 		move.b  #$10,(RequestedMessage).w                 ; $0602a
@@ -348,7 +348,7 @@ L_06048:
 		jsr     (WaitMessage).l                           ; $06054
 L_0605a:
 		move.b  #$1,(ScoreAdd).w                          ; $0605a
-		clr.b   (D_007d5).w                               ; $06060
+		clr.b   (ScoreLock).w                             ; $06060
 		move.b  (FirstPlace).w,(CurrentFighter).w         ; $06064
 		move.b  (RoundClock).w,d0                         ; $0606a
 		beq.w   L_0609c                                   ; $0606e
@@ -366,18 +366,18 @@ L_0609c:
 		jsr     (WaitMessage).l                           ; $060a2
 		clr.w   d2                                        ; $060a8
 		clr.w   d1                                        ; $060aa
-		move.b  (D_008eb).w,d2                            ; $060ac
+		move.b  (ResultCase).w,d2                         ; $060ac
 		move.b  #$1,d1                                    ; $060b0
 		lea.l   (D_05cd0).w,a0                            ; $060b4
 		move.b  (a0,d2.w),d0                              ; $060b8
 		andi.b  #$7,d0                                    ; $060bc
 		bne.w   L_060d0                                   ; $060c0
-		move.b  (D_00693).w,d0                            ; $060c4
+		move.b  (HumansByPlace).w,d0                      ; $060c4
 		bne.w   L_0619e                                   ; $060c8
 		move.b  #$4,d1                                    ; $060cc
 L_060d0:
 		move.b  d1,(GameState).w                          ; $060d0
-		move.b  (D_008eb).w,d2                            ; $060d4
+		move.b  (ResultCase).w,d2                         ; $060d4
 		lea.l   (D_05cd0).w,a0                            ; $060d8
 		move.b  (a0,d2.w),d0                              ; $060dc
 		andi.w  #$7,d0                                    ; $060e0
@@ -396,7 +396,7 @@ L_060ec:
 		move.b  d3,(AiRowOffset).w                        ; $0610c
 		dbra    d2,L_060ec                                ; $06110
 		clr.w   d2                                        ; $06114
-		clr.b   (D_0060b).w                               ; $06116
+		clr.b   (HumanControlled+2).w                     ; $06116
 		move.b  #$80,(HofPlayer).w                        ; $0611a
 		move.b  #$ff,(RequestedMessage).w                 ; $06120
 		jsr     (UpdateJudge).l                           ; $06126
@@ -479,9 +479,9 @@ L_06212:
 		clr.w   d0                                        ; $06212
 		cmpi.b  #$6,(FighterPoints).w                     ; $06214
 		bge.w   L_06238                                   ; $0621a
-		cmpi.b  #$6,(D_007d3).w                           ; $0621e
+		cmpi.b  #$6,(FighterPoints+1).w                   ; $0621e
 		bge.w   L_06238                                   ; $06224
-		cmpi.b  #$6,(D_007d4).w                           ; $06228
+		cmpi.b  #$6,(FighterPoints+2).w                   ; $06228
 		bge.w   L_06238                                   ; $0622e
 		move.w  #$1,d0                                    ; $06232
 		bra.b   L_0623a                                   ; $06236
@@ -511,7 +511,7 @@ L_0625a:
 		clr.b   (a3,d1.w)                                 ; $0626c
 		clr.b   (PointsAwarded).w                         ; $06270
 		clr.b   (ScoreAdd).w                              ; $06274
-		clr.b   (D_007d5).w                               ; $06278
+		clr.b   (ScoreLock).w                             ; $06278
 		movem.l a0-a3,-(a7)                               ; $0627c
 		jsr     (AwardPoints).l                           ; $06280
 		jsr     (AddScore).l                              ; $06286
@@ -520,8 +520,8 @@ L_0625a:
 		subq.b  #$1,(BonusPlayer).w                       ; $06294
 		bpl.b   L_0625a                                   ; $06298
 		clr.b   (HitTaken).w                              ; $0629a
-		clr.b   (D_0080c).w                               ; $0629e
-		clr.b   (D_0080d).w                               ; $062a2
+		clr.b   (HitTaken+1).w                            ; $0629e
+		clr.b   (HitTaken+2).w                            ; $062a2
 		clr.w   d0                                        ; $062a6
 		jsr     (ClearMessage).l                          ; $062a8
 		clr.w   d2                                        ; $062ae
@@ -530,12 +530,12 @@ L_0625a:
 		jsr     (DrawIconPlain).l                         ; $062b8
 L_062be:
 		move.b  #$1,d2                                    ; $062be
-		tst.b   (D_0060a).w                               ; $062c2
+		tst.b   (HumanControlled+1).w                     ; $062c2
 		bne.w   L_062d0                                   ; $062c6
 		jsr     (DrawIconPlain).l                         ; $062ca
 L_062d0:
 		move.b  (HumanControlled).w,d0                    ; $062d0
-		or.b    (D_0060a).w,d0                            ; $062d4
+		or.b    (HumanControlled+1).w,d0                  ; $062d4
 		bne.w   L_06308                                   ; $062d8
 		clr.b   (RoundNumber).w                           ; $062dc
 		clr.b   (BoutsToBonus).w                          ; $062e0
@@ -579,11 +579,11 @@ L_0632e:
 L_06356:
 		move.b  d0,(GameState).w                          ; $06356
 		clr.b   (ScoredHit).w                             ; $0635a
-		clr.b   (D_0080f).w                               ; $0635e
-		clr.b   (D_00810).w                               ; $06362
+		clr.b   (ScoredHit+1).w                           ; $0635e
+		clr.b   (ScoredHit+2).w                           ; $06362
 		clr.b   (HitTaken).w                              ; $06366
-		clr.b   (D_0080c).w                               ; $0636a
-		clr.b   (D_0080d).w                               ; $0636e
+		clr.b   (HitTaken+1).w                            ; $0636a
+		clr.b   (HitTaken+2).w                            ; $0636e
 		andi.b  #$1,(BonusToggle).w                       ; $06372
 		eori.b  #$1,(BonusToggle).w                       ; $06378  alternate balls / bombs
 		addq.b  #$1,(Difficulty).w                        ; $0637e
@@ -595,7 +595,7 @@ L_06394:
 		jsr     (PlaceFighters).l                         ; $06394
 		jsr     (ClearHitMasks).l                         ; $0639a
 		clr.b   (LastKey).w                               ; $063a0
-		move.b  #$ff,(D_0084e).w                          ; $063a4
+		move.b  #$ff,(FirstAttacker).w                    ; $063a4
 L_063aa:
 		nop                                               ; $063aa
 		rts                                               ; $063ac
@@ -618,7 +618,7 @@ PlaceFighters:
 		clr.b   (HumanCount).w                            ; $063c4
 		clr.b   (TopFighter).w                            ; $063c8
 		move.b  #$1e,(PlayerIconFlash).w                  ; $063cc
-		move.b  #$1e,(D_008f7).w                          ; $063d2
+		move.b  #$1e,(PlayerIconFlash+1).w                ; $063d2
 		move.b  (HumanMask).w,d3                          ; $063d8
 L_063dc:
 		move.b  (a0,d2.w),d0                              ; $063dc
@@ -630,7 +630,7 @@ L_063e8:
 		dbra    d2,L_063dc                                ; $063ec
 		move.b  d3,(HumanMask).w                          ; $063f0
 		move.b  #$2,(CurrentFighter).w                    ; $063f4
-		lea.l   (D_0067f).w,a0                            ; $063fa
+		lea.l   (FighterFrame+2).w,a0                     ; $063fa
 		lea.l   (StartPositions).w,a1                     ; $063fe
 L_06402:
 		clr.w   d2                                        ; $06402
@@ -695,14 +695,14 @@ DrawPauseFighters:
 		jsr     (EraseSprites).l                          ; $064c8
 		move.b  #$2,(CurrentFighter).w                    ; $064ce
 		jsr     (DrawCurrentFighter).l                    ; $064d4
-		addi.b  #$68,(D_00682).w                          ; $064da
+		addi.b  #$68,(FighterX+2).w                       ; $064da
 		jsr     (DrawCurrentFighter).l                    ; $064e0
-		subi.b  #$68,(D_00682).w                          ; $064e6
+		subi.b  #$68,(FighterX+2).w                       ; $064e6
 		move.b  #$1,(CurrentFighter).w                    ; $064ec
 		jsr     (DrawCurrentFighter).l                    ; $064f2
-		addi.b  #$44,(D_00681).w                          ; $064f8
+		addi.b  #$44,(FighterX+1).w                       ; $064f8
 		jsr     (DrawCurrentFighter).l                    ; $064fe
-		subi.b  #$44,(D_00681).w                          ; $06504
+		subi.b  #$44,(FighterX+1).w                       ; $06504
 		move.b  #$0,(CurrentFighter).w                    ; $0650a
 		jsr     (DrawCurrentFighter).l                    ; $06510
 		addi.b  #$1e,(FighterX).w                         ; $06516
@@ -780,12 +780,12 @@ SwapScreens:
 		move.w  #$fa,d1                                   ; $065cc
 		jsr     (WaitRaster).l                            ; $065d0
 		clr.b   (FramesElapsed).w                         ; $065d6
-		clr.w   (D_00618).w                               ; $065da
+		clr.w   (TitleDisplay).w                          ; $065da
 		lea.l   (ScreenSetTable).l,a0                     ; $065de
-		eori.b  #$4,(D_00615).w                           ; $065e4
-		andi.b  #$4,(D_00615).w                           ; $065ea
+		eori.b  #$4,(ScreenToggle).w                      ; $065e4
+		andi.b  #$4,(ScreenToggle).w                      ; $065ea
 		clr.w   d0                                        ; $065f0
-		move.b  (D_00615).w,d0                            ; $065f2
+		move.b  (ScreenToggle).w,d0                       ; $065f2
 		move.l  (a0,d0.w),(ScreenBack).w                  ; $065f6
 		move.l  $8(a0,d0.w),(EraseList).w                 ; $065fc
 		move.l  (EraseList).w,(EraseListWrite).w          ; $06602
@@ -1009,7 +1009,7 @@ L_0690c:
 L_06928:
 		clr.w   d0                                        ; $06928
 		add.b   (HumanCount).w,d0                         ; $0692a
-		add.b   (D_0060a).w,d0                            ; $0692e
+		add.b   (HumanControlled+1).w,d0                  ; $0692e
 		cmpi.b  #$62,(a1)                                 ; $06932
 		beq.w   L_06960                                   ; $06936
 		move.w  #$4,d0                                    ; $0693a
@@ -1072,18 +1072,18 @@ L_06a00:
 		clr.w   d2                                        ; $06a04
 L_06a06:
 		move.b  d1,(HumanControlled).w                    ; $06a06
-		move.b  d2,(D_0060a).w                            ; $06a0a
-		move.b  #$1,(D_00939).w                           ; $06a0e
+		move.b  d2,(HumanControlled+1).w                  ; $06a0a
+		move.b  #$1,(StartFromKeys).w                     ; $06a0e
 		clr.b   (KeyDelay).w                              ; $06a14
 		clr.b   (LastKey).w                               ; $06a18
-		clr.b   (D_00987).w                               ; $06a1c
+		clr.b   (LastKey+1).w                             ; $06a1c
 		jmp     (L_06a4a).l                               ; $06a20
 L_06a26:
 		clr.b   (KeyDelay).w                              ; $06a26
 		clr.b   (LastKey).w                               ; $06a2a
 L_06a2e:
 		move.b  (HumanControlled).w,d0                    ; $06a2e
-		or.b    (D_0060a).w,d0                            ; $06a32
+		or.b    (HumanControlled+1).w,d0                  ; $06a32
 		bne.w   L_06a4a                                   ; $06a36
 		btst.b  #$4,(Joy1State).w                         ; $06a3a
 		bne.b   L_06a00                                   ; $06a40

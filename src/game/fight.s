@@ -47,14 +47,14 @@ CodeMessageFrame:
 L_01ec8:
 		jsr     (UpdateJudge).l                           ; $01ec8
 L_01ece:
-		move.w  #$0,(D_0062e).w                           ; $01ece
+		move.w  #$0,(TextPlaneMask).w                     ; $01ece
 		cmpi.w  #$14,(CodeMsgTimer).w                     ; $01ed4
 		ble.w   L_01f0e                                   ; $01eda
 		move.w  (CodeMsgNumber).w,d0                      ; $01ede
 		lea.l   (CodeMsgColours).l,a0                     ; $01ee2
 		cmpi.b  #$f,(a0,d0.w)                             ; $01ee8
 		beq.w   L_01f08                                   ; $01eee
-		move.w  #$ffff,(D_0062e).w                        ; $01ef2
+		move.w  #$ffff,(TextPlaneMask).w                  ; $01ef2
 		jsr     (SlantShadows).l                          ; $01ef8
 		jsr     (ShowCodeMessage).l                       ; $01efe
 		bra.w   L_01f14                                   ; $01f04
@@ -100,16 +100,16 @@ L_01f62:
 L_01f76:
 		movea.l d0,a0                                     ; $01f76
 		move.w  #$258,(CharBase).w                        ; $01f78
-		move.w  #$a0,(D_00950).w                          ; $01f7e
+		move.w  #$a0,(TextLineBytes).w                    ; $01f7e
 L_01f84:
-		move.w  (CharBase).w,(D_00956).w                  ; $01f84
+		move.w  (CharBase).w,(CodeMsgLine).w              ; $01f84
 		clr.w   d2                                        ; $01f8a
 L_01f8c:
 		clr.w   d0                                        ; $01f8c
 		move.b  (a0)+,d0                                  ; $01f8e
 		cmpi.b  #$9c,d0                                   ; $01f90
 		bne.w   L_01fa6                                   ; $01f94
-		move.w  (D_00956).w,d1                            ; $01f98
+		move.w  (CodeMsgLine).w,d1                        ; $01f98
 		addi.w  #$28,d1                                   ; $01f9c
 		move.w  d1,(CharBase).w                           ; $01fa0
 		bra.b   L_01f84                                   ; $01fa4
@@ -125,16 +125,16 @@ L_01fba:
 		bne.w   L_01fd8                                   ; $01fbe
 		move.b  (PlayerScores).w,d7                       ; $01fc2
 		lsl.w   #$8,d7                                    ; $01fc6
-		move.b  (D_007d7).w,d7                            ; $01fc8
+		move.b  (PlayerScores+1).w,d7                     ; $01fc8
 		jsr     (PrintBeltNameAt).l                       ; $01fcc
 		addi.w  #$8,d2                                    ; $01fd2
 		bra.b   L_01f8c                                   ; $01fd6
 L_01fd8:
 		cmpi.w  #$a0,d0                                   ; $01fd8
 		bne.w   L_01ff6                                   ; $01fdc
-		move.b  (D_007d9).w,d7                            ; $01fe0
+		move.b  (PlayerScores+3).w,d7                     ; $01fe0
 		lsl.w   #$8,d7                                    ; $01fe4
-		move.b  (D_007da).w,d7                            ; $01fe6
+		move.b  (PlayerScores+4).w,d7                     ; $01fe6
 		jsr     (PrintBeltNameAt).l                       ; $01fea
 		addi.w  #$8,d2                                    ; $01ff0
 		bra.b   L_01f8c                                   ; $01ff4

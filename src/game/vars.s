@@ -18,11 +18,7 @@ GameEntry:
 FrameCounter:
 		dc.b	$00	; $00608
 HumanControlled:
-		dc.b	$00	; $00609
-D_0060a:
-		dc.b	$00	; $0060a
-D_0060b:
-		dc.b	$00	; $0060b
+		dc.b	$00,$00,$00	; $00609
 HumanCount:
 		dc.b	$00	; $0060c
 HumanMask:
@@ -39,33 +35,33 @@ MusicSlowFlag:
 		dc.b	$00	; $00612
 RippleColour:
 		dc.b	$00,$00	; $00613
-D_00615:
+ScreenToggle:
 		dc.b	$00	; $00615
-D_00616:
+InVBlank:
 		dc.b	$00	; $00616
 JudgeRobe:
 		dc.b	$00	; $00617
-D_00618:
+TitleDisplay:
 		dc.b	$00,$00,$00,$00	; $00618
 ShadowColour:
 		dc.b	$00,$00	; $0061c
-D_0061e:
+BeltColourWhite:
 		dc.b	$00,$00	; $0061e
-D_00620:
+BeltColourRed:
 		dc.b	$00,$00	; $00620
-D_00622:
+BeltColourBlue:
 		dc.b	$00,$00	; $00622
-D_00624:
+FightColour1:
 		dc.b	$00,$00	; $00624
 MusicVolume:
 		dc.b	$00,$00	; $00626
 RudeCount:
 		dc.b	$00,$00	; $00628
-D_0062a:
+TitleGerman:
 		dc.b	$00,$00	; $0062a
-D_0062c:
+Unused062C:
 		dc.b	$00,$00	; $0062c
-D_0062e:
+TextPlaneMask:
 		dc.b	$00,$00	; $0062e
 FilterOff:
 		dc.b	$00,$00	; $00630
@@ -79,13 +75,13 @@ EraseList:
 		dc.b	$00,$00,$00,$00	; $0063c
 EraseListWrite:
 		dc.b	$00,$00,$00,$00	; $00640
-D_00644:
+VBlankScreen:
 		dc.b	$00,$00,$00,$00	; $00644
 PausedPC:
 		dc.b	$00,$00,$00,$00	; $00648
 WarmStartMagic:
 		dc.b	$00,$00,$00,$00	; $0064c
-D_00650:
+GameVariables:
 		dc.b	$00,$00	; $00650
 AiRowOffset:
 		dc.b	$00	; $00652
@@ -110,23 +106,11 @@ ThisFighter:
 HitBand:
 		dc.b	$00	; $0067c
 FighterFrame:
-		dc.b	$00	; $0067d
-D_0067e:
-		dc.b	$00	; $0067e
-D_0067f:
-		dc.b	$00	; $0067f
+		dc.b	$00,$00,$00	; $0067d
 FighterX:
-		dc.b	$00	; $00680
-D_00681:
-		dc.b	$00	; $00681
-D_00682:
-		dc.b	$00	; $00682
+		dc.b	$00,$00,$00	; $00680
 FighterFacing:
-		dc.b	$00	; $00683
-D_00684:
-		dc.b	$00	; $00684
-D_00685:
-		dc.b	$00	; $00685
+		dc.b	$00,$00,$00	; $00683
 OtherFighter:
 		dc.b	$00,$00,$00,$00	; $00686
 RangeCoarse:
@@ -139,17 +123,17 @@ ThisRefX:
 		dc.b	$00	; $0068d
 OtherRefX:
 		dc.b	$00	; $0068e
-D_0068f:
+RangeFighter:
 		dc.b	$00	; $0068f
-D_00690:
+RangeTarget:
 		dc.b	$00	; $00690
 RequestedMessage:
 		dc.b	$00	; $00691
 MessageNumber:
 		dc.b	$00	; $00692
-D_00693:
+HumansByPlace:
 		dc.b	$00	; $00693
-D_00694:
+ResultMessage:
 		dc.b	$00	; $00694
 FirstPlace:
 		dc.b	$00	; $00695
@@ -171,15 +155,15 @@ BombsRunning:
 		dc.b	$00	; $006a0
 ObjectIndex:
 		dc.b	$00	; $006a1
-D_006a2:
+BallHitSfxHold:
 		dc.b	$00	; $006a2
-D_006a3:
+BounceSfxHold:
 		dc.b	$00	; $006a3
 BonusToggle:
 		dc.b	$00	; $006a4
 BonusPlayerHit:
 		dc.b	$00	; $006a5
-D_006a6:
+ShieldShown:
 		dc.b	$00	; $006a6
 ObjHitBody:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006a7
@@ -188,61 +172,25 @@ ObjHitShield:
 ObjYFrac:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006bb
 ObjY:
-		dc.b	$00,$00,$00,$00	; $006c5
-D_006c9:
-		dc.b	$00,$00,$00,$00,$00,$00	; $006c9
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006c5
 ObjVYFrac:
-		dc.b	$00,$00,$00,$00	; $006cf
-D_006d3:
-		dc.b	$00,$00,$00,$00,$00,$00	; $006d3
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006cf
 ObjVY:
-		dc.b	$00,$00,$00,$00	; $006d9
-D_006dd:
-		dc.b	$00,$00,$00,$00,$00,$00	; $006dd
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006d9
 ObjXFrac:
-		dc.b	$00,$00,$00,$00	; $006e3
-D_006e7:
-		dc.b	$00,$00,$00,$00,$00,$00	; $006e7
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006e3
 ObjX:
-		dc.b	$00,$00,$00,$00	; $006ed
-D_006f1:
-		dc.b	$00,$00,$00,$00,$00,$00	; $006f1
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006ed
 ObjVX:
-		dc.b	$00,$00,$00,$00	; $006f7
-D_006fb:
-		dc.b	$00,$00,$00,$00,$00,$00	; $006fb
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $006f7
 ObjVXFrac:
-		dc.b	$00,$00,$00,$00	; $00701
-D_00705:
-		dc.b	$00,$00,$00,$00,$00,$00	; $00705
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00701
 ObjFlags:
-		dc.b	$00	; $0070b
-D_0070c:
-		dc.b	$00	; $0070c
-D_0070d:
-		dc.b	$00	; $0070d
-D_0070e:
-		dc.b	$00	; $0070e
-D_0070f:
-		dc.b	$00	; $0070f
-D_00710:
-		dc.b	$00	; $00710
-D_00711:
-		dc.b	$00	; $00711
-D_00712:
-		dc.b	$00	; $00712
-D_00713:
-		dc.b	$00	; $00713
-D_00714:
-		dc.b	$00	; $00714
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0070b
 ObjGravity:
-		dc.b	$00,$00,$00,$00	; $00715
-D_00719:
-		dc.b	$00,$00,$00,$00,$00,$00	; $00719
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00715
 ObjFloor:
-		dc.b	$00,$00,$00,$00	; $0071f
-D_00723:
-		dc.b	$00,$00,$00,$00,$00,$00	; $00723
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0071f
 ObjType:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00729
 ObjSpin:
@@ -250,9 +198,7 @@ ObjSpin:
 ObjBounces:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0073d
 BombState:
-		dc.b	$00	; $00747
-D_00748:
-		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00748
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00747
 FuseBurnt:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00751
 FuseDelay:
@@ -270,11 +216,7 @@ BombInterval:
 BombTimer:
 		dc.b	$00	; $007cb
 PauseStep:
-		dc.b	$00	; $007cc
-D_007cd:
-		dc.b	$00	; $007cd
-D_007ce:
-		dc.b	$00	; $007ce
+		dc.b	$00,$00,$00	; $007cc
 RoundNumber:
 		dc.b	$00	; $007cf
 AttackType:
@@ -282,26 +224,16 @@ AttackType:
 MessageTimer:
 		dc.b	$00	; $007d1
 FighterPoints:
-		dc.b	$00	; $007d2
-D_007d3:
-		dc.b	$00	; $007d3
-D_007d4:
-		dc.b	$00	; $007d4
-D_007d5:
+		dc.b	$00,$00,$00	; $007d2
+ScoreLock:
 		dc.b	$00	; $007d5
 PlayerScores:
-		dc.b	$00	; $007d6
-D_007d7:
-		dc.b	$00,$00	; $007d7
-D_007d9:
-		dc.b	$00	; $007d9
-D_007da:
-		dc.b	$00,$00,$00,$00,$00	; $007da
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $007d6
 RoundClock:
 		dc.b	$00	; $007df
-D_007e0:
+VBlankCount:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $007e0
-D_007ed:
+TurnedRound:
 		dc.b	$00,$00,$00,$00,$00,$00	; $007ed
 RequestedMove:
 		dc.b	$00,$00,$00	; $007f3
@@ -311,26 +243,18 @@ MoveFirstStep:
 		dc.b	$00,$00,$00	; $007f9
 CurrentMove:
 		dc.b	$00,$00,$00	; $007fc
-D_007ff:
+MoveHeld:
 		dc.b	$00,$00,$00	; $007ff
 HoldCounter:
 		dc.b	$00,$00,$00	; $00802
-D_00805:
+MoveHalted:
 		dc.b	$00,$00,$00	; $00805
-D_00808:
+StopPoint:
 		dc.b	$00,$00,$00	; $00808
 HitTaken:
-		dc.b	$00	; $0080b
-D_0080c:
-		dc.b	$00	; $0080c
-D_0080d:
-		dc.b	$00	; $0080d
+		dc.b	$00,$00,$00	; $0080b
 ScoredHit:
-		dc.b	$00	; $0080e
-D_0080f:
-		dc.b	$00	; $0080f
-D_00810:
-		dc.b	$00	; $00810
+		dc.b	$00,$00,$00	; $0080e
 IdleCounter:
 		dc.b	$00,$00,$00	; $00811
 OnFloor:
@@ -339,12 +263,10 @@ Attacking:
 		dc.b	$00,$00,$00	; $00817
 StepFlags:
 		dc.b	$00,$00,$00	; $0081a
-D_0081d:
+PrevStepFlags:
 		dc.b	$00,$00,$00	; $0081d
 LastPlayerMove:
-		dc.b	$00	; $00820
-D_00821:
-		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $00821
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00820
 TopFighter:
 		dc.b	$00	; $00829
 HofDrawOrder:
@@ -377,11 +299,11 @@ ScoreLow:
 		dc.b	$00,$00,$00,$00	; $00846
 JoyValue:
 		dc.b	$00,$00	; $0084a
-D_0084c:
+MessageValue:
 		dc.b	$00	; $0084c
 BoutsToBonus:
 		dc.b	$00	; $0084d
-D_0084e:
+FirstAttacker:
 		dc.b	$00,$00	; $0084e
 Joy1State:
 		dc.b	$00	; $00850
@@ -405,15 +327,15 @@ EntryLetter:
 		dc.b	$00	; $00861
 SlowTimer:
 		dc.b	$00,$00	; $00862
-D_00864:
+SfxLastFrame:
 		dc.b	$00,$00,$00	; $00864
-D_00867:
+SfxPick:
 		dc.b	$00	; $00867
-D_00868:
+SfxFrame:
 		dc.b	$00,$00	; $00868
-D_0086a:
+SfxStepFlags:
 		dc.b	$00	; $0086a
-D_0086b:
+SfxFighterLoop:
 		dc.b	$00,$00,$00	; $0086b
 DelayedSfxTimer:
 		dc.b	$00	; $0086e
@@ -427,25 +349,19 @@ JudgeColumn:
 		dc.b	$00	; $00874
 BubbleColumn:
 		dc.b	$00	; $00875
-D_00876:
-		dc.b	$00,$00	; $00876
-D_00878:
-		dc.b	$00	; $00878
-D_00879:
-		dc.b	$00,$00	; $00879
-D_0087b:
-		dc.b	$00	; $0087b
-D_0087c:
-		dc.b	$00,$00	; $0087c
-D_0087e:
-		dc.b	$00	; $0087e
-D_0087f:
+SpanLeft:
+		dc.b	$00,$00,$00	; $00876
+SpanRight:
+		dc.b	$00,$00,$00	; $00879
+SpanWidth:
+		dc.b	$00,$00,$00	; $0087c
+GapStart:
 		dc.b	$00	; $0087f
-D_00880:
+GapWidth:
 		dc.b	$00	; $00880
-D_00881:
+MsgCharCount:
 		dc.b	$00	; $00881
-D_00882:
+NameCharIndex:
 		dc.b	$00,$00	; $00882
 TextDoubleHeight:
 		dc.b	$00	; $00884
@@ -453,25 +369,23 @@ TextRow:
 		dc.b	$00	; $00885
 TextColumn:
 		dc.b	$00	; $00886
-D_00887:
+LastChar:
 		dc.b	$00	; $00887
-D_00888:
+SavedTextRow:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00888
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $00898
-D_008a1:
+DustTimer:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $008a1
-D_008a9:
+DustX:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $008a9
-D_008b9:
+DustIndex:
 		dc.b	$00	; $008b9
 HitPairIndex:
 		dc.b	$00	; $008ba
 PopupTimer:
 		dc.b	$00,$00,$00	; $008bb
 DownTimer:
-		dc.b	$00,$00	; $008be
-D_008c0:
-		dc.b	$00	; $008c0
+		dc.b	$00,$00,$00	; $008be
 StarPhase:
 		dc.b	$00,$00,$00	; $008c1
 PopupValue:
@@ -494,7 +408,7 @@ FuseLength:
 		dc.b	$00	; $008d7
 BonusFallMove:
 		dc.b	$00,$00	; $008d8
-D_008da:
+BonusStartMove:
 		dc.b	$00,$00,$00	; $008da
 ShieldSprite:
 		dc.b	$00	; $008dd
@@ -512,23 +426,21 @@ BombsRoundCount:
 		dc.b	$00	; $008e9
 JudgeDustCount:
 		dc.b	$00	; $008ea
-D_008eb:
+ResultCase:
 		dc.b	$00	; $008eb
 SavedX:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00	; $008ec
 PauseKeyDelay:
 		dc.b	$00	; $008f5
 PlayerIconFlash:
-		dc.b	$00	; $008f6
-D_008f7:
-		dc.b	$00	; $008f7
+		dc.b	$00,$00	; $008f6
 AiInAttract:
 		dc.b	$00	; $008f8
 HofEntryRow:
 		dc.b	$00	; $008f9
 HofTopRow:
 		dc.b	$00	; $008fa
-D_008fb:
+FighterLoop:
 		dc.b	$00	; $008fb
 HoldAtCheck:
 		dc.b	$00,$00,$00	; $008fc
@@ -538,9 +450,9 @@ AiAggression:
 		dc.b	$00	; $00900
 AiTargetMode:
 		dc.b	$00	; $00901
-D_00902:
+MusicSlowCount:
 		dc.b	$00	; $00902
-D_00903:
+Unused0903:
 		dc.b	$00	; $00903
 JudgeSpaceMap:
 		dcb.b	40,0			; $00904-$0092b
@@ -548,25 +460,21 @@ TextColour:
 		dc.b	$00	; $0092c
 PanelColour:
 		dc.b	$00	; $0092d
-D_0092e:
+RandomIndex:
 		dc.b	$00,$00	; $0092e
 FrameCount:
 		dc.b	$00,$00,$00,$00,$00	; $00930
 CharColour:
 		dc.b	$00	; $00935
 EntryName:
-		dc.b	$00	; $00936
-D_00937:
-		dc.b	$00	; $00937
-D_00938:
-		dc.b	$00	; $00938
-D_00939:
+		dc.b	$00,$00,$00	; $00936
+StartFromKeys:
 		dc.b	$00,$00,$00	; $00939
-D_0093c:
+CharLinesLeft:
 		dc.b	$00,$00	; $0093c
-D_0093e:
+DrawingFighter:
 		dc.b	$00,$00	; $0093e
-D_00940:
+DrawingFrame:
 		dc.b	$00,$00	; $00940
 BorderPhase:
 		dc.b	$00,$00	; $00942
@@ -582,15 +490,15 @@ PauseFlag:
 		dc.b	$00,$00	; $0094c
 SfxBusy:
 		dc.b	$00,$00	; $0094e
-D_00950:
+TextLineBytes:
 		dc.b	$00,$00	; $00950
 CodeMsgTimer:
 		dc.b	$00,$00	; $00952
 CodeMsgNumber:
 		dc.b	$00,$00	; $00954
-D_00956:
+CodeMsgLine:
 		dc.b	$00,$00	; $00956
-D_00958:
+MuteFrameSfx:
 		dc.b	$00,$00,$00,$00,$00,$00	; $00958
 FadeDelay:
 		dc.b	$00,$00	; $0095e
@@ -618,33 +526,19 @@ HelpCycleTimer:
 		dc.b	$00,$00	; $00974
 LastKeys4:
 		dc.b	$00,$00,$00,$00	; $00976
-D_0097a:
+LastRawKey:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0097a
 LastKey:
-		dc.b	$00	; $00986
-D_00987:
-		dc.b	$00,$00,$00,$00,$00,$00,$00	; $00987
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $00986
 HofScoreHigh:
-		dcb.b	50,0			; $0098e-$009bf
-D_009c0:
-		dc.b	$00	; $009c0
+		dcb.b	51,0			; $0098e-$009c0
 HofScoreLow:
-		dcb.b	50,0			; $009c1-$009f2
-D_009f3:
-		dc.b	$00	; $009f3
+		dcb.b	51,0			; $009c1-$009f3
 HofNewFlag:
-		dcb.b	50,0			; $009f4-$00a25
-D_00a26:
-		dc.b	$00	; $00a26
+		dcb.b	51,0			; $009f4-$00a26
 HofInitial1:
-		dcb.b	50,0			; $00a27-$00a58
-D_00a59:
-		dc.b	$00	; $00a59
+		dcb.b	51,0			; $00a27-$00a59
 HofInitial2:
-		dcb.b	50,0			; $00a5a-$00a8b
-D_00a8c:
-		dc.b	$00	; $00a8c
+		dcb.b	51,0			; $00a5a-$00a8c
 HofInitial3:
-		dcb.b	50,0			; $00a8d-$00abe
-D_00abf:
-		dc.b	$00	; $00abf
+		dcb.b	51,0			; $00a8d-$00abf

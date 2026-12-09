@@ -85,10 +85,10 @@ UpdateCopperList:
 		clr.w   d0                                        ; $00ec8
 		move.b  (RippleColour).w,d0                       ; $00eca
 		move.w  (a0,d0.w),(D_00daa).w                     ; $00ece
-		move.w  (D_0061e).w,(D_00e4e).w                   ; $00ed4
-		move.w  (D_00620).w,(D_00e52).w                   ; $00eda
-		move.w  (D_00622).w,(D_00e42).w                   ; $00ee0
-		move.w  (D_00624).w,(D_00e22).w                   ; $00ee6
+		move.w  (BeltColourWhite).w,(D_00e4e).w           ; $00ed4
+		move.w  (BeltColourRed).w,(D_00e52).w             ; $00eda
+		move.w  (BeltColourBlue).w,(D_00e42).w            ; $00ee0
+		move.w  (FightColour1).w,(D_00e22).w              ; $00ee6
 		move.w  (ShadowColour).w,(D_00e62).w              ; $00eec
 		rts                                               ; $00ef2
 
@@ -145,7 +145,7 @@ VBlank:
 		move.w  #$20,$dff09c.l                            ; $00f92
 		move.w  #$2200,sr                                 ; $00f9a
 		clr.w   (D_015d8).l                               ; $00f9e
-		move.b  #$1,(D_00616).w                           ; $00fa4
+		move.b  #$1,(InVBlank).w                          ; $00fa4
 		addq.b  #$1,(FrameCounter).w                      ; $00faa
 		bne.w   L_00fb6                                   ; $00fae
 		addq.b  #$1,(SlowTimer).w                         ; $00fb2
@@ -157,10 +157,10 @@ L_00fc2:
 		jsr     (SfxStartQueued).l                        ; $00fc2
 		jsr     (MusicTick).l                             ; $00fc8
 		jsr     (SetBitplanePointers).w                   ; $00fce
-		move.l  (ScreenFront).w,(D_00644).w               ; $00fd2
+		move.l  (ScreenFront).w,(VBlankScreen).w          ; $00fd2
 		jsr     (UpdateCopperList).w                      ; $00fd8
 		jsr     (ReadKeyboard).l                          ; $00fdc
-		tst.w   (D_00618).w                               ; $00fe2
+		tst.w   (TitleDisplay).w                          ; $00fe2
 		beq.w   L_0100e                                   ; $00fe6
 		move.l  #CopperTitle,$dff080.l                    ; $00fea
 		tst.w   $dff088.l                                 ; $00ff4
@@ -184,7 +184,7 @@ L_01030:
 		move.l  #PauseSpin,$3e(a7)                        ; $01044  freeze the foreground (pause)
 L_0104c:
 		nop                                               ; $0104c
-		tst.b   (D_00939).w                               ; $0104e
+		tst.b   (StartFromKeys).w                         ; $0104e
 		beq.w   L_010a4                                   ; $01052
 		cmpi.b  #$8,(GameState).w                         ; $01056
 		bne.w   L_0108a                                   ; $0105c
@@ -192,12 +192,12 @@ L_0104c:
 		tst.w   $dff088.l                                 ; $0106a
 		movem.l (Palette).l,d0-d7                         ; $01070
 		movem.l d0-d7,$dff180.l                           ; $01078
-		move.w  #$1,(D_00618).w                           ; $01080
+		move.w  #$1,(TitleDisplay).w                      ; $01080
 		bra.w   L_0108c                                   ; $01086
 L_0108a:
 		nop                                               ; $0108a
 L_0108c:
-		move.b  #$0,(D_00616).w                           ; $0108c
+		move.b  #$0,(InVBlank).w                          ; $0108c
 		movea.l #$500,a7                                  ; $01092
 		move.l  #SoftRestart,-(a7)                        ; $01098
 		move.w  #$2000,-(a7)                              ; $0109e
@@ -211,7 +211,7 @@ L_010a4:
 		bra.w   L_011fe                                   ; $010c4
 L_010c8:
 		nop                                               ; $010c8
-		tst.w   (D_00618).w                               ; $010ca
+		tst.w   (TitleDisplay).w                          ; $010ca
 		bne.w   L_011fe                                   ; $010ce
 		move.l  #CopperGame,$dff080.l                     ; $010d2
 		nop                                               ; $010dc
@@ -222,7 +222,7 @@ L_010c8:
 		subq.b  #$1,(PauseKeyDelay).w                     ; $010ee
 L_010f2:
 		addq.b  #$1,(FramesElapsed).w                     ; $010f2
-		addq.b  #$1,(D_007e0).w                           ; $010f6
+		addq.b  #$1,(VBlankCount).w                       ; $010f6
 		addq.b  #$1,(EntryRepeat).w                       ; $010fa
 		lea.l   (PopupTimer).w,a0                         ; $010fe
 		move.w  #$2,d1                                    ; $01102
@@ -243,13 +243,13 @@ L_01128:
 		lea.l   $1(a0),a0                                 ; $01128
 		dbra    d1,L_01106                                ; $0112c
 		clr.w   d1                                        ; $01130
-		tst.b   (D_006a2).w                               ; $01132
+		tst.b   (BallHitSfxHold).w                        ; $01132
 		beq.w   L_0113e                                   ; $01136
-		subq.b  #$1,(D_006a2).w                           ; $0113a
+		subq.b  #$1,(BallHitSfxHold).w                    ; $0113a
 L_0113e:
-		tst.b   (D_006a3).w                               ; $0113e
+		tst.b   (BounceSfxHold).w                         ; $0113e
 		beq.w   L_0114a                                   ; $01142
-		subq.b  #$1,(D_006a3).w                           ; $01146
+		subq.b  #$1,(BounceSfxHold).w                     ; $01146
 L_0114a:
 		tst.b   (DelayedSfxTimer).w                       ; $0114a
 		beq.w   L_01166                                   ; $0114e
@@ -302,7 +302,7 @@ L_011fc:
 L_011fe:
 		nop                                               ; $011fe
 		movem.l (a7)+,d0-d7/a0-a6                         ; $01200
-		move.b  #$0,(D_00616).w                           ; $01204
+		move.b  #$0,(InVBlank).w                          ; $01204
 		rte                                               ; $0120a
 ; --- VBlankTitle: called from VBlank
 VBlankTitle:

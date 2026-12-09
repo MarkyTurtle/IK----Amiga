@@ -35,7 +35,7 @@ L_017b8:
 		nop                                               ; $017b8
 		movea.l #$500,a7                                  ; $017ba
 		move.w  #$2700,sr                                 ; $017c0
-		clr.b   (D_00616).w                               ; $017c4
+		clr.b   (InVBlank).w                              ; $017c4
 		movem.l (Palette).l,d0-d7                         ; $017c8
 		movem.l d0-d7,$dff180.l                           ; $017d0
 		movem.l d0-d7,(PaletteWork).l                     ; $017d8
@@ -96,21 +96,21 @@ L_01856:
 		move.b  #$1,(MusicEnabled).w                      ; $018bc
 L_018c2:
 		clr.b   (HumanControlled).w                       ; $018c2
-		clr.b   (D_0060a).w                               ; $018c6
-		clr.b   (D_0060b).w                               ; $018ca
+		clr.b   (HumanControlled+1).w                     ; $018c6
+		clr.b   (HumanControlled+2).w                     ; $018ca
 		move.b  #$2,(GameSpeed).w                         ; $018ce
 		clr.b   (RippleColour).w                          ; $018d4
 		move.w  #$333,(ShadowColour).w                    ; $018d8
 		clr.w   (RudeCount).w                             ; $018de
-		clr.w   (D_0062a).w                               ; $018e2
+		clr.w   (TitleGerman).w                           ; $018e2
 		clr.b   (JudgeRobe).w                             ; $018e6
 		clr.w   (Language).w                              ; $018ea
-		move.w  #$ffff,(D_0062e).w                        ; $018ee
+		move.w  #$ffff,(TextPlaneMask).w                  ; $018ee
 		clr.l   (D_1c1dc).l                               ; $018f4
 		clr.w   (D_1c1e0).l                               ; $018fa
 		clr.l   (D_1c5dc).l                               ; $01900
 		clr.w   (D_1c5e0).l                               ; $01906
-		move.l  #$78000,(D_00644).w                       ; $0190c
+		move.l  #$78000,(VBlankScreen).w                  ; $0190c
 		move.l  #SoftRestart,(PausedPC).w                 ; $01914
 		jsr     (ClearGameVariables).l                    ; $0191c
 		jsr     (MusicOn).w                               ; $01922
@@ -164,8 +164,8 @@ StartDisplay:
 		clr.w   (FilterOff).w                             ; $019d4
 		clr.b   (FrameCounter).w                          ; $019d8
 		clr.b   (FramesElapsed).w                         ; $019dc
-		clr.w   (D_0062a).w                               ; $019e0
-		clr.w   (D_0062c).w                               ; $019e4
+		clr.w   (TitleGerman).w                           ; $019e0
+		clr.w   (Unused062C).w                            ; $019e4
 		movem.l (Palette).l,d0-d7                         ; $019e8
 		movem.l d0-d7,$dff180.l                           ; $019f0
 		move.l  #$78000,(ScreenFront).w                   ; $019f8

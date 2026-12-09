@@ -81,10 +81,10 @@ L_0132e:
 MusicTick:
 		tst.b   (MusicSlowFlag).w                         ; $0133c
 		beq.w   L_01358                                   ; $01340
-		addq.b  #$1,(D_00902).w                           ; $01344
-		cmpi.b  #$6,(D_00902).w                           ; $01348
+		addq.b  #$1,(MusicSlowCount).w                    ; $01344
+		cmpi.b  #$6,(MusicSlowCount).w                    ; $01348
 		blt.w   L_01358                                   ; $0134e
-		clr.b   (D_00902).w                               ; $01352
+		clr.b   (MusicSlowCount).w                        ; $01352
 		bra.b   L_01366                                   ; $01356
 L_01358:
 		tst.b   (MusicEnabled).w                          ; $01358
@@ -131,27 +131,27 @@ SfxFromAnimation:
 		clr.w   d2                                        ; $013fa
 		tst.b   (SfxEnabled).w                            ; $013fc
 		beq.w   L_0145a                                   ; $01400
-		move.b  #$2,(D_0086b).w                           ; $01404
-		move.b  #$ff,(D_00867).w                          ; $0140a
+		move.b  #$2,(SfxFighterLoop).w                    ; $01404
+		move.b  #$ff,(SfxPick).w                          ; $0140a
 L_01410:
 		clr.w   d2                                        ; $01410
-		move.b  (D_0086b).w,d2                            ; $01412
+		move.b  (SfxFighterLoop).w,d2                     ; $01412
 		lea.l   (FighterFrame).w,a0                       ; $01416
 		move.b  (a0,d2.w),d0                              ; $0141a
-		lea.l   (D_00864).w,a0                            ; $0141e
+		lea.l   (SfxLastFrame).w,a0                       ; $0141e
 		move.b  (a0,d2.w),d3                              ; $01422
 		move.b  d0,(a0,d2.w)                              ; $01426
 		cmp.b   d3,d0                                     ; $0142a
 		beq.w   L_01446                                   ; $0142c
-		move.b  d0,(D_00868).w                            ; $01430
+		move.b  d0,(SfxFrame).w                           ; $01430
 		lea.l   (StepFlags).w,a0                          ; $01434
 		move.b  (a0,d2.w),d0                              ; $01438
-		move.b  d0,(D_0086a).w                            ; $0143c
+		move.b  d0,(SfxStepFlags).w                       ; $0143c
 		jsr     (PickFrameSfx).l                          ; $01440
 L_01446:
-		subq.b  #$1,(D_0086b).w                           ; $01446
+		subq.b  #$1,(SfxFighterLoop).w                    ; $01446
 		bpl.b   L_01410                                   ; $0144a
-		move.b  (D_00867).w,d1                            ; $0144c
+		move.b  (SfxPick).w,d1                            ; $0144c
 		bmi.w   L_0145a                                   ; $01450
 		jsr     (PlaySfx).l                               ; $01454
 L_0145a:
@@ -189,7 +189,7 @@ D_014d3:
 ; Called from SfxFromAnimation
 PickFrameSfx:
 		clr.w   d2                                        ; $014e6
-		move.b  (D_00868).w,d0                            ; $014e8
+		move.b  (SfxFrame).w,d0                           ; $014e8
 L_014ec:
 		lea.l   (SfxEventTable).w,a0                      ; $014ec
 		cmp.b   (a0,d2.w),d0                              ; $014f0
@@ -199,7 +199,7 @@ L_014ec:
 		blt.b   L_014ec                                   ; $014fe
 		jmp     (L_01598).l                               ; $01500
 L_01506:
-		move.b  (D_0086b).w,d1                            ; $01506
+		move.b  (SfxFighterLoop).w,d1                     ; $01506
 		lea.l   (ScoredHit).w,a0                          ; $0150a
 		tst.b   (a0,d1.w)                                 ; $0150e
 		beq.w   L_01542                                   ; $01512
@@ -221,7 +221,7 @@ L_01542:
 		move.b  (a0,d2.w),d0                              ; $01552
 		jmp     (L_0158e).l                               ; $01556
 L_0155c:
-		move.b  (D_0086a).w,d0                            ; $0155c
+		move.b  (SfxStepFlags).w,d0                       ; $0155c
 		andi.w  #$4d,d0                                   ; $01560
 		beq.w   L_01598                                   ; $01564
 		lea.l   (D_0146d).w,a0                            ; $01568
@@ -236,7 +236,7 @@ L_0155c:
 L_0158e:
 		tst.b   d0                                        ; $0158e
 		bmi.w   L_01598                                   ; $01590
-		move.b  d0,(D_00867).w                            ; $01594
+		move.b  d0,(SfxPick).w                            ; $01594
 L_01598:
 		rts                                               ; $01598
 
@@ -250,7 +250,7 @@ PlaySfx:
 		bge.w   L_015d6                                   ; $015a2
 		tst.b   (SfxEnabled).w                            ; $015a6
 		beq.w   L_015d6                                   ; $015aa
-		tst.b   (D_00616).w                               ; $015ae
+		tst.b   (InVBlank).w                              ; $015ae
 		beq.w   L_015c8                                   ; $015b2
 		move.w  d1,(D_015e2).l                            ; $015b6
 		move.w  #$1,(D_015e4).l                           ; $015bc

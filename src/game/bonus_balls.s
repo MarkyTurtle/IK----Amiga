@@ -54,13 +54,13 @@ L_0b74a:
 		move.b  #$c,(BallGravity).w                       ; $0b798
 		move.b  (BonusPlayer).w,d1                        ; $0b79e
 		move.b  #$3,d0                                    ; $0b7a2
-		move.b  d0,(D_008da).w                            ; $0b7a6
+		move.b  d0,(BonusStartMove).w                     ; $0b7a6
 		lea.l   (RequestedMove).w,a0                      ; $0b7aa
 		move.b  d0,(a0,d1.w)                              ; $0b7ae
 		jsr     (ShieldControl).l                         ; $0b7b2
-		move.b  #$1,(D_0070f).w                           ; $0b7b8
-		move.b  #$73,(D_00723).w                          ; $0b7be
-		move.b  #$1,(D_006a6).w                           ; $0b7c4
+		move.b  #$1,(ObjFlags+4).w                        ; $0b7b8
+		move.b  #$73,(ObjFloor+4).w                       ; $0b7be
+		move.b  #$1,(ShieldShown).w                       ; $0b7c4
 		move.b  #$16,(RequestedMessage).w                 ; $0b7ca
 		move.b  #$64,(MessageTimer).w                     ; $0b7d0
 		jsr     (BallsFrame).l                            ; $0b7d6
@@ -76,9 +76,9 @@ L_0b7f4:
 		beq.b   L_0b7f4                                   ; $0b806
 		move.b  (ObjectsInPlay).w,d0                      ; $0b808
 		bne.b   L_0b7f4                                   ; $0b80c
-		move.b  d0,(D_007d5).w                            ; $0b80e
+		move.b  d0,(ScoreLock).w                          ; $0b80e
 		move.w  #$50,d0                                   ; $0b812
-		move.b  d0,(D_0084c).w                            ; $0b816
+		move.b  d0,(MessageValue).w                       ; $0b816
 		move.b  d0,(ScoreAdd).w                           ; $0b81a
 		jsr     (AddScore).w                              ; $0b81e
 		move.b  #$64,(MessageTimer).w                     ; $0b822
@@ -142,12 +142,12 @@ L_0b8c4:
 HideFighters:
 		move.w  #$57,d0                                   ; $0b8fe
 		move.b  d0,(FighterFrame).w                       ; $0b902
-		move.b  d0,(D_0067e).w                            ; $0b906
-		move.b  d0,(D_0067f).w                            ; $0b90a
+		move.b  d0,(FighterFrame+1).w                     ; $0b906
+		move.b  d0,(FighterFrame+2).w                     ; $0b90a
 		move.b  #$88,(FighterX).w                         ; $0b90e
-		move.b  #$88,(D_00681).w                          ; $0b914
-		move.b  #$88,(D_00682).w                          ; $0b91a
-		clr.b   (D_006a6).w                               ; $0b920
+		move.b  #$88,(FighterX+1).w                       ; $0b914
+		move.b  #$88,(FighterX+2).w                       ; $0b91a
+		clr.b   (ShieldShown).w                           ; $0b920
 		move.b  #$ff,(RequestedMessage).w                 ; $0b924
 		move.b  #$0,(MessageTimer).w                      ; $0b92a
 		jsr     (BallsFrame).l                            ; $0b930
@@ -177,19 +177,19 @@ L_0b968:
 		rts                                               ; $0b978
 ; --- DrawShield: called from BallsFrame
 DrawShield:
-		tst.b   (D_006a6).w                               ; $0b97a
+		tst.b   (ShieldShown).w                           ; $0b97a
 		beq.w   L_0ba00                                   ; $0b97e
-		tst.b   (D_0070f).w                               ; $0b982
+		tst.b   (ObjFlags+4).w                            ; $0b982
 		beq.w   L_0ba00                                   ; $0b986
 		move.w  #$1,d0                                    ; $0b98a
 		movea.l (ScreenBack).w,a1                         ; $0b98e
 		clr.w   d1                                        ; $0b992
 		clr.w   d2                                        ; $0b994
-		move.b  (D_006f1).w,d1                            ; $0b996
-		move.b  (D_006e7).w,d4                            ; $0b99a
+		move.b  (ObjX+4).w,d1                             ; $0b996
+		move.b  (ObjXFrac+4).w,d4                         ; $0b99a
 		roxl.b  #$1,d4                                    ; $0b99e
 		roxl.w  #$1,d1                                    ; $0b9a0
-		move.b  (D_006c9).w,d2                            ; $0b9a2
+		move.b  (ObjY+4).w,d2                             ; $0b9a2
 		addi.w  #$60,d2                                   ; $0b9a6
 		move.w  #$17,d6                                   ; $0b9aa
 		movea.l #D_225b4,a0                               ; $0b9ae
@@ -312,7 +312,7 @@ L_0babc:
 		move.w  #$b,d1                                    ; $0bb0c
 L_0bb10:
 		jsr     (PlaySfx).w                               ; $0bb10
-		move.b  #$1e,(D_006a2).w                          ; $0bb14
+		move.b  #$1e,(BallHitSfxHold).w                   ; $0bb14
 		move.w  (a7)+,d1                                  ; $0bb1a
 		move.w  #$13,d0                                   ; $0bb1c
 		lea.l   (ObjFlags).w,a0                           ; $0bb20
@@ -345,24 +345,24 @@ L_0bb50:
 		jmp     (L_0bc24).l                               ; $0bb86
 L_0bb8c:
 		move.b  #$1,(BonusPlayerHit).w                    ; $0bb8c
-		move.b  #$24,(D_00719).w                          ; $0bb92
-		move.b  #$7f,(D_00723).w                          ; $0bb98
+		move.b  #$24,(ObjGravity+4).w                     ; $0bb92
+		move.b  #$7f,(ObjFloor+4).w                       ; $0bb98
 		move.w  d1,-(a7)                                  ; $0bb9e
 		move.w  #$11,d1                                   ; $0bba0
 		jsr     (PlaySfx).w                               ; $0bba4
-		move.b  #$32,(D_006a2).w                          ; $0bba8
-		move.b  #$32,(D_006a3).w                          ; $0bbae
+		move.b  #$32,(BallHitSfxHold).w                   ; $0bba8
+		move.b  #$32,(BounceSfxHold).w                    ; $0bbae
 		move.w  (a7)+,d1                                  ; $0bbb4
 		clr.w   d2                                        ; $0bbb6
 		move.b  (BonusPlayer).w,d2                        ; $0bbb8
 		lea.l   (FighterFacing).w,a0                      ; $0bbbc
 		move.b  (a0,d2.w),d2                              ; $0bbc0
 		lea.l   (ShieldFlyVX).l,a0                        ; $0bbc4
-		move.b  (a0,d2.w),(D_006fb).w                     ; $0bbca
+		move.b  (a0,d2.w),(ObjVX+4).w                     ; $0bbca
 		lea.l   (ShieldFlyVXFrac).l,a0                    ; $0bbd0
-		move.b  (a0,d2.w),(D_00705).w                     ; $0bbd6
-		move.b  #$ff,(D_006dd).w                          ; $0bbdc
-		move.b  #$c0,(D_006d3).w                          ; $0bbe2
+		move.b  (a0,d2.w),(ObjVXFrac+4).w                 ; $0bbd6
+		move.b  #$ff,(ObjVY+4).w                          ; $0bbdc
+		move.b  #$c0,(ObjVYFrac+4).w                      ; $0bbe2
 		lea.l   (ObjVY).w,a0                              ; $0bbe8
 		clr.b   (a0,d1.w)                                 ; $0bbec
 		lea.l   (ObjVYFrac).w,a0                          ; $0bbf0
@@ -489,11 +489,11 @@ MoveObject:
 		beq.w   L_0bd90                                   ; $0bd66
 		lea.l   (ObjBounces).w,a0                         ; $0bd6a
 		addq.b  #$1,(a0,d1.w)                             ; $0bd6e
-		tst.b   (D_006a2).w                               ; $0bd72
+		tst.b   (BallHitSfxHold).w                        ; $0bd72
 		bne.w   L_0bd90                                   ; $0bd76
-		tst.b   (D_006a3).w                               ; $0bd7a
+		tst.b   (BounceSfxHold).w                         ; $0bd7a
 		bne.w   L_0bd90                                   ; $0bd7e
-		move.b  #$a,(D_006a3).w                           ; $0bd82
+		move.b  #$a,(BounceSfxHold).w                     ; $0bd82
 		move.w  #$3,d1                                    ; $0bd88
 		jsr     (PlaySfx).w                               ; $0bd8c
 L_0bd90:
@@ -791,7 +791,7 @@ ShadowShape:
 DrawBallShadows:
 		clr.w   d0                                        ; $0c164
 		move.b  #$3,(ObjectIndex).w                       ; $0c166
-		move.l  (D_00644).w,d7                            ; $0c16c
+		move.l  (VBlankScreen).w,d7                       ; $0c16c
 		addi.l  #$7800,d7                                 ; $0c170
 		subq.l  #$4,d7                                    ; $0c176
 		movea.l d7,a6                                     ; $0c178
@@ -905,7 +905,7 @@ L_0c2c4:
 DrawBalls:
 		clr.w   d1                                        ; $0c2c6
 		clr.w   d2                                        ; $0c2c8
-		movea.l (D_00644).w,a1                            ; $0c2ca
+		movea.l (VBlankScreen).w,a1                       ; $0c2ca
 		move.w  #$0,d0                                    ; $0c2ce
 		move.w  #$b,d6                                    ; $0c2d2
 		suba.l  a5,a5                                     ; $0c2d6
@@ -1044,10 +1044,10 @@ L_0c452:
 		move.b  d0,(a0,d2.w)                              ; $0c456
 		move.b  d0,d1                                     ; $0c45a
 		lea.l   (ShieldXTable).l,a0                       ; $0c45c
-		move.b  (a0,d1.w),(D_006f1).w                     ; $0c462
-		andi.b  #$f8,(D_006f1).w                          ; $0c468
+		move.b  (a0,d1.w),(ObjX+4).w                      ; $0c462
+		andi.b  #$f8,(ObjX+4).w                           ; $0c468
 		lea.l   (ShieldYTable).l,a0                       ; $0c46e
-		move.b  (a0,d1.w),(D_006c9).w                     ; $0c474
+		move.b  (a0,d1.w),(ObjY+4).w                      ; $0c474
 		lea.l   (ShieldSpriteTable).l,a0                  ; $0c47a
 		move.b  (a0,d1.w),(ShieldSprite).w                ; $0c480
 		lea.l   (ShieldFacing).l,a0                       ; $0c486

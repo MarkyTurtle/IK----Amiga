@@ -1087,7 +1087,7 @@ L_19b14:
 		adda.l  d3,a0                                     ; $19b3c
 		tst.b   (D_18858).l                               ; $19b3e
 		beq.w   L_19b4e                                   ; $19b44
-		adda.l  #D_008c0,a0                               ; $19b48
+		adda.l  #$8c0,a0                                  ; $19b48
 L_19b4e:
 		movea.l (ScreenFront).w,a1                        ; $19b4e
 		movea.l #$28,a5                                   ; $19b52
@@ -1328,7 +1328,7 @@ L_19fa2:
 		lea.l   (D_19eb0).l,a2                            ; $19fb6
 L_19fbc:
 		movea.l (a2,d0.w),a0                              ; $19fbc
-		movea.l (D_00644).w,a1                            ; $19fc0
+		movea.l (VBlankScreen).w,a1                       ; $19fc0
 		move.w  #$8,d6                                    ; $19fc4
 		move.w  (D_19bd0).l,d1                            ; $19fc8
 		move.w  (D_19bd2).l,d2                            ; $19fce
@@ -2128,7 +2128,7 @@ L_1bba0:
 L_1bbb4:
 		move.l  a1,(D_18934).l                            ; $1bbb4
 		movea.l #$0,a6                                    ; $1bbba
-		tst.b   (D_00616).w                               ; $1bbc0
+		tst.b   (InVBlank).w                              ; $1bbc0
 		beq.w   L_1bbcc                                   ; $1bbc4
 		clr.w   d0                                        ; $1bbc8
 		bra.b   L_1bbf4                                   ; $1bbca

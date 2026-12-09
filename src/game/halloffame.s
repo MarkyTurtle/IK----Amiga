@@ -28,7 +28,7 @@ L_0a120:
 		jmp     (L_0a304).l                               ; $0a12c
 L_0a132:
 		move.b  #$1e,(PlayerIconFlash).w                  ; $0a132
-		move.b  #$1e,(D_008f7).w                          ; $0a138
+		move.b  #$1e,(PlayerIconFlash+1).w                ; $0a138
 		clr.w   d2                                        ; $0a13e
 		clr.w   d0                                        ; $0a140
 		lea.l   (HofNewFlag).w,a0                         ; $0a142
@@ -41,17 +41,17 @@ L_0a146:
 		beq.w   L_0a15e                                   ; $0a156
 		move.w  #$3,d2                                    ; $0a15a
 L_0a15e:
-		move.b  #$1,(D_00a26).w                           ; $0a15e
+		move.b  #$1,(HofNewFlag+50).w                     ; $0a15e
 		lea.l   (PlayerScores).w,a0                       ; $0a164
-		move.b  $1(a0,d2.w),(D_009f3).w                   ; $0a168
-		move.b  (a0,d2.w),(D_009c0).w                     ; $0a16e
+		move.b  $1(a0,d2.w),(HofScoreLow+50).w            ; $0a168
+		move.b  (a0,d2.w),(HofScoreHigh+50).w             ; $0a16e
 		move.b  (a0,d2.w),d0                              ; $0a174
 		add.b   $1(a0,d2.w),d0                            ; $0a178
 		beq.w   L_0a1b2                                   ; $0a17c
 		move.b  #$c,d0                                    ; $0a180
-		move.b  d0,(D_00a59).w                            ; $0a184
-		move.b  d0,(D_00a8c).w                            ; $0a188
-		move.b  d0,(D_00abf).w                            ; $0a18c
+		move.b  d0,(HofInitial1+50).w                     ; $0a184
+		move.b  d0,(HofInitial2+50).w                     ; $0a188
+		move.b  d0,(HofInitial3+50).w                     ; $0a18c
 		move.w  #$31,d1                                   ; $0a190
 		move.w  #$32,d2                                   ; $0a194
 		jsr     (CompareHof).l                            ; $0a198
@@ -62,7 +62,7 @@ L_0a1a2:
 		jsr     (WaitMessage).w                           ; $0a1ae
 L_0a1b2:
 		clr.b   (HumanControlled).w                       ; $0a1b2
-		clr.b   (D_0060a).w                               ; $0a1b6
+		clr.b   (HumanControlled+1).w                     ; $0a1b6
 		move.w  #$1,d2                                    ; $0a1ba
 		jsr     (DrawIconPlain).w                         ; $0a1be
 		clr.w   d2                                        ; $0a1c2
@@ -154,8 +154,8 @@ L_0a304:
 		move.b  #$8,(GameState).w                         ; $0a304
 		clr.w   d0                                        ; $0a30a
 		move.b  d0,(HumanControlled).w                    ; $0a30c
-		move.b  d0,(D_0060a).w                            ; $0a310
-		move.b  d0,(D_0060b).w                            ; $0a314
+		move.b  d0,(HumanControlled+1).w                  ; $0a310
+		move.b  d0,(HumanControlled+2).w                  ; $0a314
 		move.b  d0,(AiInAttract).w                        ; $0a318
 		clr.w   d2                                        ; $0a31c
 		jsr     (DrawIconPlain).w                         ; $0a31e
@@ -196,8 +196,8 @@ L_0a334:
 		move.w  #$31,d0                                   ; $0a384
 		move.b  d0,(HofTopRow).w                          ; $0a388
 		clr.b   (FighterPoints).w                         ; $0a38c
-		move.b  #$1,(D_007d3).w                           ; $0a390
-		move.b  #$1,(D_007d4).w                           ; $0a396
+		move.b  #$1,(FighterPoints+1).w                   ; $0a390
+		move.b  #$1,(FighterPoints+2).w                   ; $0a396
 		move.b  #$6,(AiTargetMode).w                      ; $0a39c
 		move.b  #$2,(AiReactSkill).w                      ; $0a3a2
 		move.b  #$5,(AiAggression).w                      ; $0a3a8
@@ -389,8 +389,8 @@ L_0a5f4:
 		add.w   d4,d2                                     ; $0a61c
 		adda.w  d2,a0                                     ; $0a61e
 		adda.w  d2,a1                                     ; $0a620
-		adda.w  (D_00950).w,a0                            ; $0a622
-		adda.w  (D_00950).w,a1                            ; $0a626
+		adda.w  (TextLineBytes).w,a0                      ; $0a622
+		adda.w  (TextLineBytes).w,a1                      ; $0a626
 		mulu.w  #$5,d0                                    ; $0a62a
 		lea.l   (Font).l,a2                               ; $0a62e
 		adda.w  d0,a2                                     ; $0a634
@@ -399,7 +399,7 @@ L_0a5f4:
 		lsl.w   #$3,d4                                    ; $0a63e
 		lea.l   (TextColourTable).l,a3                    ; $0a640
 		movem.w (a3,d4.w),d4-d7                           ; $0a646
-		move.w  #$4,(D_0093c).w                           ; $0a64c
+		move.w  #$4,(CharLinesLeft).w                     ; $0a64c
 		clr.w   d0                                        ; $0a652
 L_0a654:
 		move.b  (a2),d0                                   ; $0a654
@@ -411,7 +411,7 @@ L_0a654:
 		or.w    d1,d3                                     ; $0a660
 		or.w    d0,d3                                     ; $0a662
 		eor.w   d0,d3                                     ; $0a664
-		and.w   (D_0062e).w,d3                            ; $0a666
+		and.w   (TextPlaneMask).w,d3                      ; $0a666
 		move.b  (a2),d0                                   ; $0a66a
 		move.b  d0,d1                                     ; $0a66c
 		not.w   d1                                        ; $0a66e
@@ -451,7 +451,7 @@ L_0a654:
 		lea.l   $1(a2),a2                                 ; $0a6c4
 		lea.l   $a0(a0),a0                                ; $0a6c8
 		lea.l   $a0(a1),a1                                ; $0a6cc
-		subq.w  #$1,(D_0093c).w                           ; $0a6d0
+		subq.w  #$1,(CharLinesLeft).w                     ; $0a6d0
 		bpl.w   L_0a654                                   ; $0a6d4
 		movem.l (a7)+,d0-d7/a0-a3                         ; $0a6d8
 		rts                                               ; $0a6dc
@@ -475,8 +475,8 @@ EnterName:
 		clr.b   (EntryRepeat).w                           ; $0a6f4
 		clr.b   (EntryLetter).w                           ; $0a6f8
 		move.b  #$c,(EntryName).w                         ; $0a6fc
-		move.b  #$c,(D_00937).w                           ; $0a702
-		move.b  #$c,(D_00938).w                           ; $0a708
+		move.b  #$c,(EntryName+1).w                       ; $0a702
+		move.b  #$c,(EntryName+2).w                       ; $0a708
 		jsr     (ReadEntryJoystick).l                     ; $0a70e
 		move.b  (EntryFire).w,(EntryFireWas).w            ; $0a714
 		move.b  #$11,(EntryChar).w                        ; $0a71a
@@ -612,7 +612,7 @@ PrintBeltNameAt:
 PrintBeltName:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8ec
 		move.w  #$c,d2                                    ; $0a8f0
-		move.w  #$0,(D_00950).w                           ; $0a8f4
+		move.w  #$0,(TextLineBytes).w                     ; $0a8f4
 L_0a8fa:
 		jsr     (BeltFromScore).l                         ; $0a8fa
 		mulu.w  #$8,d1                                    ; $0a900
@@ -639,39 +639,39 @@ L_0a91c:
 ;-----------------------------------------------------------------------------
 ; Called from ClearGameVariables, GS3_BoutOver, SwapScreens
 SetBeltColours:
-		move.w  #$cc0,(D_00622).w                         ; $0a938
+		move.w  #$cc0,(BeltColourBlue).w                  ; $0a938
 		cmpi.b  #$6,(GameState).w                         ; $0a93e
 		bne.w   L_0a958                                   ; $0a944
-		move.w  #$c00,(D_0061e).w                         ; $0a948
-		move.w  #$e6e,(D_00620).w                         ; $0a94e
+		move.w  #$c00,(BeltColourWhite).w                 ; $0a948
+		move.w  #$e6e,(BeltColourRed).w                   ; $0a94e
 		bra.w   L_0a9ba                                   ; $0a954
 L_0a958:
 		tst.b   (HumanControlled).w                       ; $0a958
 		bne.w   L_0a96a                                   ; $0a95c
-		move.w  #$c00,(D_0061e).w                         ; $0a960
+		move.w  #$c00,(BeltColourWhite).w                 ; $0a960
 		bra.w   L_0a98a                                   ; $0a966
 L_0a96a:
 		clr.l   d7                                        ; $0a96a
 		move.b  (PlayerScores).w,d7                       ; $0a96c
 		lsl.w   #$8,d7                                    ; $0a970
-		move.b  (D_007d7).w,d7                            ; $0a972
+		move.b  (PlayerScores+1).w,d7                     ; $0a972
 		jsr     (BeltFromScore).l                         ; $0a976
 		lsl.w   #$1,d1                                    ; $0a97c
 		lea.l   (BeltColoursP1).l,a0                      ; $0a97e
-		move.w  (a0,d1.w),(D_0061e).w                     ; $0a984
+		move.w  (a0,d1.w),(BeltColourWhite).w             ; $0a984
 L_0a98a:
-		tst.b   (D_0060a).w                               ; $0a98a
+		tst.b   (HumanControlled+1).w                     ; $0a98a
 		bne.w   L_0a99c                                   ; $0a98e
-		move.w  #$e6e,(D_00620).w                         ; $0a992
+		move.w  #$e6e,(BeltColourRed).w                   ; $0a992
 		bra.w   L_0a9ba                                   ; $0a998
 L_0a99c:
-		move.b  (D_007d9).w,d7                            ; $0a99c
+		move.b  (PlayerScores+3).w,d7                     ; $0a99c
 		lsl.w   #$8,d7                                    ; $0a9a0
-		move.b  (D_007da).w,d7                            ; $0a9a2
+		move.b  (PlayerScores+4).w,d7                     ; $0a9a2
 		jsr     (BeltFromScore).l                         ; $0a9a6
 		lsl.w   #$1,d1                                    ; $0a9ac
 		lea.l   (BeltColoursP2).l,a0                      ; $0a9ae
-		move.w  (a0,d1.w),(D_00620).w                     ; $0a9b4
+		move.w  (a0,d1.w),(BeltColourRed).w               ; $0a9b4
 L_0a9ba:
 		rts                                               ; $0a9ba
 
@@ -732,7 +732,7 @@ HofHeader:
 ; --- DrawHofHeader: called from DrawHofTable
 DrawHofHeader:
 		clr.w   d2                                        ; $0ab4e
-		clr.w   (D_00950).w                               ; $0ab50
+		clr.w   (TextLineBytes).w                         ; $0ab50
 		move.w  #$28a,(CharBase).w                        ; $0ab54
 		move.b  #$4,(CharColour).w                        ; $0ab5a
 L_0ab60:
@@ -758,11 +758,11 @@ L_0ab8a:
 ;-----------------------------------------------------------------------------
 ; Called from HofFrame
 DrawHofTable:
-		move.w  #$ffff,(D_0062e).w                        ; $0ab94
+		move.w  #$ffff,(TextPlaneMask).w                  ; $0ab94
 		clr.w   d0                                        ; $0ab9a
 		clr.w   d1                                        ; $0ab9c
 		clr.w   d2                                        ; $0ab9e
-		clr.w   (D_00950).w                               ; $0aba0
+		clr.w   (TextLineBytes).w                         ; $0aba0
 		jsr     (DrawHofHeader).l                         ; $0aba4
 		move.b  #$9,(CharColour).w                        ; $0abaa
 		move.w  #$2b1,(CharBase).w                        ; $0abb0

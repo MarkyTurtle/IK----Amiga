@@ -38,6 +38,7 @@ inst_start = set(code)
 owner = {}                       # byte addr -> containing instruction start
 for a, (s, _, _) in code.items():
     for x in range(a, a + s): owner[x] = a
+IMM_NUMBERS = set(ann.get('IMM_NUMBERS', ()))   # instructions whose immediates are numbers, not addresses
 BR = re.compile(r'^(b[a-z]{2,3}|bra|bsr|db[a-z]{1,3})(\.[bwl])?$')
 targets = set(NAMES)
 def in_img(v): return BASE <= v < END
@@ -49,7 +50,7 @@ for a, (s, m, ops) in code.items():
         v = int(mm.group(1), 16)
         if in_img(v) and not (mm.group(2) == 'w' and v >= 0x8000): targets.add(v)
     for mm in re.finditer(r'\$([0-9a-f]+)\(pc', ops): targets.add(int(mm.group(1), 16))
-    if m.split('.')[0] in ('move', 'movea', 'lea', 'pea', 'cmpa', 'adda', 'suba') :
+    if m.split('.')[0] in ('move', 'movea', 'lea', 'pea', 'cmpa', 'adda', 'suba') and a not in IMM_NUMBERS:
         for mm in re.finditer(r'#\$([0-9a-f]+)', ops):
             v = int(mm.group(1), 16)
             if in_img(v) and m.startswith(('move.l', 'movea.l', 'cmpa.l', 'adda.l', 'suba.l')) and v >= 0x608:
@@ -63,7 +64,8 @@ def lab(v):
     if v in NAMES: return NAMES[v]
     return ('L_' if v in inst_start else 'D_') + f'{v:05x}'
 # a target inside an instruction is expressed relative to that instruction
-REFEXPR = ann.get('REFEXPR', {})    # address -> expression, for bases that lie inside code
+REFEXPR = ann.get('REFEXPR', {})
+    # address -> expression, for bases that lie inside code
 def ref(v):
     if v in REFEXPR: return REFEXPR[v]
     if v in owner and owner[v] != v:
@@ -89,13 +91,13 @@ def fix_ops(m, ops, a, size):
     def absr(q):
         v = int(q.group(1), 16)
         if q.group(2) == 'w' and v >= 0x8000: return f'${0xffff0000 | v:08x}.w'  # sign-extended short address
-        return f'({ref(v)}).{q.group(2)}' if in_img(v) and (v in targets or v in owner) else q.group(0)
+        return f'({ref(v)}).{q.group(2)}' if in_img(v) and (v in targets or v in owner or v in REFEXPR) else q.group(0)
     ops = re.sub(r'(?<![#\w])\$([0-9a-f]+)\.([wl])', absr, ops)
     # immediate pointers
-    if m.startswith(('move.l', 'movea.l', 'cmpa.l', 'adda.l', 'suba.l')):
+    if m.startswith(('move.l', 'movea.l', 'cmpa.l', 'adda.l', 'suba.l')) and a not in IMM_NUMBERS:
         def immr(q):
             v = int(q.group(1), 16)
-            return f'#{ref(v)}' if in_img(v) and v >= 0x608 and (v in targets or v in owner) else q.group(0)
+            return f'#{ref(v)}' if in_img(v) and v >= 0x608 and (v in targets or v in owner or v in REFEXPR) else q.group(0)
         ops = re.sub(r'#\$([0-9a-f]+)', immr, ops)
     return ops
 def fix_mn(m, ops, size):

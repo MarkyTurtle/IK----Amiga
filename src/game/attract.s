@@ -33,11 +33,11 @@ GS8_Attract:
 		move.l  #$66e20,(HitMaskFightersNext).l           ; $024fe
 		move.l  #$6ae20,(HitMaskSpritesNext).l            ; $02508
 		clr.b   (HumanControlled).w                       ; $02512
-		clr.b   (D_0060a).w                               ; $02516
-		clr.b   (D_0060b).w                               ; $0251a
+		clr.b   (HumanControlled+1).w                     ; $02516
+		clr.b   (HumanControlled+2).w                     ; $0251a
 		clr.b   (FighterPoints).w                         ; $0251e
-		clr.b   (D_007d3).w                               ; $02522
-		clr.b   (D_007d4).w                               ; $02526
+		clr.b   (FighterPoints+1).w                       ; $02522
+		clr.b   (FighterPoints+2).w                       ; $02526
 		move.w  #$0,(RecordFighterMask).l                 ; $0252a
 		move.w  #$0,(RecordSpriteMask).l                  ; $02532
 		move.b  #$1,(AiInAttract).w                       ; $0253a
@@ -151,7 +151,7 @@ L_0268c:
 		jmp     (L_025f0).w                               ; $026cc
 L_026d0:
 		nop                                               ; $026d0
-		move.w  #$1,(D_00618).w                           ; $026d2
+		move.w  #$1,(TitleDisplay).w                      ; $026d2
 		jsr     (CopyArenaToScreens).w                    ; $026d8
 		clr.b   (AiInAttract).w                           ; $026dc
 		clr.w   (RecordFighterMask).l                     ; $026e0
@@ -1095,7 +1095,7 @@ TStep23_TileReveal:
 		andi.w  #$0,d0                                    ; $05218
 		bne.w   L_05296                                   ; $0521c
 		lea.l   (TileOrder).w,a6                          ; $05220
-		tst.w   (D_0062a).w                               ; $05224
+		tst.w   (TitleGerman).w                           ; $05224
 		beq.w   L_05230                                   ; $05228
 		lea.l   (TileOrderGerman).w,a6                    ; $0522c
 L_05230:
@@ -1196,7 +1196,7 @@ TStep24_PanelEffects:
 		lea.l   (D_052ee).w,a4                            ; $053e4
 		lea.l   (D_0530a).w,a5                            ; $053e8
 		lea.l   (D_05326).w,a6                            ; $053ec
-		tst.w   (D_0062a).w                               ; $053f0
+		tst.w   (TitleGerman).w                           ; $053f0
 		beq.w   L_0540c                                   ; $053f4
 		move.w  #$f,d7                                    ; $053f8
 		lea.l   (D_05342).w,a3                            ; $053fc

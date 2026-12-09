@@ -54,7 +54,7 @@ DrawTimeLabel:
 L_06b5e:
 		move.b  #$6,(PanelColour).w                       ; $06b5e
 		move.b  (HumanControlled).w,d0                    ; $06b64
-		or.b    (D_0060a).w,d0                            ; $06b68
+		or.b    (HumanControlled+1).w,d0                  ; $06b68
 		bne.w   L_06b7a                                   ; $06b6c
 		lea.l   (TextDemo).w,a0                           ; $06b70
 		move.b  #$3,(PanelColour).w                       ; $06b74
@@ -279,7 +279,7 @@ L_06df8:
 		move.w  d7,d2                                     ; $06dfc
 		lea.l   (FighterFacing).w,a0                      ; $06dfe
 		move.b  (a0,d2.w),d0                              ; $06e02
-		lea.l   (D_007ed).w,a0                            ; $06e06
+		lea.l   (TurnedRound).w,a0                        ; $06e06
 		move.b  (a0,d2.w),d3                              ; $06e0a
 		eor.b   d3,d0                                     ; $06e0e
 		bne.w   L_06e24                                   ; $06e10
@@ -401,9 +401,9 @@ L_06f96:
 		cmpi.b  #$2,d0                                    ; $06f9a
 		beq.b   L_06f50                                   ; $06f9e
 		move.b  (ThisFighter).w,d0                        ; $06fa0
-		add.b   (D_0060a).w,d0                            ; $06fa4
-		add.b   (D_0060a).w,d0                            ; $06fa8
-		add.b   (D_0060a).w,d0                            ; $06fac
+		add.b   (HumanControlled+1).w,d0                  ; $06fa4
+		add.b   (HumanControlled+1).w,d0                  ; $06fa8
+		add.b   (HumanControlled+1).w,d0                  ; $06fac
 		add.b   (AiTargetMode).w,d0                       ; $06fb0
 		clr.w   d2                                        ; $06fb4
 		move.b  d0,d2                                     ; $06fb6
@@ -709,8 +709,8 @@ L_073fc:
 ;-----------------------------------------------------------------------------
 ; Called from ComputerOpponent, HitCheck, ReadPlayerInput
 MeasureRange:
-		move.b  d2,(D_0068f).w                            ; $07402
-		move.b  d1,(D_00690).w                            ; $07406
+		move.b  d2,(RangeFighter).w                       ; $07402
+		move.b  d1,(RangeTarget).w                        ; $07406
 		lea.l   (FighterX).w,a0                           ; $0740a
 		lea.l   (FighterFacing).w,a1                      ; $0740e
 		move.b  (a0,d2.w),d0                              ; $07412
@@ -723,7 +723,7 @@ L_0742c:
 		addi.b  #$c,d0                                    ; $0742c
 L_07430:
 		move.b  d0,(ThisRefX).w                           ; $07430
-		move.b  (D_00690).w,d2                            ; $07434
+		move.b  (RangeTarget).w,d2                        ; $07434
 		move.b  (a0,d2.w),d0                              ; $07438
 		move.b  (a1,d2.w),d1                              ; $0743c
 		beq.w   L_07452                                   ; $07440
@@ -743,10 +743,10 @@ L_07456:
 L_07470:
 		move.b  d1,d0                                     ; $07470
 		asl.b   #$1,d0                                    ; $07472
-		move.b  (D_0068f).w,d2                            ; $07474
+		move.b  (RangeFighter).w,d2                       ; $07474
 		or.b    (a1,d2.w),d0                              ; $07478
 		asl.b   #$1,d0                                    ; $0747c
-		move.b  (D_00690).w,d2                            ; $0747e
+		move.b  (RangeTarget).w,d2                        ; $0747e
 		or.b    (a1,d2.w),d0                              ; $07482
 		move.b  d0,(Relation).w                           ; $07486
 		move.b  (Range).w,d0                              ; $0748a
@@ -757,8 +757,8 @@ L_07498:
 		move.b  d0,(Range).w                              ; $07498
 		lsr.b   #$2,d0                                    ; $0749c
 		move.b  d0,(RangeCoarse).w                        ; $0749e
-		move.b  (D_00690).w,d1                            ; $074a2
-		move.b  (D_0068f).w,d2                            ; $074a6
+		move.b  (RangeTarget).w,d1                        ; $074a2
+		move.b  (RangeFighter).w,d2                       ; $074a6
 		move.b  (Relation).w,d0                           ; $074aa
 		rts                                               ; $074ae
 
@@ -867,9 +867,9 @@ L_076c0:
 		bpl.b   L_0768c                                   ; $076c4
 		jmp     (L_0773a).l                               ; $076c6
 L_076cc:
-		move.b  (D_0084e).w,d0                            ; $076cc
+		move.b  (FirstAttacker).w,d0                      ; $076cc
 		bpl.w   L_076d8                                   ; $076d0
-		move.b  d1,(D_0084e).w                            ; $076d4
+		move.b  d1,(FirstAttacker).w                      ; $076d4
 L_076d8:
 		lea.l   (HoldAtCheck).w,a0                        ; $076d8
 		move.b  (a0,d1.w),d0                              ; $076dc
@@ -930,7 +930,7 @@ WaitRaster:
 		rts                                               ; $07770
 ; --- FighterControlNoInput: called from HofDemo
 FighterControlNoInput:
-		move.b  #$3,(D_008fb).w                           ; $07772
+		move.b  #$3,(FighterLoop).w                       ; $07772
 		move.w  #$1,d0                                    ; $07778
 		bra.b   L_0778a                                   ; $0777c
 
@@ -941,7 +941,7 @@ FighterControlNoInput:
 ; Called from GS1_Fight, GS3_BoutOver
 FighterControl:
 		jsr     (ReadPlayerInput).w                       ; $0777e
-		move.b  #$3,(D_008fb).w                           ; $07782
+		move.b  #$3,(FighterLoop).w                       ; $07782
 		clr.w   d0                                        ; $07788
 L_0778a:
 		move.b  d0,(CurrentFighter).w                     ; $0778a
@@ -951,7 +951,7 @@ L_0778e:
 		jsr     (AnimateFighter).l                        ; $07794
 		addq.b  #$1,(CurrentFighter).w                    ; $0779a
 		move.b  (CurrentFighter).w,d0                     ; $0779e
-		cmp.b   (D_008fb).w,d0                            ; $077a2
+		cmp.b   (FighterLoop).w,d0                        ; $077a2
 		blt.b   L_0778e                                   ; $077a6
 		rts                                               ; $077a8
 
@@ -970,12 +970,12 @@ StartGame:
 ; --- ClearGameVariables: called from Init, StartGame
 ClearGameVariables:
 		move.w  #$33b,d0                                  ; $077c6
-		lea.l   (D_00650).w,a0                            ; $077ca
+		lea.l   (GameVariables).w,a0                      ; $077ca
 L_077ce:
 		clr.b   (a0,d0.w)                                 ; $077ce
 		dbra    d0,L_077ce                                ; $077d2
 		clr.w   d0                                        ; $077d6
-		move.b  #$4,(D_00615).w                           ; $077d8
+		move.b  #$4,(ScreenToggle).w                      ; $077d8
 		move.l  #$78000,(ScreenBack).w                    ; $077de
 		move.l  #$70000,(ScreenFront).w                   ; $077e6
 		move.l  #$66e20,(HitMaskFightersNext).l           ; $077ee
@@ -985,8 +985,8 @@ L_077ce:
 		clr.w   (RecordFighterMask).l                     ; $07816
 		clr.w   (RecordSpriteMask).l                      ; $0781c
 		jsr     (ResetEraseLists).l                       ; $07822
-		move.b  #$0,(D_00903).w                           ; $07828
-		move.w  #$f,(D_00624).w                           ; $0782e
+		move.b  #$0,(Unused0903).w                        ; $07828
+		move.w  #$f,(FightColour1).w                      ; $0782e
 		move.b  #$ff,(RequestedMessage).w                 ; $07834
 		clr.b   (BubbleShown).w                           ; $0783a
 		jsr     (ResetBout).w                             ; $0783e
@@ -1015,18 +1015,18 @@ Random:
 ; Called from Random, SparkleRandom
 RandomWord:
 		movem.l d3/a0,-(a7)                               ; $0786a
-		addq.w  #$1,(D_0092e).w                           ; $0786e
+		addq.w  #$1,(RandomIndex).w                       ; $0786e
 		addi.w  #$1b1,(D_07856).w                         ; $07872
 		addi.w  #$23b,(D_07858).w                         ; $07878
 		addi.w  #$2b3,(D_0785a).w                         ; $0787e
 		clr.l   d0                                        ; $07884
-		move.w  (D_0092e).w,d0                            ; $07886
+		move.w  (RandomIndex).w,d0                        ; $07886
 		lea.l   (Random).w,a0                             ; $0788a
 		move.b  (a0,d0.w),d0                              ; $0788e
 		add.b   (FrameCounter).w,d0                       ; $07892
 		move.b  $64(a0,d0.w),d3                           ; $07896
 		eor.b   d3,d0                                     ; $0789a
-		sub.b   (D_0092e).w,d0                            ; $0789c
+		sub.b   (RandomIndex).w,d0                        ; $0789c
 		mulu.w  (D_07856).w,d0                            ; $078a0
 		add.w   (D_07858).w,d0                            ; $078a4
 		move.w  (D_0785a).w,d3                            ; $078a8
@@ -1254,7 +1254,7 @@ L_07b30:
 		lea.l   (RecoverTime).w,a0                        ; $07b6e
 		lea.l   (RecoverTimer).w,a1                       ; $07b72
 		move.b  (a0,d2.w),(a1,d1.w)                       ; $07b76
-		clr.b   (D_007d5).w                               ; $07b7c
+		clr.b   (ScoreLock).w                             ; $07b7c
 		move.b  (ThisFighter).w,d2                        ; $07b80
 		cmpi.b  #$2,d2                                    ; $07b84
 		bge.w   L_07b90                                   ; $07b88
@@ -1415,10 +1415,10 @@ D_07d3e:
 ; Called from AddScoreKeep, GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, HitCheck, ResetBout
 AddScore:
 		nop                                               ; $07d44
-		tst.b   (D_007d5).w                               ; $07d46
+		tst.b   (ScoreLock).w                             ; $07d46
 		bne.w   L_07e16                                   ; $07d4a
 		movem.l d0-d4/a0-a2,-(a7)                         ; $07d4e
-		move.b  (ScoreAdd).w,(D_007d5).w                  ; $07d52
+		move.b  (ScoreAdd).w,(ScoreLock).w                ; $07d52
 		clr.w   d0                                        ; $07d58
 		clr.w   d1                                        ; $07d5a
 		clr.w   d2                                        ; $07d5c
@@ -1486,10 +1486,10 @@ L_07e16:
 ; --- AddScoreKeep: called from BallsVBlank, KickBomb
 AddScoreKeep:
 		move.b  (ScoreAdd).w,-(a7)                        ; $07e18
-		move.b  (D_007d5).w,-(a7)                         ; $07e1c
-		clr.b   (D_007d5).w                               ; $07e20
+		move.b  (ScoreLock).w,-(a7)                       ; $07e1c
+		clr.b   (ScoreLock).w                             ; $07e20
 		jsr     (AddScore).w                              ; $07e24
-		move.b  (a7)+,(D_007d5).w                         ; $07e28
+		move.b  (a7)+,(ScoreLock).w                       ; $07e28
 		move.b  (a7)+,(ScoreAdd).w                        ; $07e2c
 		rts                                               ; $07e30
 
@@ -1611,7 +1611,7 @@ L_07f6c:
 L_07f7a:
 		move.b  d2,d0                                     ; $07f7a
 		andi.w  #$3,d0                                    ; $07f7c
-		lea.l   (D_008a1).w,a0                            ; $07f80
+		lea.l   (DustTimer).w,a0                          ; $07f80
 		move.b  d0,(a0,d2.w)                              ; $07f84
 		dbra    d2,L_07f7a                                ; $07f88
 		clr.w   d2                                        ; $07f8c
@@ -1624,7 +1624,7 @@ L_07f92:
 		bpl.w   L_07fa6                                   ; $07fa0
 		clr.w   d0                                        ; $07fa4
 L_07fa6:
-		lea.l   (D_00876).w,a0                            ; $07fa6
+		lea.l   (SpanLeft).w,a0                           ; $07fa6
 		move.b  d0,(a0,d2.w)                              ; $07faa
 		lea.l   (FighterFrame).w,a0                       ; $07fae
 		move.b  (a0,d2.w),d1                              ; $07fb2
@@ -1632,46 +1632,46 @@ L_07fa6:
 		move.b  (a0,d1.w),d0                              ; $07fbc
 		lsr.b   #$2,d0                                    ; $07fc0
 		addq.b  #$1,d0                                    ; $07fc2
-		lea.l   (D_0087c).w,a0                            ; $07fc4
+		lea.l   (SpanWidth).w,a0                          ; $07fc4
 		move.b  d0,(a0,d2.w)                              ; $07fc8
 		lea.l   (FighterFacing).w,a0                      ; $07fcc
 		move.b  (a0,d2.w),d0                              ; $07fd0
 		beq.w   L_08002                                   ; $07fd4
-		lea.l   (D_00876).w,a0                            ; $07fd8
+		lea.l   (SpanLeft).w,a0                           ; $07fd8
 		move.b  (a0,d2.w),d0                              ; $07fdc
 		addi.b  #$a,d0                                    ; $07fe0
-		lea.l   (D_00879).w,a0                            ; $07fe4
+		lea.l   (SpanRight).w,a0                          ; $07fe4
 		move.b  d0,(a0,d2.w)                              ; $07fe8
-		lea.l   (D_0087c).w,a0                            ; $07fec
+		lea.l   (SpanWidth).w,a0                          ; $07fec
 		sub.b   (a0,d2.w),d0                              ; $07ff0
-		lea.l   (D_00876).w,a0                            ; $07ff4
+		lea.l   (SpanLeft).w,a0                           ; $07ff4
 		move.b  d0,(a0,d2.w)                              ; $07ff8
 		jmp     (L_0801a).l                               ; $07ffc
 L_08002:
-		lea.l   (D_0087c).w,a0                            ; $08002
+		lea.l   (SpanWidth).w,a0                          ; $08002
 		move.b  (a0,d2.w),d0                              ; $08006
-		lea.l   (D_00876).w,a0                            ; $0800a
-		lea.l   (D_00879).w,a1                            ; $0800e
+		lea.l   (SpanLeft).w,a0                           ; $0800a
+		lea.l   (SpanRight).w,a1                          ; $0800e
 		add.b   (a0,d2.w),d0                              ; $08012
 		move.b  d0,(a1,d2.w)                              ; $08016
 L_0801a:
 		dbra    d2,L_07f92                                ; $0801a
 		clr.w   d2                                        ; $0801e
-		move.b  #$a,(D_0087e).w                           ; $08020
-		move.b  (D_0087b).w,d0                            ; $08026
+		move.b  #$a,(SpanWidth+2).w                       ; $08020
+		move.b  (SpanRight+2).w,d0                        ; $08026
 		cmpi.b  #$1d,d0                                   ; $0802a
 		blt.w   L_0803a                                   ; $0802e
 		move.b  #$27,d0                                   ; $08032
-		move.b  d0,(D_0087b).w                            ; $08036
+		move.b  d0,(SpanRight+2).w                        ; $08036
 L_0803a:
-		move.b  (D_00878).w,d0                            ; $0803a
+		move.b  (SpanLeft+2).w,d0                         ; $0803a
 		cmpi.b  #$9,d0                                    ; $0803e
 		bge.w   L_0804a                                   ; $08042
-		clr.b   (D_00878).w                               ; $08046
+		clr.b   (SpanLeft+2).w                            ; $08046
 L_0804a:
 		move.w  #$0,d2                                    ; $0804a
 L_0804e:
-		lea.l   (D_00876).w,a0                            ; $0804e
+		lea.l   (SpanLeft).w,a0                           ; $0804e
 		move.b  (a0,d2.w),d1                              ; $08052
 L_08056:
 		move.b  d2,d0                                     ; $08056
@@ -1683,7 +1683,7 @@ L_08056:
 L_0806a:
 		addq.b  #$1,d1                                    ; $0806a
 		move.b  d1,d0                                     ; $0806c
-		lea.l   (D_00879).w,a0                            ; $0806e
+		lea.l   (SpanRight).w,a0                          ; $0806e
 		move.b  (a0,d2.w),d3                              ; $08072
 		cmp.b   d3,d0                                     ; $08076
 		blt.b   L_08056                                   ; $08078
@@ -1692,21 +1692,21 @@ L_0806a:
 		blt.b   L_0804e                                   ; $08080
 		clr.w   d2                                        ; $08082
 		clr.w   d1                                        ; $08084
-		move.b  d1,(D_00880).w                            ; $08086
-		move.b  d1,(D_0087f).w                            ; $0808a
+		move.b  d1,(GapWidth).w                           ; $08086
+		move.b  d1,(GapStart).w                           ; $0808a
 L_0808e:
 		lea.l   (JudgeSpaceMap).w,a0                      ; $0808e
 		move.b  (a0,d1.w),d0                              ; $08092
 		beq.w   L_080be                                   ; $08096
 L_0809a:
-		move.b  (D_00880).w,d3                            ; $0809a
+		move.b  (GapWidth).w,d3                           ; $0809a
 		cmp.b   d3,d2                                     ; $0809e
 		blt.w   L_080b6                                   ; $080a0
 		beq.w   L_080b6                                   ; $080a4
-		move.b  d2,(D_00880).w                            ; $080a8
+		move.b  d2,(GapWidth).w                           ; $080a8
 		move.b  d1,d0                                     ; $080ac
-		sub.b   (D_00880).w,d0                            ; $080ae
-		move.b  d0,(D_0087f).w                            ; $080b2
+		sub.b   (GapWidth).w,d0                           ; $080ae
+		move.b  d0,(GapStart).w                           ; $080b2
 L_080b6:
 		clr.w   d2                                        ; $080b6
 		jmp     (L_080c0).l                               ; $080b8
@@ -1717,43 +1717,43 @@ L_080c0:
 		cmpi.b  #$28,d1                                   ; $080c2
 		blt.b   L_0808e                                   ; $080c6
 		beq.b   L_0809a                                   ; $080c8
-		move.b  (D_00880).w,d0                            ; $080ca
+		move.b  (GapWidth).w,d0                           ; $080ca
 		cmpi.b  #$6,d0                                    ; $080ce
 		bge.w   L_08132                                   ; $080d2
 L_080d6:
-		move.b  (D_0087f).w,d2                            ; $080d6
+		move.b  (GapStart).w,d2                           ; $080d6
 		subq.b  #$1,d2                                    ; $080da
 		bmi.w   L_08118                                   ; $080dc
 		lea.l   (JudgeSpaceMap).w,a0                      ; $080e0
 		move.b  (a0,d2.w),d0                              ; $080e4
 		cmpi.b  #$3,d0                                    ; $080e8
 		blt.w   L_080fa                                   ; $080ec
-		addq.b  #$1,(D_0087f).w                           ; $080f0
+		addq.b  #$1,(GapStart).w                          ; $080f0
 		jmp     (L_080d6).l                               ; $080f4
 L_080fa:
-		move.b  (D_00880).w,d0                            ; $080fa
-		add.b   (D_0087f).w,d0                            ; $080fe
+		move.b  (GapWidth).w,d0                           ; $080fa
+		add.b   (GapStart).w,d0                           ; $080fe
 		move.b  d0,d2                                     ; $08102
 		lea.l   (JudgeSpaceMap).w,a0                      ; $08104
 		move.b  (a0,d2.w),d0                              ; $08108
 		cmpi.b  #$3,d0                                    ; $0810c
 		blt.w   L_08118                                   ; $08110
-		subq.b  #$1,(D_0087f).w                           ; $08114
+		subq.b  #$1,(GapStart).w                          ; $08114
 L_08118:
-		move.b  (D_0087f).w,d0                            ; $08118
+		move.b  (GapStart).w,d0                           ; $08118
 		cmpi.b  #$22,d0                                   ; $0811c
 		blt.w   L_0812e                                   ; $08120
-		subq.b  #$1,(D_0087f).w                           ; $08124
+		subq.b  #$1,(GapStart).w                          ; $08124
 		jmp     (L_080d6).l                               ; $08128
 L_0812e:
-		clr.b   (D_00880).w                               ; $0812e
+		clr.b   (GapWidth).w                              ; $0812e
 L_08132:
-		move.b  (D_00880).w,d0                            ; $08132
+		move.b  (GapWidth).w,d0                           ; $08132
 		beq.w   L_0813e                                   ; $08136
 		subq.b  #$6,d0                                    ; $0813a
 		lsr.b   #$1,d0                                    ; $0813c
 L_0813e:
-		add.b   (D_0087f).w,d0                            ; $0813e
+		add.b   (GapStart).w,d0                           ; $0813e
 		move.b  d0,(JudgeColumn).w                        ; $08142
 L_08146:
 		nop                                               ; $08146
@@ -1836,16 +1836,16 @@ D_08218:
 ;-----------------------------------------------------------------------------
 ; Called from DrawJudge
 DrawJudgeDust:
-		move.b  #$7,(D_008b9).w                           ; $0825a
+		move.b  #$7,(DustIndex).w                         ; $0825a
 		move.w  #$5,d6                                    ; $08260
 		movea.l (ScreenBack).w,a1                         ; $08264
 		suba.l  a5,a5                                     ; $08268
-		lea.l   (D_008a1).w,a2                            ; $0826a
+		lea.l   (DustTimer).w,a2                          ; $0826a
 		lea.l   (D_08218).l,a3                            ; $0826e
-		lea.l   (D_008a9).w,a4                            ; $08274
+		lea.l   (DustX).w,a4                              ; $08274
 		clr.w   d7                                        ; $08278
 L_0827a:
-		move.b  (D_008b9).w,d7                            ; $0827a
+		move.b  (DustIndex).w,d7                          ; $0827a
 		tst.b   (a2,d7.w)                                 ; $0827e
 		bne.w   L_082b6                                   ; $08282
 		tst.b   (JudgeDustCount).w                        ; $08286
@@ -1868,7 +1868,7 @@ L_082ba:
 		move.b  (JudgeColumn).w,d1                        ; $082c0
 		asl.b   #$2,d1                                    ; $082c4
 		addi.b  #$e,d1                                    ; $082c6
-		lea.l   (D_008a9).w,a4                            ; $082ca
+		lea.l   (DustX).w,a4                              ; $082ca
 		add.b   (a4,d7.w),d1                              ; $082ce
 		move.b  $8(a4,d7.w),d2                            ; $082d2
 		addi.w  #$8c,d2                                   ; $082d6
@@ -1879,7 +1879,7 @@ L_082ba:
 		move.w  #$1,d0                                    ; $082e8
 		jsr     (DrawSpriteW).l                           ; $082ec
 L_082f2:
-		subq.b  #$1,(D_008b9).w                           ; $082f2
+		subq.b  #$1,(DustIndex).w                         ; $082f2
 		bpl.b   L_0827a                                   ; $082f6
 		rts                                               ; $082f8
 ; --- ClearMessage: called from ResetBout, ShowMessage, UpdateJudge
