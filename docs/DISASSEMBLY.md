@@ -25,7 +25,7 @@ The companion documents are:
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
 | Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 10,019 instructions, 2,062 labels |
-| Named so far | every label (1,801 named by hand, the rest loop/exit names), 451 comment blocks, 156 commented lines; every routine that is called, and every entry of a code table, has a name and a comment box; "called from" lines on 228 routines |
+| Named so far | every label (1,801 named by hand, the rest loop/exit names), 468 comment blocks, 155 commented lines; every routine that is called, and every entry of a code table, has a name and a comment box; "called from" lines on 228 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Data labels | none left as `D_xxxxx`: every variable and table has a name, or is written as an offset into a named array or picture |
@@ -466,12 +466,15 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
 - **Frame pacing and screens.** `WaitFrame` waits for the game speed, then falls through into
   `SwapScreens`, which waits for the raster, swaps screens, erase lists and collision masks,
   and redraws the status line.
-- **Erasing.** Every sprite drawn is listed (`EraseList`); `EraseSprites` copies the arena
-  picture back under each one next time round, then `ClearShadowStrip` empties lines
-  192-199. Shadows are drawn there in plane 0 and `SlantShadows` rolls their rows sideways
-  so they slant.
-- **Drawing order.** `DrawFighters` draws fighter 2 first, then the other two, swapping
-  which is on top (`TopFighter`).
+- **Erasing.** Every 32-pixel run a fighter draws, and every sprite drawn with
+  `DrawSpriteList`, is listed (`EraseList`, one per screen); `EraseSprites` copies the arena
+  picture back under each one when that screen comes round again, then `ClearShadowStrip`
+  empties lines 192-199. Shadows are drawn there in plane 0 and `SlantShadows` splays them
+  outwards from the middle of the screen.
+- **Drawing order.** `DrawFighters` draws blue first, then the one of white and red that
+  is not `TopFighter`, then `TopFighter`, which is the fighter attacking or blocking.
+
+`DRAWING.md` follows one frame through all of this.
 
 ## Oddities worth knowing
 
@@ -507,6 +510,10 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
   in the game goes through a known table; an 8,000-frame emulator run never reaches it),
   so `DiskCheckResult` stays 0 and the trap never fires. `DriveStepIn` next to
   `DiskCheck` is never called either.
+- **Black-hole sprites.** The bombs and their fragments are not drawn in colours:
+  `EraseSpriteB` clears the picture's outline to colour 0, and `EraseSpriteHit` later ORs
+  the arena back into the hole while testing for collisions. The blasts are fighter frames,
+  drawn by borrowing the blue fighter's slot (`DrawBlast`). See `BONUS.md`.
 - **A self-solving puzzle.** The "Software Studios" panel in the title sequence is placed
   with its tiles scrambled (`TileOrder`), and 14 row and column moves then slide them into
   place. A German version of the puzzle exists but is never shown (`TITLE_GFX.md`).

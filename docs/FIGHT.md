@@ -55,7 +55,8 @@ before the next move's first step. Each step has four values:
 `StartMove` sets the move and its first step. `AnimateFighter` takes one step a
 frame. At the end of a move `NextMove` starts `RequestedMove`, or counts the
 idle time. Standing idle too long (or pressing T in the early rounds) starts
-move 32, the trousers falling down. After a fall, the get-up move is chosen from
+move 32, the trousers falling down (never in the bomb round: `BombsFrame` keeps
+`IdleCounter` under 16). After a fall, the get-up move is chosen from
 the last frame: 35 from a sit, 36 from the back, 37 from the front.
 
 `tools/extract_moves.py` draws every move as a strip of frames in
