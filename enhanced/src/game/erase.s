@@ -218,7 +218,7 @@ DrawShadow:
 		lea.l   (ShadowFrames).l,a0                       ; $0af94
 		tst.w   d1                                        ; $0af9a
 		beq.w   DrawShadow_Frame                          ; $0af9c
-		lea.l   (FighterFrameTableMirrored+$180).l,a0                ; $0afa0
+		lea.l   (FighterFrameTableMirrored+$180).l,a0     ; $0afa0  ENHANCED: was LeftoverMemory+$190
 DrawShadow_Frame:
 		lea.l   (a0,d0.w),a0                              ; $0afa6
 		lea.l   $3c00(a5),a1                              ; $0afaa
