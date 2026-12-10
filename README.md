@@ -32,6 +32,7 @@ not analysed.
 | `docs/DRAWING.md` | how a frame of a bout is drawn: frame rate, the two screens, the erase list, drawing a fighter, draw order, shadows and their splay, text |
 | `docs/SCENERY.md` | the second code block: animated sea and sun, background gags (bird, fish, Pac-Man, periscope...), sprite and collision routines |
 | `docs/BONUS.md` | the two bonus rounds: shared object physics, balls and shield, bombs, fuses, kicks and fragments |
+| `docs/ENHANCED.md` | to do: a separate enhanced build (A1200 fixes such as a hardware-timed keyboard handshake, hard-drive start, removing the protection remnants) |
 | `docs/FIGHT.md` | the fight: moves and animation tables, joystick mapping, computer opponents, hits and points (generated with the real table values) |
 | `data/assets/gfx/` | arena, title and sprite-sheet pictures; all fighter frames in 3 colours; shadows; font; every move as a frame strip; strike and target points (PNG) |
 | `data/assets/audio/` | 18 sound effects and 15 music instruments (WAV), with tables; `dl.IK+` module for EaglePlayer/UADE |

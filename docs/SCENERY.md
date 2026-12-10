@@ -58,7 +58,7 @@ wrong screen; see `ATTRACT.md`.)
 | State | Routine | What it is |
 |---|---|---|
 | 0 | `GagIdle` | nothing running; picks the next gag |
-| 1 | `GagBirdFly` | a bird flapping across the sky: one of four, 16x5 pixels, drawn from `BirdFrames` |
+| 1 | `GagBirdFly` | a bird flapping across the sky: one of four, 16x5 pixels, four wing frames each (`BirdFrames`), in colour 0 or 1 |
 | 2 | `GagSpider` | a spider letting itself down on a thread from the gate's crossbar, pausing and climbing back |
 | 3 | `GagCaterpillar` | a caterpillar inching along the path (12 frames) |
 | 4 | `GagFishJump` | a fish jumping out of the sea (sprite-sheet frames at the top left) |
@@ -77,8 +77,11 @@ The pictures were captured by running the game in `tools/ikemu.py` (see `ATTRACT
 * **Typed words.** `PAC`, `PERI`, `FISH` or `BIRD` force that gag (see
   `KEYS.md`).
 * **By chance.** Otherwise a new gag can start twice every 256 frames:
-  * half the time a bird, spider, caterpillar or fish, with a start position and
-    direction from `GagSetup`;
+  * half the time a bird, spider, caterpillar or fish. A random 0-31 picks it: bits 3-4
+    the gag (`GagPickGag`) and bits 0-2 one of its eight variants. The variant's start
+    position comes from `GagStartX` and `GagStartY`, and for the bird and spider their
+    colour from `GagStartColour` (`GagColour`: 0 = black, otherwise colour 1). The
+    caterpillar goes through its eight paths in turn (`CaterpillarPath`) instead;
   * half the time `GagPickRare` uses `RareGagTable`: the leaf 13 times in 16,
     Pac-Man once and the periscope twice.
 

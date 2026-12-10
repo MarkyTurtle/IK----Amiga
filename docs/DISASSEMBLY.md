@@ -25,11 +25,11 @@ The companion documents are:
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
 | Game image | `src/main.s` plus 38 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 10,019 instructions, 2,062 labels |
-| Named so far | every label (1,801 named by hand, the rest loop/exit names), 468 comment blocks, 155 commented lines; every routine that is called, and every entry of a code table, has a name and a comment box; "called from" lines on 228 routines |
+| Named so far | every label (1,807 named by hand, the rest loop/exit names), 580 comment blocks, 169 commented lines, 214 data tables laid out by type; every routine that is called, and every entry of a code table, has a name and a comment box; "called from" lines on 228 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Data labels | none left as `D_xxxxx`: every variable and table has a name, or is written as an offset into a named array or picture |
-| Not yet | nothing left unnamed: no `L_xxxxx` or `D_xxxxx` labels remain |
+| Not yet | nothing left unnamed: no `L_xxxxx` or `D_xxxxx` labels remain. Ideas for a separate enhanced build are in `ENHANCED.md` |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout

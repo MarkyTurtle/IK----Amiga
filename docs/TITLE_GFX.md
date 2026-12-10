@@ -1,8 +1,10 @@
 # How the title and attract graphics are drawn
 
 `ATTRACT.md` lists what happens in the title sequence, step by step. This file
-explains how each effect is drawn. Everything here is in `src/game/attract.s`
-unless another file is named.
+explains how each effect is drawn. The code is in `src/game/attract.s` (the attract-mode
+fight and the echoes), `title.s` (palettes, the step table, copper bands, sparkles) and
+`title_steps.s` (fades, credits, the tile puzzle, the split, the help page), unless
+another file is named.
 
 As in the rest of the game, the blitter is not used. Every effect is the 68000
 moving words with `movem`, shifting with `lsr`/`roxr`, and combining planes
@@ -68,7 +70,7 @@ depend on this:
 
 ## The pictures
 
-`TitlePicture` (`$248CA`, `gfx_data.s`) is a full 320x200 picture holding
+`TitlePicture` (`$248CA`, `pictures.s`) is a full 320x200 picture holding
 every piece of the title screens. Like the arena and the sprite sheet, it is
 stored in Atari ST layout and converted to Amiga interleaved layout once, at
 start-up (`ConvertPictures`, see `FORMATS.md`).
