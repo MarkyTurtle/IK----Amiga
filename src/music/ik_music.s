@@ -164,6 +164,32 @@ AC_VOL      	equ	$8	; volume (0-64)
 CIAA		equ	$bfe001
 CIAPRA      	equ	$000	; port A data
 
+; channel block fields used by the player (as in src/structs.i)
+CH_FRAMES       	equ	$02	; w: frames left of the current note
+CH_TYPE         	equ	$04	; w: instrument type: 0 looped sample, 1 sampled, 3 attack just started
+CH_PERIOD       	equ	$06	; w: current period
+CH_SLIDEDIR     	equ	$08	; w: slide direction (0 = off)
+CH_SLIDESTEP    	equ	$0a	; w: slide step
+CH_SLIDETARGET  	equ	$0c	; w: slide target period
+CH_SLIDEDELAY   	equ	$0e	; w: slide start delay
+CH_VIBRATO      	equ	$10	; w: vibrato state, 0 = off or 1-4
+CH_ENVPOS       	equ	$12	; l: envelope position
+CH_STREAM       	equ	$16	; l: stream position
+CH_ORDERPOS     	equ	$1a	; l: order list position
+CH_ORDERSTART   	equ	$1e	; l: order list start
+CH_ENVELOPE     	equ	$22	; l: envelope for new notes
+CH_ATTACK       	equ	$26	; l: attack sample
+CH_ATTACKLEN    	equ	$2a	; w: attack length (words)
+CH_LOOP         	equ	$2c	; l: loop sample
+CH_LOOPLEN      	equ	$30	; w: loop length (words)
+CH_VIBDELAY     	equ	$32	; w: vibrato delay counter
+CH_VIBRELOAD    	equ	$34	; w: vibrato delay reload
+CH_VIBUP        	equ	$36	; w: vibrato up amount
+CH_VIBDOWN      	equ	$38	; w: vibrato down amount
+CH_VIBEXTRA     	equ	$3a	; w: vibrato extra (unused)
+CH_SPARE        	equ	$3c	; w: unused (each note copies +$3E, the next block's first word, here)
+CH_SIZE         	equ	$3e	; size of one channel block
+
 ;=============================================================================
 ; Player code ($d284-$d5d3), from src/main.s
 ;=============================================================================
@@ -229,13 +255,13 @@ MusicChannel:
 		beq.w   MC_Playing                                ; $0d30c
 		rts                                               ; $0d310
 MC_Playing:
-		cmpi.w  #$0,$2(a0)                                ; $0d312  +$02 duration 0: next note
+		cmpi.w  #$0,CH_FRAMES(a0)                         ; $0d312  +$02 duration 0: next note
 		beq.w   Music_ReadStream                          ; $0d318
-		cmpi.w  #$1,$2(a0)                                ; $0d31c  duration 1: last frame
+		cmpi.w  #$1,CH_FRAMES(a0)                         ; $0d31c  duration 1: last frame
 		beq.w   MC_NoteLastFrame                          ; $0d322
-		cmpi.w  #$3,$4(a0)                                ; $0d326  attack just started?
+		cmpi.w  #$3,CH_TYPE(a0)                           ; $0d326  attack just started?
 		beq.w   Music_NoteLoop                            ; $0d32c
-		subq.w  #$1,$2(a0)                                ; $0d330  count the note down
+		subq.w  #$1,CH_FRAMES(a0)                         ; $0d330  count the note down
 
 ;-----------------------------------------------------------------------------
 ; MC_Effects - slide and vibrato work on d2 = period; PeriodChanged
@@ -246,18 +272,18 @@ MC_Playing:
 ;-----------------------------------------------------------------------------
 MC_Effects:
 		clr.w   (PeriodChanged).l                         ; $0d334  nothing changed yet
-		move.w  $6(a0),d2                                 ; $0d33a  d2 = current period
-		tst.w   $8(a0)                                    ; $0d33e  slide active?
+		move.w  CH_PERIOD(a0),d2                          ; $0d33a  d2 = current period
+		tst.w   CH_SLIDEDIR(a0)                           ; $0d33e  slide active?
 		beq.w   MC_Vibrato                                ; $0d342
-		tst.w   $e(a0)                                    ; $0d346  start delay still running?
+		tst.w   CH_SLIDEDELAY(a0)                         ; $0d346  start delay still running?
 		beq.w   MC_SlideStep                              ; $0d34a
-		subq.w  #$1,$e(a0)                                ; $0d34e
+		subq.w  #$1,CH_SLIDEDELAY(a0)                     ; $0d34e
 		bra.w   MC_Vibrato                                ; $0d352
 MC_SlideStep:
 		addq.w  #$1,(PeriodChanged).l                     ; $0d356  period will change
-		move.w  $a(a0),d3                                 ; $0d35c  d3 = step
-		move.w  $c(a0),d4                                 ; $0d360  d4 = target
-		cmpi.w  #$1,$8(a0)                                ; $0d364  direction 1?
+		move.w  CH_SLIDESTEP(a0),d3                       ; $0d35c  d3 = step
+		move.w  CH_SLIDETARGET(a0),d4                     ; $0d360  d4 = target
+		cmpi.w  #$1,CH_SLIDEDIR(a0)                       ; $0d364  direction 1?
 		beq.w   MC_SlideUp                                ; $0d36a
 		sub.w   d3,d2                                     ; $0d36e  pitch up: period - step
 		cmp.w   d2,d4                                     ; $0d370  past the target?
@@ -269,7 +295,7 @@ MC_SlideUp:
 		bcc.w   MC_Vibrato                                ; $0d37e
 MC_SlideReached:
 		move.w  d4,d2                                     ; $0d382  clamp to the target
-		clr.w   $8(a0)                                    ; $0d384  and end the slide
+		clr.w   CH_SLIDEDIR(a0)                           ; $0d384  and end the slide
 
 ;-----------------------------------------------------------------------------
 ; Vibrato: +$10 state 1..4, +$32 frames per step, +$34 reload,
@@ -277,32 +303,32 @@ MC_SlideReached:
 ; 3,4 add +$36, then back to 1. Each note restarts it at state 1.
 ;-----------------------------------------------------------------------------
 MC_Vibrato:
-		tst.w   $10(a0)                                   ; $0d388  vibrato active?
+		tst.w   CH_VIBRATO(a0)                            ; $0d388  vibrato active?
 		beq.w   MC_SetPeriod                              ; $0d38c
-		tst.w   $32(a0)                                   ; $0d390  wait between steps
+		tst.w   CH_VIBDELAY(a0)                           ; $0d390  wait between steps
 		beq.w   MC_VibratoStep                            ; $0d394
-		subq.w  #$1,$32(a0)                               ; $0d398
+		subq.w  #$1,CH_VIBDELAY(a0)                       ; $0d398
 		bra.w   MC_SetPeriod                              ; $0d39c
 MC_VibratoStep:
-		move.w  $34(a0),$32(a0)                           ; $0d3a0  reload the step delay
+		move.w  CH_VIBRELOAD(a0),CH_VIBDELAY(a0)          ; $0d3a0  reload the step delay
 		addq.w  #$1,(PeriodChanged).l                     ; $0d3a6  period will change
-		cmpi.w  #$3,$10(a0)                               ; $0d3ac  states 1-2: down
+		cmpi.w  #$3,CH_VIBRATO(a0)                        ; $0d3ac  states 1-2: down
 		bcc.w   MC_VibratoAdd                             ; $0d3b2
-		move.w  $38(a0),d3                                ; $0d3b6  period - down amount
+		move.w  CH_VIBDOWN(a0),d3                         ; $0d3b6  period - down amount
 		sub.w   d3,d2                                     ; $0d3ba
-		addq.w  #$1,$10(a0)                               ; $0d3bc
+		addq.w  #$1,CH_VIBRATO(a0)                        ; $0d3bc
 		bra.w   MC_SetPeriod                              ; $0d3c0
 MC_VibratoAdd:
-		move.w  $36(a0),d3                                ; $0d3c4  states 3-4: period + up amount
+		move.w  CH_VIBUP(a0),d3                           ; $0d3c4  states 3-4: period + up amount
 		add.w   d3,d2                                     ; $0d3c8
-		addq.w  #$1,$10(a0)                               ; $0d3ca
-		cmpi.w  #$5,$10(a0)                               ; $0d3ce  after state 4,
+		addq.w  #$1,CH_VIBRATO(a0)                        ; $0d3ca
+		cmpi.w  #$5,CH_VIBRATO(a0)                        ; $0d3ce  after state 4,
 		bne.w   MC_SetPeriod                              ; $0d3d4
-		move.w  #$1,$10(a0)                               ; $0d3d8  back to state 1
+		move.w  #$1,CH_VIBRATO(a0)                        ; $0d3d8  back to state 1
 MC_SetPeriod:
 		tst.w   (PeriodChanged).l                         ; $0d3de  period changed?
 		beq.w   MC_Envelope                               ; $0d3e4
-		move.w  d2,$6(a0)                                 ; $0d3e8  keep it
+		move.w  d2,CH_PERIOD(a0)                          ; $0d3e8  keep it
 		move.w  d2,AC_PER(a2)                             ; $0d3ec
 
 ;-----------------------------------------------------------------------------
@@ -311,7 +337,7 @@ MC_SetPeriod:
 ; last value. AUDxVOL = value * MusicVolume / 16 (MusicVolume is 15).
 ;-----------------------------------------------------------------------------
 MC_Envelope:
-		movea.l $12(a0),a1                                ; $0d3f0  a1 = envelope position
+		movea.l CH_ENVPOS(a0),a1                          ; $0d3f0  a1 = envelope position
 		move.w  -$2(a1),d0                                ; $0d3f4  previous value (for hold)
 		ifd	ORIGINAL
 		move.w  (MusicVolume).w,d7                        ; $0d3f8  master volume
@@ -326,7 +352,7 @@ MC_SetVolume:
 		lsr.w   #$4,d0                                    ; $0d408
 		andi.w  #$7f,d0                                   ; $0d40a
 		move.w  d0,AC_VOL(a2)                             ; $0d40e
-		move.l  a1,$12(a0)                                ; $0d412  save the envelope position
+		move.l  a1,CH_ENVPOS(a0)                          ; $0d412  save the envelope position
 		rts                                               ; $0d416
 
 ;-----------------------------------------------------------------------------
@@ -336,9 +362,9 @@ MC_SetVolume:
 ; loop pointer written next frame takes effect when the attack ends.
 ;-----------------------------------------------------------------------------
 Music_NoteAttack:
-		move.w  #$3,$4(a0)                                ; $0d418  state 3: attack playing
-		move.l  $26(a0),(a2)                              ; $0d41e  attack part of the sample
-		move.w  $2a(a0),AC_LEN(a2)                        ; $0d422
+		move.w  #$3,CH_TYPE(a0)                           ; $0d418  state 3: attack playing
+		move.l  CH_ATTACK(a0),(a2)                        ; $0d41e  attack part of the sample
+		move.w  CH_ATTACKLEN(a0),AC_LEN(a2)               ; $0d422
 		move.w  d1,(CUSTOM+DMACON).l                      ; $0d428  start the voice
 		bra.b   MC_Envelope                               ; $0d42e
 
@@ -347,10 +373,10 @@ Music_NoteAttack:
 ; (+$2c pointer, +$30 length), type back to 1.
 ;-----------------------------------------------------------------------------
 Music_NoteLoop:
-		move.l  $2c(a0),(a2)                              ; $0d430  loop part (latched when the attack ends)
-		move.w  $30(a0),AC_LEN(a2)                        ; $0d434
-		subq.w  #$1,$2(a0)                                ; $0d43a
-		move.w  #$1,$4(a0)                                ; $0d43e  state 1: playing
+		move.l  CH_LOOP(a0),(a2)                          ; $0d430  loop part (latched when the attack ends)
+		move.w  CH_LOOPLEN(a0),AC_LEN(a2)                 ; $0d434
+		subq.w  #$1,CH_FRAMES(a0)                         ; $0d43a
+		move.w  #$1,CH_TYPE(a0)                           ; $0d43e  state 1: playing
 		bra.w   MC_Effects                                ; $0d444
 
 ;-----------------------------------------------------------------------------
@@ -360,23 +386,23 @@ Music_NoteLoop:
 ; commands carry on reading (MC_NextWord) except stop and rest.
 ;-----------------------------------------------------------------------------
 Music_ReadStream:
-		movea.l $16(a0),a1                                ; $0d448  a1 = stream position
+		movea.l CH_STREAM(a0),a1                          ; $0d448  a1 = stream position
 MC_NextWord:
 		move.w  (a1)+,d0                                  ; $0d44c  next word
 		cmpi.w  #$64,d0                                   ; $0d44e  <= $64: command
 		bls.w   MC_Command                                ; $0d452
-		move.w  d0,$6(a0)                                 ; $0d456  note: period
+		move.w  d0,CH_PERIOD(a0)                          ; $0d456  note: period
 		move.w  d0,AC_PER(a2)                             ; $0d45a
-		move.w  (a1)+,$2(a0)                              ; $0d45e  duration in frames
-		subq.w  #$1,$2(a0)                                ; $0d462  (this frame counts)
-		move.l  a1,$16(a0)                                ; $0d466  save the stream position
-		move.l  $22(a0),$12(a0)                           ; $0d46a  restart the envelope
-		move.w  $3e(a0),$3c(a0)                           ; $0d470  (+$3c = +$3e, unused)
-		tst.w   $10(a0)                                   ; $0d476  vibrato on?
+		move.w  (a1)+,CH_FRAMES(a0)                       ; $0d45e  duration in frames
+		subq.w  #$1,CH_FRAMES(a0)                         ; $0d462  (this frame counts)
+		move.l  a1,CH_STREAM(a0)                          ; $0d466  save the stream position
+		move.l  CH_ENVELOPE(a0),CH_ENVPOS(a0)             ; $0d46a  restart the envelope
+		move.w  CH_SIZE(a0),CH_SPARE(a0)                  ; $0d470  (+$3c = +$3e, unused)
+		tst.w   CH_VIBRATO(a0)                            ; $0d476  vibrato on?
 		beq.w   MC_NoteStart                              ; $0d47a
-		move.w  #$1,$10(a0)                               ; $0d47e  restart it at state 1
+		move.w  #$1,CH_VIBRATO(a0)                        ; $0d47e  restart it at state 1
 MC_NoteStart:
-		cmpi.w  #$0,$4(a0)                                ; $0d484  sampled instrument?
+		cmpi.w  #$0,CH_TYPE(a0)                           ; $0d484  sampled instrument?
 		beq.w   MC_NoteDMAOn                              ; $0d48a
 		bra.b   Music_NoteAttack                          ; $0d48e
 MC_NoteDMAOn:
@@ -388,13 +414,13 @@ MC_NoteDMAOn:
 ; that many frames. DMA keeps running at volume 0.
 ;-----------------------------------------------------------------------------
 MCmd_Rest:
-		move.w  (a1)+,$2(a0)                              ; $0d49a  duration
-		subq.w  #$1,$2(a0)                                ; $0d49e
-		move.l  a1,$16(a0)                                ; $0d4a2  save the stream position
-		move.l  $22(a0),$12(a0)                           ; $0d4a6
-		move.w  $3e(a0),$3c(a0)                           ; $0d4ac
+		move.w  (a1)+,CH_FRAMES(a0)                       ; $0d49a  duration
+		subq.w  #$1,CH_FRAMES(a0)                         ; $0d49e
+		move.l  a1,CH_STREAM(a0)                          ; $0d4a2  save the stream position
+		move.l  CH_ENVELOPE(a0),CH_ENVPOS(a0)             ; $0d4a6
+		move.w  CH_SIZE(a0),CH_SPARE(a0)                  ; $0d4ac
 		move.w  #$0,AC_VOL(a2)                            ; $0d4b2  silent
-		move.l  #SilentEnvelope,$12(a0)                   ; $0d4b8  envelope = silence
+		move.l  #SilentEnvelope,CH_ENVPOS(a0)             ; $0d4b8  envelope = silence
 		rts                                               ; $0d4c0
 
 ;-----------------------------------------------------------------------------
@@ -411,11 +437,11 @@ SilentEnvelope:
 ; changes the period.
 ;-----------------------------------------------------------------------------
 MC_NoteLastFrame:
-		cmpi.w  #$0,$4(a0)                                ; $0d4ca  sampled instrument?
+		cmpi.w  #$0,CH_TYPE(a0)                           ; $0d4ca  sampled instrument?
 		beq.w   MC_CountDown                              ; $0d4d0
 		move.w  d5,(CUSTOM+DMACON).l                      ; $0d4d4  stop its DMA
 MC_CountDown:
-		subq.w  #$1,$2(a0)                                ; $0d4da
+		subq.w  #$1,CH_FRAMES(a0)                         ; $0d4da
 		bra.w   MC_Effects                                ; $0d4de
 MC_Command:
 		movea.l #MusicCommandTable,a3                     ; $0d4e2  command: jump through the table
@@ -474,15 +500,15 @@ MCmd_Instrument:
 		movea.l (a1)+,a3                                  ; $0d536  a3 = instrument record
 		cmpi.w  #$0,(a3)                                  ; $0d538  type 0?
 		bne.w   MCmd_LongInstrument                       ; $0d53c
-		move.w  (a3)+,$4(a0)                              ; $0d540  type
+		move.w  (a3)+,CH_TYPE(a0)                         ; $0d540  type
 		move.l  (a3)+,(a2)                                ; $0d544  the whole sample, looped
 		move.w  (a3),AC_LEN(a2)                           ; $0d546
 		jmp     (MC_NextWord).l                           ; $0d54a
 MCmd_LongInstrument:
-		move.w  (a3)+,$4(a0)                              ; $0d550  type
-		move.l  (a3)+,$26(a0)                             ; $0d554  attack pointer
-		move.l  (a3)+,$2a(a0)                             ; $0d558  attack length + loop pointer (high)
-		move.l  (a3),$2e(a0)                              ; $0d55c  loop pointer (low) + loop length
+		move.w  (a3)+,CH_TYPE(a0)                         ; $0d550  type
+		move.l  (a3)+,CH_ATTACK(a0)                       ; $0d554  attack pointer
+		move.l  (a3)+,CH_ATTACKLEN(a0)                    ; $0d558  attack length + loop pointer (high)
+		move.l  (a3),CH_LOOP+2(a0)                        ; $0d55c  loop pointer (low) + loop length
 		jmp     (MC_NextWord).l                           ; $0d560
 
 ;-----------------------------------------------------------------------------
@@ -490,10 +516,10 @@ MCmd_LongInstrument:
 ; list (+$1a); a 0 entry wraps to the start of the list (+$1e).
 ;-----------------------------------------------------------------------------
 MCmd_NextPattern:
-		movea.l $1a(a0),a1                                ; $0d566  order list position
+		movea.l CH_ORDERPOS(a0),a1                        ; $0d566  order list position
 		cmpi.l  #$0,(a1)                                  ; $0d56a  end of the list?
 		beq.w   MC_OrderListWrap                          ; $0d570
-		addq.l  #$4,$1a(a0)                               ; $0d574  advance it
+		addq.l  #$4,CH_ORDERPOS(a0)                       ; $0d574  advance it
 		movea.l (a1),a1                                   ; $0d578  a1 = next pattern
 		jmp     (MC_NextWord).l                           ; $0d57a
 
@@ -501,15 +527,15 @@ MCmd_NextPattern:
 ; MCmd_Envelope - $0c,ptr.l: envelope for the following notes (+$22)
 ;-----------------------------------------------------------------------------
 MCmd_Envelope:
-		move.l  (a1)+,$22(a0)                             ; $0d580  +$22 = envelope
+		move.l  (a1)+,CH_ENVELOPE(a0)                     ; $0d580  +$22 = envelope
 		bra.w   MC_NextWord                               ; $0d584
 
 ;-----------------------------------------------------------------------------
 ; MCmd_Slide - $10,dir.w,step.w,target.w,delay.w (to +$08..+$0f)
 ;-----------------------------------------------------------------------------
 MCmd_Slide:
-		move.l  (a1)+,$8(a0)                              ; $0d588  +$08 dir, +$0a step
-		move.l  (a1)+,$c(a0)                              ; $0d58c  +$0c target, +$0e delay
+		move.l  (a1)+,CH_SLIDEDIR(a0)                     ; $0d588  +$08 dir, +$0a step
+		move.l  (a1)+,CH_SLIDETARGET(a0)                  ; $0d58c  +$0c target, +$0e delay
 		bra.w   MC_NextWord                               ; $0d590
 
 ;-----------------------------------------------------------------------------
@@ -518,24 +544,24 @@ MCmd_Slide:
 ; reads - see Music_ReadStream, which copies +$3e to +$3c)
 ;-----------------------------------------------------------------------------
 MCmd_Vibrato:
-		move.w  #$1,$10(a0)                               ; $0d594  vibrato state 1
-		move.l  (a1)+,$32(a0)                             ; $0d59a  +$32 delay, +$34 reload
-		move.l  (a1)+,$36(a0)                             ; $0d59e  +$36 up, +$38 down
-		move.l  (a1)+,$3a(a0)                             ; $0d5a2  +$3a extra (unused)
+		move.w  #$1,CH_VIBRATO(a0)                        ; $0d594  vibrato state 1
+		move.l  (a1)+,CH_VIBDELAY(a0)                     ; $0d59a  +$32 delay, +$34 reload
+		move.l  (a1)+,CH_VIBUP(a0)                        ; $0d59e  +$36 up, +$38 down
+		move.l  (a1)+,CH_VIBEXTRA(a0)                     ; $0d5a2  +$3a extra (unused)
 		bra.w   MC_NextWord                               ; $0d5a6
 
 ;-----------------------------------------------------------------------------
 ; MCmd_SlideOff - $18: stop the pitch slide (+$08 = 0).
 ;-----------------------------------------------------------------------------
 MCmd_SlideOff:
-		clr.w   $8(a0)                                    ; $0d5aa  slide off
+		clr.w   CH_SLIDEDIR(a0)                           ; $0d5aa  slide off
 		bra.w   MC_NextWord                               ; $0d5ae
 
 ;-----------------------------------------------------------------------------
 ; MCmd_VibratoOff - $1C: stop the vibrato (state +$10 = 0).
 ;-----------------------------------------------------------------------------
 MCmd_VibratoOff:
-		clr.w   $10(a0)                                   ; $0d5b2  vibrato off
+		clr.w   CH_VIBRATO(a0)                            ; $0d5b2  vibrato off
 		bra.w   MC_NextWord                               ; $0d5b6
 
 ;-----------------------------------------------------------------------------
@@ -544,9 +570,9 @@ MCmd_VibratoOff:
 ;-----------------------------------------------------------------------------
 MC_OrderListWrap:
 		addq.l  #$4,a1                                    ; $0d5ba  (no effect)
-		move.l  $1e(a0),$1a(a0)                           ; $0d5bc  back to the start of the order list
-		movea.l $1a(a0),a1                                ; $0d5c2
-		addq.l  #$4,$1a(a0)                               ; $0d5c6  advance past the first entry
+		move.l  CH_ORDERSTART(a0),CH_ORDERPOS(a0)         ; $0d5bc  back to the start of the order list
+		movea.l CH_ORDERPOS(a0),a1                        ; $0d5c2
+		addq.l  #$4,CH_ORDERPOS(a0)                       ; $0d5c6  advance past the first entry
 		movea.l (a1),a1                                   ; $0d5ca  a1 = first pattern
 		jmp     (MC_NextWord).l                           ; $0d5cc
 

@@ -1201,8 +1201,8 @@ BLOCK.update({
                   'line 117 back over the message band'),
     0x063b8: _box('PlaceFighters - start of a bout: count the human players',
                   '(HumanCount, HumanMask), reset each fighter\'s per-bout state, put',
-                  'them at StartPositions (other places with two players), facing',
-                  'chosen at random, and start them on a bow (move $1C); clear the',
+                  'them at StartX + a random 0-3, facing StartFacing (another set',
+                  'with two humans), and start them on a bow (move $1C); clear the',
                   'judge\'s message'),
     0x06492: _box('DrawFighters - fighter 2 (blue) first, then the one of white and',
                   'red that is not TopFighter, then TopFighter. A step with flag $01',
@@ -2690,3 +2690,53 @@ _b('Unused1981A', 'nothing reads this: 32 words, which look like x and y',
 BLOCK.setdefault(0x187c8, _box('Start of the second code block (the scenery, gags and sprite',
     'routines; docs/SCENERY.md): 128 unused bytes, then its variables.',
     'SceneryInit and SceneryTick, its two entry points, follow.'))
+
+# ---- record structures: field names for displacements (HWBASE kind = struct name)
+STRUCTS = {
+    'MusicChannel': {   # $3E bytes per voice, MusicChannel0-3; docs/MUSIC.md
+        0x00: ('CH_ACTIVE', 'w: 0 = playing'),
+        0x02: ('CH_FRAMES', 'w: frames left of the current note'),
+        0x04: ('CH_TYPE', 'w: instrument type: 0 looped sample, 1 sampled, 3 attack just started'),
+        0x06: ('CH_PERIOD', 'w: current period'),
+        0x08: ('CH_SLIDEDIR', 'w: slide direction (0 = off)'),
+        0x0a: ('CH_SLIDESTEP', 'w: slide step'),
+        0x0c: ('CH_SLIDETARGET', 'w: slide target period'),
+        0x0e: ('CH_SLIDEDELAY', 'w: slide start delay'),
+        0x10: ('CH_VIBRATO', 'w: vibrato state, 0 = off or 1-4'),
+        0x12: ('CH_ENVPOS', 'l: envelope position'),
+        0x16: ('CH_STREAM', 'l: stream position'),
+        0x1a: ('CH_ORDERPOS', 'l: order list position'),
+        0x1e: ('CH_ORDERSTART', 'l: order list start'),
+        0x22: ('CH_ENVELOPE', 'l: envelope for new notes'),
+        0x26: ('CH_ATTACK', 'l: attack sample'),
+        0x2a: ('CH_ATTACKLEN', 'w: attack length (words)'),
+        0x2c: ('CH_LOOP', 'l: loop sample'),
+        0x30: ('CH_LOOPLEN', 'w: loop length (words)'),
+        0x32: ('CH_VIBDELAY', 'w: vibrato delay counter'),
+        0x34: ('CH_VIBRELOAD', 'w: vibrato delay reload'),
+        0x36: ('CH_VIBUP', 'w: vibrato up amount'),
+        0x38: ('CH_VIBDOWN', 'w: vibrato down amount'),
+        0x3a: ('CH_VIBEXTRA', 'w: vibrato extra (unused)'),
+        0x3c: ('CH_SPARE', 'w: unused (each note copies +$3E, the next block\'s first word, here)'),
+        0x3e: ('CH_SIZE', 'size of one channel block'),
+    },
+}
+HWBASE.append((0x0d284, 0x0d5d4, 'a0', 'MusicChannel'))
+
+# ---- per-fighter arrays reached from one array's address (a0 = that array + fighter)
+OPERANDS.update({
+    0x0110e: 'DownTimer-PopupTimer(a0)',
+    0x01116: '#$1,DownTimer-PopupTimer(a0)',
+    0x0111c: 'RecoverTimer-PopupTimer(a0)',
+    0x01124: '#$1,RecoverTimer-PopupTimer(a0)',
+})
+for _a, _n in ((0x0640a, 'CurrentMove'), (0x0640e, 'MoveHeld'), (0x06412, 'HitTaken'),
+               (0x06416, 'PopupTimer'), (0x0641a, 'DownTimer'), (0x0641e, 'PrevStepFlags'),
+               (0x06422, 'StepFlags'), (0x06426, 'OnFloor'), (0x0642a, 'ImpactFlash'),
+               (0x0642e, 'ScoredHit'), (0x06470, 'RequestedMove')):
+    OPERANDS[_a] = f'{_n}-FighterFrame(a0)'
+OPERANDS[0x0645e] = 'd1,RequestedMove-FighterFrame(a0)'
+OPERANDS[0x06444] = 'd0,FighterFacing-FighterFrame(a0)'
+OPERANDS[0x06456] = 'd0,FighterX-FighterFrame(a0)'
+LINE.update({0x063fa: 'a0 = FighterFrame + fighter (2, 1, 0): the other per-fighter',
+             0x063fe: 'arrays are reached as offsets from it'})

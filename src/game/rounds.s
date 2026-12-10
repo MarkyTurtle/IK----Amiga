@@ -660,8 +660,8 @@ StartFacing:
 ;-----------------------------------------------------------------------------
 ; PlaceFighters - start of a bout: count the human players
 ; (HumanCount, HumanMask), reset each fighter's per-bout state, put
-; them at StartPositions (other places with two players), facing
-; chosen at random, and start them on a bow (move $1C); clear the
+; them at StartX + a random 0-3, facing StartFacing (another set
+; with two humans), and start them on a bow (move $1C); clear the
 ; judge's message
 ;-----------------------------------------------------------------------------
 ; Called from ResetBout_Clock
@@ -684,38 +684,38 @@ PlaceFighters_Bits:
 		dbra    d2,PlaceFighters_Loop                     ; $063ec
 		move.b  d3,(HumanMask).w                          ; $063f0
 		move.b  #$2,(CurrentFighter).w                    ; $063f4
-		lea.l   (FighterFrame+2).w,a0                     ; $063fa
-		lea.l   (StartFacing).w,a1                        ; $063fe
+		lea.l   (FighterFrame+2).w,a0                     ; $063fa  a0 = FighterFrame + fighter (2, 1, 0): the other per-fighter
+		lea.l   (StartFacing).w,a1                        ; $063fe  arrays are reached as offsets from it
 PlaceFighters_Loop2:
 		clr.w   d2                                        ; $06402
 		move.b  (CurrentFighter).w,d2                     ; $06404
 		clr.b   (a0)                                      ; $06408
-		clr.b   $17f(a0)                                  ; $0640a
-		clr.b   $182(a0)                                  ; $0640e
-		clr.b   $18e(a0)                                  ; $06412
-		clr.b   $23e(a0)                                  ; $06416
-		clr.b   $241(a0)                                  ; $0641a
-		clr.b   $1a0(a0)                                  ; $0641e
-		clr.b   $19d(a0)                                  ; $06422
-		clr.b   $197(a0)                                  ; $06426
-		clr.b   $263(a0)                                  ; $0642a
-		clr.b   $191(a0)                                  ; $0642e
+		clr.b   CurrentMove-FighterFrame(a0)              ; $0640a
+		clr.b   MoveHeld-FighterFrame(a0)                 ; $0640e
+		clr.b   HitTaken-FighterFrame(a0)                 ; $06412
+		clr.b   PopupTimer-FighterFrame(a0)               ; $06416
+		clr.b   DownTimer-FighterFrame(a0)                ; $0641a
+		clr.b   PrevStepFlags-FighterFrame(a0)            ; $0641e
+		clr.b   StepFlags-FighterFrame(a0)                ; $06422
+		clr.b   OnFloor-FighterFrame(a0)                  ; $06426
+		clr.b   ImpactFlash-FighterFrame(a0)              ; $0642a
+		clr.b   ScoredHit-FighterFrame(a0)                ; $0642e
 		move.b  (a1,d2.w),d0                              ; $06432  StartFacing[fighter]
 		cmpi.b  #$2,(HumanCount).w                        ; $06436
 		blt.w   PlaceFighters_Pick                        ; $0643c
 		move.b  $3(a1,d2.w),d0                            ; $06440  StartFacing+3: with two humans
 PlaceFighters_Pick:
-		move.b  d0,$6(a0)                                 ; $06444
+		move.b  d0,FighterFacing-FighterFrame(a0)         ; $06444
 		jsr     (Random).l                                ; $06448
 		andi.w  #$3,d0                                    ; $0644e
 		add.b   -$3(a1,d2.w),d0                           ; $06452  StartX[fighter] (StartFacing-3) + random 0-3
-		move.b  d0,$3(a0)                                 ; $06456
+		move.b  d0,FighterX-FighterFrame(a0)              ; $06456
 		move.w  #$1c,d1                                   ; $0645a
-		move.b  d1,$176(a0)                               ; $0645e
+		move.b  d1,RequestedMove-FighterFrame(a0)         ; $0645e
 		movem.l d0-d2/a0-a2,-(a7)                         ; $06462
 		jsr     (NextMove).l                              ; $06466
 		movem.l (a7)+,d0-d2/a0-a2                         ; $0646c
-		clr.b   $176(a0)                                  ; $06470
+		clr.b   RequestedMove-FighterFrame(a0)            ; $06470
 		lea.l   -$1(a0),a0                                ; $06474
 		subq.b  #$1,(CurrentFighter).w                    ; $06478
 		bpl.b   PlaceFighters_Loop2                       ; $0647c

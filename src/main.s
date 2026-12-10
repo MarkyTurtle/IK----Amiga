@@ -29,6 +29,7 @@
 ;=============================================================================
 
 		include	"src/hardware.i"		; custom chip and CIA register names
+		include	"src/structs.i"		; field offsets of the game's records
 
 		section	game,code_c
 		org	$600

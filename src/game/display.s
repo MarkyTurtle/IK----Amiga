@@ -379,14 +379,14 @@ VBlank_Timers:
 		beq.w   VBlank_TimerB                             ; $01108
 		subq.b  #$1,(a0)                                  ; $0110c
 VBlank_TimerB:
-		tst.b   $3(a0)                                    ; $0110e
+		tst.b   DownTimer-PopupTimer(a0)                  ; $0110e
 		beq.w   VBlank_TimerC                             ; $01112
-		subq.b  #$1,$3(a0)                                ; $01116
+		subq.b  #$1,DownTimer-PopupTimer(a0)              ; $01116
 		bra.b   VBlank_NextTimer                          ; $0111a
 VBlank_TimerC:
-		tst.b   -$223(a0)                                 ; $0111c
+		tst.b   RecoverTimer-PopupTimer(a0)               ; $0111c
 		beq.w   VBlank_NextTimer                          ; $01120
-		subq.b  #$1,-$223(a0)                             ; $01124
+		subq.b  #$1,RecoverTimer-PopupTimer(a0)           ; $01124
 VBlank_NextTimer:
 		lea.l   $1(a0),a0                                 ; $01128
 		dbra    d1,VBlank_Timers                          ; $0112c

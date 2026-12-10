@@ -252,6 +252,13 @@ _hw = hwregs.needed_equates('\n'.join(l.split(';')[0] for l in code_out))
 if _hw:
     emit('\n; hardware registers used by the player (names as in src/hardware.i)')
     for l in _hw: emit(l)
+_used = set(re.findall(r'\b[A-Z][A-Z0-9_]+\b', '\n'.join(l.split(';')[0] for l in code_out)))
+_sp = os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), 'structs.i')
+if os.path.exists(_sp):
+    _sl = [l for l in open(_sp) if re.match(r'[A-Z]\w*\s+equ', l) and l.split()[0] in _used]
+    if _sl:
+        emit('\n; channel block fields used by the player (as in src/structs.i)')
+        for l in _sl: emit(l.rstrip('\n'))
 emit("""
 ;=============================================================================
 ; Player code ($d284-$d5d3), from src/main.s
