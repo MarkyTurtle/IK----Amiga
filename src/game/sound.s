@@ -43,7 +43,7 @@ CopperInterrupt_Done:
 		movem.l (a7)+,d0-d7/a0-a6                         ; $012c0
 		rte                                               ; $012c4
 NullSample:
-		dc.b	$80,$80,$80,$80	; $012c6
+		dc.b	$80,$80,$80,$80                              ; $012c6
 SfxStartCount:
 		dc.w	$0000                                        ; $012ca
 
@@ -171,15 +171,15 @@ SfxFromAnimation_Next:
 SfxFromAnimation_Exit:
 		rts                                               ; $0145a
 SfxEventTable:
-		dc.b	$1b,$07,$0e,$06,$10,$12,$14,$15,$45,$20,$2f,$2b,$27,$43,$3d,$44	; $0145c
-		dc.b	$3a,$05,$ff,$00,$ff,$02,$01,$02,$ff,$08,$04,$ff,$ff,$ff,$09,$09	; $0146c
-		dc.b	$02,$ff,$ff,$01,$ff,$03,$01,$ff,$ff,$03,$ff,$02,$ff,$ff,$ff,$ff	; $0147c
-		dc.b	$ff,$ff,$04,$ff,$08,$ff,$08,$04,$ff,$ff,$07,$ff,$04,$ff,$ff,$ff	; $0148c
-		dc.b	$ff,$ff,$ff,$09,$01,$ff,$05,$ff,$01,$05,$00,$00,$01,$09,$ff,$ff	; $0149c
-		dc.b	$ff,$04,$ff,$05,$ff,$04,$ff,$08,$ff,$03,$ff,$ff,$03,$08,$03,$ff	; $014ac
-		dc.b	$ff,$ff,$04,$ff,$06,$ff,$01,$ff,$06,$ff,$01,$ff,$ff,$00,$06,$02	; $014bc
-		dc.b	$ff,$ff,$ff,$04,$ff,$05,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff	; $014cc
-		dc.b	$ff,$0d,$0c,$0e,$ff,$ff,$ff,$ff,$00,$00	; $014dc
+		dc.b	$1b,$07,$0e,$06,$10,$12,$14,$15,$45,$20,$2f,$2b,$27,$43,$3d,$44,$3a ; $0145c
+		dc.b	$05,$ff,$00,$ff,$02,$01,$02,$ff,$08,$04,$ff,$ff,$ff,$09,$09,$02,$ff ; $0146d
+		dc.b	$ff,$01,$ff,$03,$01,$ff,$ff,$03,$ff,$02,$ff,$ff,$ff,$ff,$ff,$ff,$04 ; $0147e
+		dc.b	$ff,$08,$ff,$08,$04,$ff,$ff,$07,$ff,$04,$ff,$ff,$ff,$ff,$ff,$ff,$09 ; $0148f
+		dc.b	$01,$ff,$05,$ff,$01,$05,$00,$00,$01,$09,$ff,$ff,$ff,$04,$ff,$05,$ff ; $014a0
+		dc.b	$04,$ff,$08,$ff,$03,$ff,$ff,$03,$08,$03,$ff,$ff,$ff,$04,$ff,$06,$ff ; $014b1
+		dc.b	$01,$ff,$06,$ff,$01,$ff,$ff,$00,$06,$02,$ff,$ff,$ff,$04,$ff,$05,$ff ; $014c2
+		dc.b	$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$0d,$0c,$0e,$ff,$ff,$ff,$ff ; $014d3
+		dc.b	$00,$00                                      ; $014e4
 
 ;-----------------------------------------------------------------------------
 ; PickFrameSfx - the frame that triggered a sound (SfxEventTable,

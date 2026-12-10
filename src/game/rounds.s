@@ -118,11 +118,15 @@ SortPairA:
 SortPairB:
 		dc.b	$01,$02,$01	; $05ccd
 ResultMessages:
-		dc.b	$a0,$00,$12,$22,$34,$44,$56,$b0,$63,$63,$63,$34,$67,$67,$b0,$70	; $05cd0
-		dc.b	$86,$76,$86,$76,$86,$b0,$97,$97,$97,$97,$97,$97	; $05ce0
+		dc.b	$a0,$00,$12,$22,$34,$44,$56                  ; $05cd0
+		dc.b	$b0,$63,$63,$63,$34,$67,$67                  ; $05cd7
+		dc.b	$b0,$70,$86,$76,$86,$76,$86                  ; $05cde
+		dc.b	$b0,$97,$97,$97,$97,$97,$97                  ; $05ce5
 CpuOnlyMessages:
-		dc.b	$0a,$0b,$0c,$0d,$0e,$0f,$19,$1a,$1b,$19,$0b,$0c,$0d,$0e,$0f,$19	; $05cec
-		dc.b	$1a,$1b,$0b,$0b,$0b,$17,$18,$1c,$1d,$1e,$1f,$0f,$1e,$1f,$1c,$1d	; $05cfc
+		dc.b	$0a,$0b,$0c,$0d,$0e,$0f,$19,$1a,$1b,$19      ; $05cec
+		dc.b	$0b,$0c,$0d,$0e,$0f,$19,$1a,$1b,$0b,$0b      ; $05cf6
+		dc.b	$0b,$17,$18,$1c,$1d,$1e,$1f,$0f,$1e,$1f      ; $05d00
+		dc.b	$1c,$1d                                      ; $05d0a
 ResultMessageTime:
 		dc.b	$c8,$96,$7d,$64,$64,$64	; $05d0c
 
@@ -247,11 +251,11 @@ GS3_NextFighter:
 		move.w  #$1,(MuteFrameSfx).w                      ; $05ea8
 GS3_BoutOver_Loop3:
 		jsr     (FighterControl).l                        ; $05eae
-		lea.l   (MainLoop_Attract+2).w,a0                 ; $05eb4
-		tst.w   -$5c8(a0)                                 ; $05eb8
-		beq.w   GS3_SfxOk                                 ; $05ebc
-		move.l  #PauseSpin,(a7)                           ; $05ec0
-GS3_SfxOk:
+		lea.l   (DiskCheckResult+$5c8).w,a0               ; $05eb4  DiskCheckResult in disguise: $BE2 - $5C8 = $61A
+		tst.w   -$5c8(a0)                                 ; $05eb8  copy check, second test (see DISASSEMBLY.md): no message,
+		beq.w   GS3_CopyOk                                ; $05ebc  the bout-over screen just never returns
+		move.l  #PauseSpin,(a7)                           ; $05ec0  copy check failed: this state returns into PauseSpin and hangs
+GS3_CopyOk:
 		tst.w   (MuteFrameSfx).w                          ; $05ec6
 		bne.w   GS3_Frame                                 ; $05eca
 		jsr     (SfxFromAnimation).w                      ; $05ece
@@ -838,7 +842,7 @@ ScreenSetTable:
 		dc.l	$0006ce20		; $0666c
 		dc.l	$0006ae20		; $06670
 SpeedKeys:
-		dc.b	$40,$41,$42,$43,$44,$00	; $06674
+		dc.b	$40,$41,$42,$43,$44,$00                      ; $06674
 
 ;-----------------------------------------------------------------------------
 ; KeyCommands - from VBlank: act on the keyboard (see docs/KEYS.md)

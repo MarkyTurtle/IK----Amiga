@@ -1844,7 +1844,7 @@ NAMES.update({   # rounds.s
     0x05d86: 'GS3_NoSwap', 0x05de0: 'GS3_CaseTie2', 0x05dea: 'GS3_CaseCompare',
     0x05e00: 'GS3_SetCase', 0x05e04: 'GS3_AddHumans', 0x05e38: 'GS3_SetMessage',
     0x05e72: 'GS3_ClearB', 0x05e80: 'GS3_ClearC', 0x05e8e: 'GS3_NextFighter',
-    0x05ec6: 'GS3_SfxOk', 0x05ed2: 'GS3_Frame', 0x05f22: 'GS3_CheckLoss', 0x05f8a: 'GS3_CheckRed',
+    0x05ec6: 'GS3_CopyOk', 0x05ed2: 'GS3_Frame', 0x05f22: 'GS3_CheckLoss', 0x05f8a: 'GS3_CheckRed',
     0x05fd0: 'GS3_GameOver', 0x06012: 'GS3_TimeBonus', 0x06048: 'GS3_TimeBonusWait',
     0x0609c: 'GS3_NextState', 0x060d0: 'GS3_SetState', 0x0619e: 'GS3_HallOfFame', 0x061d2: 'GS3_Done',
     0x0618a: 'CheckPauseKey_Debounce', 0x06198: 'CheckPauseKey_Pause',
@@ -2401,3 +2401,73 @@ LINE.update({
     0x01ace: 'KDAT released: handshake over',
     0x0109e: 'a 68000 frame: a 68020 also reads a format word, from $500',
 })
+
+#=============================================================================
+# Data layout (gen_main.py DATA) and notes on the tables that had none
+#=============================================================================
+_A = {v: k for k, v in NAMES.items()}
+def _d(**kw):
+    for n, spec in kw.items(): DATA[_A[n]] = spec
+DATA = {}
+# --- palettes and colour tables: 12-bit colour words
+_d(Palette='w8', PaletteWork='w8', PaletteWorkHi='w8', PaletteFadeSource='w8',
+   LogoShimmer1='w8', LogoShimmer2='w8', SparkleColours='w8',
+   FadeTo04='w8', FadeTo10='w8', FadeTo11='w8', FadeTo12='w8', FadeTo13='w8',
+   FadeTo15='w8', FadeTo16='w8', Palette17='w8', PaletteTitle='w8',
+   HelpColourTable='w8')
+# --- word tables
+_d(EchoBigSlots='l4', EchoSmallSlots='l4', EchoScreenPos='l4',
+   SparkleStartsA='w8', SparkleStartsB='w8', SparkleStartsC='w8',
+   SparkleAimsA='ws8', SparkleAimsB='ws8', PixelBits='w8',
+   TileStrides='w4', EffectColumn='w14', EffectRow='w14', EffectWidth='w14', EffectKind='w14',
+   EffectColumnGerman='w15', EffectRowGerman='w15', EffectWidthGerman='w15',
+   EffectKindGerman='w15', EntryRowPos='w6',
+   FragmentSpeeds='ws8', WaveCurve='b16', ShoreOffsets='l6', ShoreWaves='w12',
+   GlintSpotsA='w8', GlintSpotsB='w8', GlintSpotsC='w8', SpiderOffsets='w8',
+   LeafDrift='ws8', LeafStart='w8', PacStart='ws8', PeriStart='w8',
+   TextRowTable='l4', TextColourTable='w4',
+   HitMaskFighters='l1', HitMaskSprites='l1', HitMaskFightersNext='l1',
+   HitMaskSpritesNext='l1', BirdErasePos='l1', FishErasePos='l1',
+   CaterpillarErasePos='l1', GagErasePos='l1', LastSpritePos='l6', NullSample='b4')
+# --- byte tables, one row per logical group
+_d(TileOrder='b10', TileOrderGerman='b10', EchoDelay='bs11', EchoMirror='b11', EchoSize='b11',
+   ShieldJoyDir='b16', ShieldStates='b9', BallSpeedCap='b8', ShadowShape='bits',
+   KeyMap='b16', FrameWidths='b16', DustOffsets='b16', BodyEdge='b16',
+   WaveStartPhase='b21', WaveSkew='b24', ReflectPatterns='b16',
+   SpiderSteps='b8', BirdFrames='b16', FishSpots='b12', VaryTable='bs16',
+   RareGagTable='b16', CaterpillarLengths='b8', BirdPath='b8',
+   ResultMessages='b7', CpuOnlyMessages='b10', SfxEventTable='b17',
+   PanelFont='bits', BlastFrames='b10')
+# --- text (the game's own codes: @ is a space, < a full stop, : a comma)
+_d(DefaultHof='text30', BeltNames='text32', BeltNamesGerman='text32', HofHeader='text',
+   HofHeaderGerman='text', PlayerNames='text', PlayerNamesGerman='text',
+   TextPause='text', TextDemo='text', TextTime='text', TextTimeGerman='text',
+   SpeedKeys='b6')
+for _k, _v in NAMES.items():
+    if _re.match(r"(Msg|MsgDE|CodeMsg|CodeMsgDE)\d+$", _v): DATA[_k] = "text"
+_d(ShadowShape='bitsw', PanelFont=('font', 8, 0), Font=('font', 5, 0x30),
+   TextColourTable=('w4', [f'colour {i}: plane 0-3 masks' for i in range(16)]))
+
+# ---- the copy check's disguised accesses to DiskCheckResult, written so the
+# target is visible (each operand assembles to the original address)
+# (REFEXPR[0x009c6] stays: it stops $9C6 getting a label of its own)
+OPERANDS = {
+    0x0117c: '(DiskCheckResult-$7d0).w,a0',     # $FFFFFE4A
+    0x05eb4: '(DiskCheckResult+$5c8).w,a0',     # $0BE2
+    0x2481e: '(DiskCheckResult+$348).w,a0',     # $0962
+    0x24840: '(DiskCheckResult+$3ac).w,a0',     # $09C6
+}
+LINE.update({
+    0x0117c: 'DiskCheckResult in disguise: $FFFFFE4A + $7D0 = $61A',
+    0x05eb4: 'DiskCheckResult in disguise: $BE2 - $5C8 = $61A',
+    0x05ec0: 'copy check failed: this state returns into PauseSpin and hangs',
+    0x2481e: 'DiskCheckResult in disguise: $962 - $348 = $61A',
+    0x24840: 'DiskCheckResult in disguise: $9C6 - $3AC = $61A',
+})
+LINE.pop(0x24822, None); LINE[0x24822] = '$FFFF: failed'
+LINE[0x24844] = '0: passed'
+LINE[0x05eb8] = 'copy check, second test (see DISASSEMBLY.md): no message,'
+LINE[0x05ebc] = 'the bout-over screen just never returns'
+_unused_box = _box('Copy check, second test: DiskCheckResult in disguise again. If the',
+                      'disk check failed, the state\'s return address becomes PauseSpin:',
+                      'the game hangs when the bout-over screen ends. No message.')

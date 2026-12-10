@@ -100,8 +100,8 @@ DiskCheck_Search:
 		cmp.w   #$10,d3                                   ; $24818
 		bne.b   DiskCheck_Shift                           ; $2481c
 DiskCheck_Fail:
-		lea.l   (TitleStepDone).w,a0                      ; $2481e
-		move.w  #$ffff,-$348(a0)                          ; $24822  DiskCheckResult = $FFFF: failed
+		lea.l   (DiskCheckResult+$348).w,a0               ; $2481e  DiskCheckResult in disguise: $962 - $348 = $61A
+		move.w  #$ffff,-$348(a0)                          ; $24822  $FFFF: failed
 		bsr.w   DriveMotorOff                             ; $24828
 		rts                                               ; $2482c
 DiskCheck_Found:
@@ -112,8 +112,8 @@ DiskCheck_Found:
 		lsr.l   d3,d0                                     ; $2483a
 		cmp.l   d0,d4                                     ; $2483c
 		bne.b   DiskCheck_Fail                            ; $2483e
-		lea.l   (HofScoreLow+5).w,a0                      ; $24840
-		move.w  #$0,-$3ac(a0)                             ; $24844  DiskCheckResult = 0: passed
+		lea.l   (DiskCheckResult+$3ac).w,a0               ; $24840  DiskCheckResult in disguise: $9C6 - $3AC = $61A
+		move.w  #$0,-$3ac(a0)                             ; $24844  0: passed
 		bsr.w   DriveMotorOff                             ; $2484a
 		rts                                               ; $2484e
 

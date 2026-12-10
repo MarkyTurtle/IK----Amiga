@@ -565,6 +565,15 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
   3. `BumCopyTrap`: when that message has 50 frames left, the game writes `$60`
      longwords forward through memory from `$2484`, over its own code and data, and
      crashes.
+  4. A second, separate test in `GS3_BoutOver` (the screen after each bout), on every frame:
+     `lea $be2.w,a0` then `tst.w -$5c8(a0)`, `$61A` again. If it is non-zero it replaces
+     the state's return address with `PauseSpin`, so when the bout-over screen ends the
+     game hangs for ever (the VBlank, music included, carries on). This one shows no
+     message.
+
+  `DiskCheck` hides its own writes the same way (`$962 - $348` and `$9C6 - $3AC`). The
+  source writes all four as `DiskCheckResult` plus or minus the offset, so they are easy
+  to find; they assemble to the original addresses.
 
   Nothing calls `DiskCheck`, so `DiskCheckResult` stays 0 and the trap never fires:
   - no instruction or data in the game, the loader or the boot block holds its address,

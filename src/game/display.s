@@ -411,7 +411,7 @@ VBlank_Scenery:
 		jsr     (DrawEntryBorder).l                       ; $0116c
 		cmpi.b  #$26,(RoundClock).w                       ; $01172  RoundClock is BCD: the clock shows 26 (5th second of a bout)
 		bne.w   VBlank_AfterCopyCheck                     ; $01178
-		lea.l   $fffffe4a.w,a0                            ; $0117c  $FFFFFE4A+$7D0 = $61A: DiskCheckResult, in disguise
+		lea.l   (DiskCheckResult-$7d0).w,a0               ; $0117c  DiskCheckResult in disguise: $FFFFFE4A + $7D0 = $61A
 		tst.w   $7d0(a0)                                  ; $01180
 		beq.w   VBlank_AfterCopyCheck                     ; $01184
 		move.w  #$c8,(CodeMsgTimer).w                     ; $01188

@@ -37,6 +37,7 @@ for _t, _n in _ptab.items():
 HW = runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'hwregs.py'))
 HWBASE = ann.get('HWBASE', [])        # (start, end, 'aN', 'custom' | 'audio')
 COPPER = ann.get('COPPER', {})        # {start: comment for the end}
+OPERANDS = ann.get('OPERANDS', {})    # {instruction: operand text}, for disguised addresses
 md = capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_M68K_000)
 
 # ---- instruction boundaries & label targets --------------------------------
@@ -89,6 +90,7 @@ for t in list(targets):
 
 # ---- emit -------------------------------------------------------------------
 def fix_ops(m, ops, a, size):
+    if a in OPERANDS: return OPERANDS[a]
     ops = ops.replace(', ', ',')
     if m == 'moveq' or m.startswith('moveq'):
         ops = re.sub(r'#\$([0-9a-f]+)', lambda q: '#%d' % (int(q.group(1),16) - (256 if int(q.group(1),16) > 127 else 0)), ops)
@@ -310,13 +312,25 @@ def emit_formatted(p, chunk, spec):
                 ln = '\t\tdc.b\t' + ','.join('$%02x' % x for x in chunk[off:off+n])
                 out_line(f'{ln:<52}; ${p+off:05x}' + (f'  {c}' if c else '')); off += n
             return True
+        if spec[0] == 'font':
+            h, first = spec[1], spec[2]
+            for i, x in enumerate(chunk):
+                c = ''
+                if i % h == 0:
+                    code_ = first + i // h
+                    c = f'char ${code_:02x}' + (f" '{chr(code_)}'" if 0x20 < code_ < 0x7f else '')
+                ln = f'\t\tdc.b\t%{x:08b}'
+                out_line(f'{ln:<52}; ${p+i:05x}' + (f'  {c}' if c else ''))
+            return True
         spec, comments = spec
     lines = []                                  # (offset, text)
     m = re.fullmatch(r'([bwl])(s?)(\d+)', spec)
     if m:
         k, signed, per = m.group(1), m.group(2), int(m.group(3))
         size = {'b': 1, 'w': 2, 'l': 4}[k]
-        if (size > 1 and p & 1) or len(chunk) % size: return False
+        if (size > 1 and p & 1) or len(chunk) % size:
+            if p in DATA: print(f'warning: DATA {spec} at ${p:05x} does not fit ({len(chunk)} bytes)', file=sys.stderr)
+            return False
         vals = [int.from_bytes(chunk[i:i+size], 'big', signed=bool(signed)) for i in range(0, len(chunk), size)]
         for i in range(0, len(vals), per):
             v = vals[i:i+per]
@@ -324,20 +338,24 @@ def emit_formatted(p, chunk, spec):
             else:
                 body = ','.join(ref(x) if size == 4 and in_img(x) and x in targets else f'${x:0{2*size}x}' for x in v)
             lines.append((i * size, f'dc.{k}\t{body}'))
-    elif spec == 'text':
-        start = 0
+    elif spec.startswith('text'):
+        start, width = 0, int(spec[4:] or 48)
         for i, x in enumerate(chunk):
-            if x in (0x00, 0x9b, 0x9c, 0xff) or i - start >= 47 or i == len(chunk) - 1:
+            if (x in (0x00, 0x9b, 0x9c, 0xff) and spec == 'text') or i - start >= width - 1 or i == len(chunk) - 1:
                 lines.append((start, 'dc.b\t' + _txt(chunk[start:i+1]))); start = i + 1
     elif spec == 'bits':
         for i, x in enumerate(chunk):
             lines.append((i, f'dc.b\t%{x:08b}'))
+    elif spec == 'bitsw':
+        if p & 1 or len(chunk) % 2: return False
+        for i in range(0, len(chunk), 2):
+            lines.append((i, f'dc.w\t%{int.from_bytes(chunk[i:i+2], "big"):016b}'))
     else:
         raise SystemExit(f'bad DATA spec {spec!r} at ${p:05x}')
     for k, (off, body) in enumerate(lines):
         c = comments[k] if k < len(comments) else LINE.get(p + off, '')
         ln = f'\t\t{body}'
-        out_line(f'{ln:<52}; ${p+off:05x}' + (f'  {c}' if c else ''))
+        out_line(f'{ln:<51} ; ${p+off:05x}' + (f'  {c}' if c else ''))
     return True
 
 def emit_data(a, b):

@@ -571,7 +571,7 @@ BombLastFuse_Move:
 BombLastFuse_Exit:
 		rts                                               ; $0ccf0
 BlastFrames:
-		dc.b	$49,$4a,$4b,$4c,$4d,$4e,$4f,$50,$51,$ff	; $0ccf2
+		dc.b	$49,$4a,$4b,$4c,$4d,$4e,$4f,$50,$51,$ff      ; $0ccf2
 
 ;-----------------------------------------------------------------------------
 ; DrawBlasts - draw the blast of each bomb (0, 1) in state 5.
@@ -789,10 +789,10 @@ FragmentDX:
 FragmentDY:
 		dc.b	$fe,$02,$fe,$02	; $0cf88
 FragmentSpeeds:
-		dc.b	$ff,$41,$ff,$50,$ff,$60,$ff,$80,$ff,$a0,$ff,$c0,$ff,$e0,$ff,$f0	; $0cf8c
-		dc.b	$00,$00,$00,$10,$00,$20,$00,$30,$00,$50,$00,$80,$00,$a0,$00,$bf	; $0cf9c
-		dc.b	$fd,$00,$fd,$00,$fd,$20,$fd,$40,$fd,$40,$fd,$60,$fd,$80,$fd,$80	; $0cfac
-		dc.b	$fd,$80,$fd,$a0,$fd,$c0,$fd,$e0,$fe,$00,$fe,$20,$fe,$40,$fe,$80	; $0cfbc
+		dc.w	-191,-176,-160,-128,-96,-64,-32,-16          ; $0cf8c
+		dc.w	0,16,32,48,80,128,160,191                    ; $0cf9c
+		dc.w	-768,-768,-736,-704,-704,-672,-640,-640      ; $0cfac
+		dc.w	-640,-608,-576,-544,-512,-480,-448,-384      ; $0cfbc
 
 ;-----------------------------------------------------------------------------
 ; ExplodeBomb - bomb 0 throws fragments into slots 2-5, bomb 1 into
