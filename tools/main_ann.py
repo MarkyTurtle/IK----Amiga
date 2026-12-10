@@ -2394,3 +2394,4 @@ LINE.update({
     0x00f78: '3 x 40: interleaved planes',
     0x00f68: 'standard 320-pixel lores fetch',
 })
+LINE[0x01172] = 'RoundClock is BCD: the clock shows 26 (5th second of a bout)'

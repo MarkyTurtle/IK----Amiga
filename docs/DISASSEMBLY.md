@@ -515,16 +515,25 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
      with its own disk-block interrupt and no sync, and searches every bit offset for the
      words `$8944` then `$2444` (marks of the kind Copylock key tracks use). It writes
      `DiskCheckResult` (`$061A`): 0 if found, `$FFFF` if not.
-  2. When the round clock reaches 38, the VBlank reads `DiskCheckResult` in disguise:
-     `lea $fffffe4a.w,a0` then `tst.w $7d0(a0)`, which wraps round to `$061A`. If it is
-     non-zero, it shows code message 24, "BUM COPY.....".
+  2. While the round clock shows 26 (`RoundClock` is BCD, so the test is
+     `cmpi.b #$26`; the clock starts at 30, so this is the fifth second of every bout),
+     the VBlank reads `DiskCheckResult` in disguise, every frame: `lea $fffffe4a.w,a0`
+     then `tst.w $7d0(a0)`, which wraps round to `$061A`. If it is non-zero, it shows
+     code message 24, "BUM COPY.....".
   3. `BumCopyTrap`: when that message has 50 frames left, the game writes `$60`
      longwords forward through memory from `$2484`, over its own code and data, and
      crashes.
 
-  Nothing calls `DiskCheck` (the loader jumps straight to `$600`, and every indirect call
-  in the game goes through a known table; an 8,000-frame emulator run never reaches it),
-  so `DiskCheckResult` stays 0 and the trap never fires. `DriveStepIn` next to
+  Nothing calls `DiskCheck`, so `DiskCheckResult` stays 0 and the trap never fires:
+  - no instruction or data in the game, the loader or the boot block holds its address,
+    as an absolute or a PC-relative reference (every even offset of the image was tried);
+  - no interrupt or exception vector points at it: the game sets levels 1, 2, 5, 6 and 7
+    to `AckInterrupt`, level 3 to `Level3Interrupt`, level 4 to `AudioInterrupt`, trap #0
+    to `InitSupervisor` and the CPU exceptions to `SoftRestart`. Only `DiskCheck` itself
+    would put `DiskCheckInterrupt` in the level-1 vector;
+  - in the emulator, running the title, the demo and several bouts (the round clock going
+    through every value from 30 to 0, and the check at 26 running), the PC never enters
+    `DiskCheck` and `$061A` stays 0. `DriveStepIn` next to
   `DiskCheck` is never called either.
 - **Black-hole sprites.** The bombs and their fragments are not drawn in colours:
   `EraseSpriteB` clears the picture's outline to colour 0, and `EraseSpriteHit` later ORs
