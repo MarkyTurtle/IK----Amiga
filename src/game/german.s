@@ -227,51 +227,19 @@ MessageTableGerman:
 		dc.l	MsgDE31		; $1b912
 ; German code message 0: "ALLE SPIELER IN DEMO. KEINE FARBEN"
 CodeMsgDE00:
-		dc.b	$9c                                          ; $1b916
-		dc.b	$9c                                          ; $1b917
-		dc.b	$9c                                          ; $1b918
-		dc.b	$9c                                          ; $1b919
-		dc.b	$9c                                          ; $1b91a
-		dc.b	$9c                                          ; $1b91b
-		dc.b	$9c                                          ; $1b91c
-		dc.b	$9c                                          ; $1b91d
-		dc.b	$9c                                          ; $1b91e
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $1b916
 		dc.b	"  ALLE SPIELER IN DEMO<  KEINE FARBEN",$9b  ; $1b91f
 ; German code message 1: "GUERTEL VON WEISS = <white's belt>"
 CodeMsgDE01:
-		dc.b	$9c                                          ; $1b945
-		dc.b	$9c                                          ; $1b946
-		dc.b	$9c                                          ; $1b947
-		dc.b	$9c                                          ; $1b948
-		dc.b	$9c                                          ; $1b949
-		dc.b	$9c                                          ; $1b94a
-		dc.b	$9c                                          ; $1b94b
-		dc.b	$9c                                          ; $1b94c
-		dc.b	$9c                                          ; $1b94d
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $1b945
 		dc.b	$07,"G_RTEL VON WEISS [ ",$9f,$9b            ; $1b94e
 ; German code message 2: "GUERTEL VON ROT = <red's belt>"
 CodeMsgDE02:
-		dc.b	$9c                                          ; $1b964
-		dc.b	$9c                                          ; $1b965
-		dc.b	$9c                                          ; $1b966
-		dc.b	$9c                                          ; $1b967
-		dc.b	$9c                                          ; $1b968
-		dc.b	$9c                                          ; $1b969
-		dc.b	$9c                                          ; $1b96a
-		dc.b	$9c                                          ; $1b96b
-		dc.b	$9c                                          ; $1b96c
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $1b964
 		dc.b	$08,"G_RTEL VON ROT [ ",$a0,$9b              ; $1b96d
 ; German code message 3: "WEISS = <white's belt> ROT = <red's belt>"
 CodeMsgDE03:
-		dc.b	$9c                                          ; $1b981
-		dc.b	$9c                                          ; $1b982
-		dc.b	$9c                                          ; $1b983
-		dc.b	$9c                                          ; $1b984
-		dc.b	$9c                                          ; $1b985
-		dc.b	$9c                                          ; $1b986
-		dc.b	$9c                                          ; $1b987
-		dc.b	$9c                                          ; $1b988
-		dc.b	$9c                                          ; $1b989
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $1b981
 		dc.b	" WEISS [ ",$9f,"        ROT [ ",$a0,$9b     ; $1b98a
 CodeMessagesGerman:
 		dc.l	CodeMsgDE00		; $1b9a4

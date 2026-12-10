@@ -112,11 +112,17 @@ The text uses this character mapping:
 - **Channel.** Effects always play on channel 3, at period `$166` (about 9.9 kHz). Grunts
   use a random period between `$13A` and `$188`, and some game states change the period
   (`SfxStartSample`).
-- **End of sample.** The `AudioInterrupt` handler (AUD3) points the channel at a 2-byte null
-  sample.
+- **Starting an effect.** `PlaySfx` only queues it. The VBlank moves the queue to
+  `SfxPending` (`SfxStartQueued`), and the copper interrupts of the next frame do the rest.
+  The first stops channel 3 (volume 0, DMA and its interrupt off). A later one starts the
+  sample (`SfxStartSample`) once Paula has let go of the old one, and a third starts it again
+  if it has not begun yet. So an effect always starts at the same point in the frame.
+- **End of sample.** Paula raises the AUD3 interrupt when it takes the sample pointer, once at
+  the start of the effect and again when the sample has been read. The second time,
+  `AudioInterrupt` stops channel 3 and points it at `NullSample` (1 word), and clears
+  `SfxBusy`.
 - **Triggers.** `SfxFromAnimation` picks effects from the fighters' animation-frame changes
-  through `SfxEventTable`. `PlaySfx` (d1 = sample number) queues one, and the copper or
-  VBlank code starts it.
+  through `SfxEventTable`. `PlaySfx` (d1 = sample number) queues one (see above).
 - **Music on the shared channel.** While an effect plays (`SfxBusy`), the music player's
   channel-3 writes go to `MusicDummyRegs`.
 

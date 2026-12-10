@@ -199,62 +199,27 @@ CodeMessages:
 		dcb.b	64,0			; $02072-$020b1
 ; code message 0: "ALL PLAYERS IN DEMO MODE.NO BELT COLOURS"
 CodeMsg00:
-		dc.b	$9c                                          ; $020b2
-		dc.b	$9c                                          ; $020b3
-		dc.b	$9c                                          ; $020b4
-		dc.b	$9c                                          ; $020b5
-		dc.b	$9c                                          ; $020b6
-		dc.b	$9c                                          ; $020b7
-		dc.b	$9c                                          ; $020b8
-		dc.b	$9c                                          ; $020b9
-		dc.b	$9c                                          ; $020ba
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $020b2
 		dc.b	"ALL PLAYERS IN DEMO MODE<NO BELT COLOURS",$9b ; $020bb
 ; code message 1: "WHITE'S BELT IS CURRENTLY <white's belt>"
 CodeMsg01:
-		dc.b	$9c                                          ; $020e4
-		dc.b	$9c                                          ; $020e5
-		dc.b	$9c                                          ; $020e6
-		dc.b	$9c                                          ; $020e7
-		dc.b	$9c                                          ; $020e8
-		dc.b	$9c                                          ; $020e9
-		dc.b	$9c                                          ; $020ea
-		dc.b	$9c                                          ; $020eb
-		dc.b	$9c                                          ; $020ec
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $020e4
 		dc.b	$03,"WHITE]S BELT IS CURRENTLY  ",$9f,$9b    ; $020ed
 ; code message 2: "RED'S BELT IS CURRENTLY <red's belt>"
 CodeMsg02:
-		dc.b	$9c                                          ; $0210b
-		dc.b	$9c                                          ; $0210c
-		dc.b	$9c                                          ; $0210d
-		dc.b	$9c                                          ; $0210e
-		dc.b	$9c                                          ; $0210f
-		dc.b	$9c                                          ; $02110
-		dc.b	$9c                                          ; $02111
-		dc.b	$9c                                          ; $02112
-		dc.b	$9c                                          ; $02113
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $0210b
 		dc.b	$04,"RED]S BELT IS CURRENTLY  ",$a0,$9b      ; $02114
 ; code message 3: "WHITE MAN = <white's belt> RED MAN = <red's belt>"
 CodeMsg03:
-		dc.b	$9c                                          ; $02130
-		dc.b	$9c                                          ; $02131
-		dc.b	$9c                                          ; $02132
-		dc.b	$9c                                          ; $02133
-		dc.b	$9c                                          ; $02134
-		dc.b	$9c                                          ; $02135
-		dc.b	$9c                                          ; $02136
-		dc.b	$9c                                          ; $02137
-		dc.b	$9c                                          ; $02138
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $02130
 		dc.b	"WHITE MAN [ ",$9f,"  RED MAN [ ",$a0,$9b    ; $02139
 ; code message 4: "IK+ C. 1988 ARCHER MACLEAN"
 CodeMsg04:
-		dc.b	$9c                                          ; $02154
-		dc.b	$9c                                          ; $02155
+		dc.b	$9c,$9c                                      ; $02154
 		dc.b	$08,"IK= C< 1988 ARCHER MACLEAN",$9b         ; $02156
 ; code message 5: "TUT TUT / ANY MORE OF THAT AND THE / GAME WILL BE TOTALLY RESET"
 CodeMsg05:
-		dc.b	$9c                                          ; $02172
-		dc.b	$9c                                          ; $02173
-		dc.b	$9c                                          ; $02174
+		dc.b	$9c,$9c,$9c                                  ; $02172
 		dc.b	$07,"          TUT TUT",$9c                  ; $02175
 		dc.b	$07," ANY MORE OF THAT AND THE",$9c          ; $02188
 		dc.b	$07,"GAME WILL BE TOTALLY RESET",$9b         ; $021a3
@@ -263,13 +228,7 @@ CodeMsg07:
 		dc.b	"WHY HAVE DAN AND MIKE BEEN LAZY RECENTLY",$9b ; $021bf
 ; code message 8: "NEVER MIND FOO, GOLFS ARNT SO BAD..."
 CodeMsg08:
-		dc.b	$9c                                          ; $021e8
-		dc.b	$9c                                          ; $021e9
-		dc.b	$9c                                          ; $021ea
-		dc.b	$9c                                          ; $021eb
-		dc.b	$9c                                          ; $021ec
-		dc.b	$9c                                          ; $021ed
-		dc.b	$9c                                          ; $021ee
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c                  ; $021e8
 		dc.b	"NEVER MIND FOO: GOLFS ARNT SO BAD<<<",$9b   ; $021ef
 ; code message 9: "WHY DIDNT I BUY PDS EARLIER..."
 CodeMsg09:
@@ -294,25 +253,11 @@ CodeMsg15:
 		dc.b	"GARY: YOU WONT TELL ANYONE: WILL YOU<<",$9b ; $022e4
 ; code message 16: "SIMON, TYPE 'FREZ' TO TAKE PHOTOS"
 CodeMsg16:
-		dc.b	$9c                                          ; $0230b
-		dc.b	$9c                                          ; $0230c
-		dc.b	$9c                                          ; $0230d
-		dc.b	$9c                                          ; $0230e
-		dc.b	$9c                                          ; $0230f
-		dc.b	$9c                                          ; $02310
-		dc.b	$9c                                          ; $02311
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c                  ; $0230b
 		dc.b	$04,"SIMON: TYPE ]FREZ] TO TAKE PHOTOS",$9b  ; $02312
 ; code message 17: "SPECIAL HELLO TO SUE AND NEIL FROM ARCH"
 CodeMsg17:
-		dc.b	$9c                                          ; $02335
-		dc.b	$9c                                          ; $02336
-		dc.b	$9c                                          ; $02337
-		dc.b	$9c                                          ; $02338
-		dc.b	$9c                                          ; $02339
-		dc.b	$9c                                          ; $0233a
-		dc.b	$9c                                          ; $0233b
-		dc.b	$9c                                          ; $0233c
-		dc.b	$9c                                          ; $0233d
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $02335
 		dc.b	"SPECIAL HELLO TO SUE AND NEIL FROM ARCH",$9b ; $0233e
 ; code message 18: "WELL JACQUI, / THATS ANOTHER ONE IN THE CAN..."
 CodeMsg18:
@@ -320,24 +265,14 @@ CodeMsg18:
 		dc.b	$05,"THATS ANOTHER ONE IN THE CAN<<<",$9b    ; $02374
 ; code message 19: "THIS IS AN EXAMPLE OF THE SHADOW SLANT"
 CodeMsg19:
-		dc.b	$9c                                          ; $02395
-		dc.b	$9c                                          ; $02396
-		dc.b	$9c                                          ; $02397
-		dc.b	$9c                                          ; $02398
-		dc.b	$9c                                          ; $02399
-		dc.b	$9c                                          ; $0239a
-		dc.b	$9c                                          ; $0239b
-		dc.b	$9c                                          ; $0239c
-		dc.b	$9c                                          ; $0239d
+		dc.b	$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c,$9c          ; $02395
 		dc.b	" THIS IS AN EXAMPLE OF THE SHADOW SLANT",$9b ; $0239e
 ; code message 20: "A.S. PRODUCTION VERSION 20TH DEC 1988"
 CodeMsg20:
 		dc.b	" A<S< PRODUCTION VERSION 20TH DEC 1988",$9b ; $023c6
 ; code message 21: "SWEATY HANDS SLIP OFF JOYSTICKS"
 CodeMsg21:
-		dc.b	$9c                                          ; $023ed
-		dc.b	$9c                                          ; $023ee
-		dc.b	$9c                                          ; $023ef
+		dc.b	$9c,$9c,$9c                                  ; $023ed
 		dc.b	"      SWEATY HANDS SLIP OFF JOYSTICKS",$9b  ; $023f0
 ; code message 22: "TITHEAD"
 CodeMsg22:

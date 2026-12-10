@@ -165,8 +165,9 @@ GS4_Done:
 
 ;-----------------------------------------------------------------------------
 ; HofDemo - the table with a computer fight behind it: the list
-; scrolls up from row 49 by itself; then keys $48/$50 (LastKey)
-; scroll it by hand, until SlowTimer reaches 5
+; scrolls up from row 49 by itself; then the cursor keys Up and
+; Down ($48/$50 in LastKey) scroll it by hand, until SlowTimer
+; reaches 5
 ;-----------------------------------------------------------------------------
 ; Called from GS4_HallOfFame
 HofDemo:

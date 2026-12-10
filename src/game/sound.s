@@ -5,8 +5,14 @@
 
 
 ;-----------------------------------------------------------------------------
-; CopperInterrupt - level 3 COPER (requested from the copper list)
-; Restarts a queued sound effect on channel 3 at a fixed raster position.
+; CopperInterrupt - level 3 COPER: the copper list raises it at fixed
+; lines, and CopperIntCount (cleared by the VBlank) counts them. With
+; a sound pending (SfxPending): the first one stops channel 3 (volume
+; 0, period 1, its interrupt and DMA off); the second, some lines
+; later so Paula has let go of the old sample, starts the new one
+; (SfxStartSample, SfxStartCount = 2); later ones start it again
+; unless it has begun, then clear SfxPending. So a sound effect
+; always starts at the same place in the frame.
 ;-----------------------------------------------------------------------------
 CopperInterrupt:
 		move.w  #$10,(CUSTOM+INTREQ).l                    ; $01228
@@ -52,15 +58,19 @@ SfxStartCount:
 		dc.w	$0000                                        ; $012ca
 
 ;-----------------------------------------------------------------------------
-; AudioInterrupt - level 4 AUD3: end of a sound-effect sample
-; Silences channel 3 by pointing it at a 2-byte null sample.
+; AudioInterrupt - level 4 AUD3. Paula raises it when it takes a sample
+; pointer: once when the effect starts (SfxStartCount 2 -> 1, nothing
+; more to do) and again when the sample has been read, when it
+; silences channel 3: DMA and the interrupt off, pointed at
+; NullSample (1 word), SfxBusy cleared. The first thing it does is a
+; delay of 13 reads of chip RAM.
 ;-----------------------------------------------------------------------------
 AudioInterrupt:
 		movem.l d0-d2,-(a7)                               ; $012cc
-		andi.w  #$400,(CUSTOM+INTREQR).l                  ; $012d0
+		andi.w  #$400,(CUSTOM+INTREQR).l                  ; $012d0  andi.w on a read-only register: a test (the write does nothing)
 		beq.w   AudioInterrupt_Done                       ; $012d8
 		move.w  #$400,(CUSTOM+INTREQ).l                   ; $012dc
-		move.w  #$c,d0                                    ; $012e4
+		move.w  #$c,d0                                    ; $012e4  a short delay: 13 reads of chip RAM
 AudioInterrupt_Loop:
 		move.l  $78000.l,d1                               ; $012e8
 		dbra    d0,AudioInterrupt_Loop                    ; $012ee

@@ -58,6 +58,14 @@ See "Running on an A1200" in `DISASSEMBLY.md` for why each of these matters.
 - [ ] **32-bit clean pointers.** Check that no table keeps flags in the top byte of an
   address. The A1200's 68EC020 ignores those bits, but a 68030 or later doesn't.
 
+- [ ] **Alignment, everywhere.** `tools/check_align.py` found no odd word or longword
+  access in 12,000 frames, but it didn't reach the bombs round or pause mode, and it can't
+  see code that never ran. Extend it to drive those states (and the code words), add it
+  to CI for both builds, and check every new patch with it. A 68000 needs aligned
+  accesses, and a 68020 or later is slower without them.
+- [ ] **`AudioInterrupt`'s delay** (13 reads of chip RAM before it touches channel 3) could
+  wait a raster line instead, like the keyboard fix.
+
 ## Other ideas
 
 - [ ] **A hard-drive or WHDLoad-style start.** Load the game image from a file in place of

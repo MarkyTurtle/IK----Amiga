@@ -171,10 +171,20 @@ BLOCK = {
                   'Pause: when PauseFlag is set the interrupted PC (on the stack at $3e(a7))',
                   'is saved in PausedPC and replaced by PauseSpin, freezing the foreground',
                   'until it is restored.'),
-    0x01228: _box('CopperInterrupt - level 3 COPER (requested from the copper list)',
-                  'Restarts a queued sound effect on channel 3 at a fixed raster position.'),
-    0x012cc: _box('AudioInterrupt - level 4 AUD3: end of a sound-effect sample',
-                  'Silences channel 3 by pointing it at a 2-byte null sample.'),
+    0x01228: _box('CopperInterrupt - level 3 COPER: the copper list raises it at fixed',
+                  'lines, and CopperIntCount (cleared by the VBlank) counts them. With',
+                  'a sound pending (SfxPending): the first one stops channel 3 (volume',
+                  '0, period 1, its interrupt and DMA off); the second, some lines',
+                  'later so Paula has let go of the old sample, starts the new one',
+                  '(SfxStartSample, SfxStartCount = 2); later ones start it again',
+                  'unless it has begun, then clear SfxPending. So a sound effect',
+                  'always starts at the same place in the frame.'),
+    0x012cc: _box('AudioInterrupt - level 4 AUD3. Paula raises it when it takes a sample',
+                  'pointer: once when the effect starts (SfxStartCount 2 -> 1, nothing',
+                  'more to do) and again when the sample has been read, when it',
+                  'silences channel 3: DMA and the interrupt off, pointed at',
+                  'NullSample (1 word), SfxBusy cleared. The first thing it does is a',
+                  'delay of 13 reads of chip RAM.'),
     0x0133c: _box('MusicTick - called every VBlank; MusicSlowFlag skips 1 frame in 6'),
     0x013f6: _box('SfxFromAnimation - pick sound effects from the fighters\' animation',
                   'frame changes using the tables at SfxEventTable ($145c, 17-entry rows).'),
@@ -882,8 +892,9 @@ BLOCK.update({
                   'HofNewPos = where it landed, and EnterName takes 3 initials.',
                   'Then the table is shown and the game goes to state 8.'),
     0x0a32c: _box('HofDemo - the table with a computer fight behind it: the list',
-                  'scrolls up from row 49 by itself; then keys $48/$50 (LastKey)',
-                  'scroll it by hand, until SlowTimer reaches 5'),
+                  'scrolls up from row 49 by itself; then the cursor keys Up and',
+                  'Down ($48/$50 in LastKey) scroll it by hand, until SlowTimer',
+                  'reaches 5'),
     0x0a4d0: _box('DrawEntryBorder - from VBlank while BorderOn: a ring of 8-frame',
                   'animated sprites marching round the name-entry box'),
     0x0a5e8: _box('DrawCharAt - d0 = font code (ASCII - $30), d2 = column, at',
@@ -2755,3 +2766,41 @@ DATA[_A['BirdFrames']] = ('bitsw', [(f'bird {k}, frame {f}' if l == 0 else '')
 _b('PauseRoutine', 'the 13 moves of the pause-mode kata, in order (PauseStep',
    '0-12); the last two bytes are not used.')
 DATA[_A['PauseRoutine']] = ('split', [13, 2], ['', 'not used'])
+
+# ---- typed words and keys: the game's key codes are ST/PC scan codes (KeyMap),
+# not ASCII, so they can't be strings; the comments spell them out
+_SCAN = {0x01: 'Esc', 0x0c: '-', 0x0d: '=', 0x0e: 'Backspace', 0x0f: 'Tab', 0x1c: 'Return',
+         0x27: ';', 0x28: "'", 0x29: '`', 0x2b: '\\\\', 0x33: ',', 0x34: '.', 0x35: '/',
+         0x39: 'Space', 0x48: 'Up', 0x4a: 'keypad -', 0x4b: 'Left', 0x4d: 'Right',
+         0x4e: 'keypad +', 0x50: 'Down', 0x53: 'Del', 0x62: 'Help', 0x66: 'keypad *',
+         0x70: 'keypad 0'}
+for _i, _c in enumerate('1234567890'): _SCAN[0x02 + _i] = _c
+for _row, _base in (('QWERTYUIOP', 0x10), ('ASDFGHJKL', 0x1e), ('ZXCVBNM', 0x2c)):
+    for _i, _c in enumerate(_row): _SCAN[_base + _i] = _c
+for _i in range(10): _SCAN[0x3b + _i] = f'F{_i+1}'
+for _i, _k in enumerate((0x6d, 0x6e, 0x6f, 0x6a, 0x6b, 0x6c, 0x67, 0x68, 0x69)): _SCAN[_k] = f'keypad {_i+1}'
+
+def _word(bs):
+    return ''.join(_SCAN.get(b & 0x7f, '?') for b in bs if b)
+
+_img = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'data', 'main_0600.bin'), 'rb').read() \
+    if _os.path.exists(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'data', 'main_0600.bin')) else None
+_cw = _A['CodeWords']
+if _img:
+    _bs = _img[_cw - 0x600:_cw - 0x600 + 80]
+    DATA[_cw] = ('b4', [f'"{_word(_bs[i:i+4])}" -> CodeMessages[{i//4 + 4}]' for i in range(0, 80, 4)])
+for _a, _v in ((0x066b8, 0xa19392ac), (0x06756, 0xa19e9f14), (0x0676e, 0xa197a614), (0x067ae, 0x00999e2e),
+               (0x067c4, 0xa1979f23), (0x067dc, 0xb0979320), (0x067f4, 0x99929397), (0x0680c, 0x94979426),
+               (0x0687e, 0xa2929332), (0x06898, 0x00009625)):
+    _w = _word(_v.to_bytes(4, 'big'))
+    LINE[_a] = (LINE.get(_a, '') + '  ' if LINE.get(_a) else '') + f'typed "{_w}" (scan codes)'
+import json as _json
+_trp = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'build', 'trace.json')
+if _os.path.exists(_trp):
+    for _k, (_n, _m, _o) in _json.load(open(_trp))['code'].items():
+        _ad = int(_k, 16)
+        _mm = _re.match(r'#\$([0-9a-f]+), \(a1\)$', _o)
+        if 0x0667a <= _ad < 0x06a4c and _m == 'cmpi.b' and _mm and _ad not in LINE:
+            LINE[_ad] = f'key {_SCAN.get(int(_mm.group(1), 16), "?")}'
+LINE.update({0x012d0: 'andi.w on a read-only register: a test (the write does nothing)',
+             0x012e4: 'a short delay: 13 reads of chip RAM'})

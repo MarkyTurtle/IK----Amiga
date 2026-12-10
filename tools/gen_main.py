@@ -348,7 +348,10 @@ def emit_formatted(p, chunk, spec):
     elif spec.startswith('text'):
         start, width = 0, int(spec[4:] or 48)
         for i, x in enumerate(chunk):
-            if (x in (0x00, 0x9b, 0x9c, 0xff) and spec == 'text') or i - start >= width - 1 or i == len(chunk) - 1:
+            printable = any(0x20 <= y < 0x7f for y in chunk[start:i+1])
+            nxt_ctrl = i + 1 < len(chunk) and chunk[i + 1] in (0x00, 0x9b, 0x9c, 0xff)
+            if (x in (0x00, 0x9b, 0x9c, 0xff) and spec == 'text' and (printable or not nxt_ctrl)) \
+                    or i - start >= width - 1 or i == len(chunk) - 1:
                 lines.append((start, 'dc.b\t' + _txt(chunk[start:i+1]))); start = i + 1
     elif spec == 'bits':
         for i, x in enumerate(chunk):

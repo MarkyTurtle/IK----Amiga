@@ -76,6 +76,7 @@ python3 tools/capture_attract.py data/main_0600.bin docs/images   # title + demo
 python3 tools/capture_title_gfx.py data/main_0600.bin docs/images # title effects, hidden buffers
 python3 tools/capture_gags.py    data/main_0600.bin docs/images   # background gags
 python3 tools/capture_drawing.py data/main_0600.bin docs/images   # erase list, shadow splay
+python3 tools/check_align.py 12000                               # odd word/long accesses (should be none)
 python3 tools/capture_play.py    data/main_0600.bin docs/images   # game, pause, bonus rounds
 python3 tools/ikmusic.py       data/main_0600.bin --render music.wav     # 7m37s, 44.1 kHz
 ```

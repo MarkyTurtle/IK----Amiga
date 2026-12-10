@@ -146,6 +146,11 @@ The generator also does some work of its own to keep the source readable:
   words with a comment (`dc.w $4301,$ff00 ; wait for line $43 (67)`), and the list ends
   with `dc.w $ffff,$fffe`. Labels that point at a value inside the list (`CopRipple`, the
   belt colours, the band WAITs) split that instruction over two lines.
+- **Text and key codes.** Text the game prints is written as strings, in the game's own
+  codes: `@` is a space, `<` a full stop and `:` a comma (the mapping is in the `Font`
+  comment and `KEYS.md`), and `$9C` / `$9B` end a line / a message. Typed words and keys are
+  ST/PC keyboard scan codes, not ASCII, so they stay as numbers, with the word or key in a
+  comment (`cmpi.l #$a19392ac,(LastKeys4).w ; typed "FREZ"`, `CodeWords`).
 - **Labels inside blobs.** A label that falls inside an `incbin` blob is defined with `equ`
   relative to the blob's own label.
 
@@ -329,6 +334,13 @@ Nothing in the code needs a 68000, but one thing depends on CPU speed. What was 
 - **AGA.** The game doesn't touch `FMODE`, `BPLCON3` or `BPLCON4`. After a boot-block
   start Kickstart 3 leaves them at their defaults (`FMODE` 0), so the display, built from
   OCS registers only, comes out as on an A500.
+- **Alignment.** Every word and longword access to an absolute address is to an even
+  address, and so is every word or longword data table. `tools/check_align.py` ran the game
+  for 12,000 frames (title, demo, bouts, the balls round, the hall of fame) and checked
+  23.6 million accesses through address registers: none was odd. On a 68000 an odd
+  access would cause an address error (and, here, a `SoftRestart`), so this is what a game
+  that works on an A500 would show. The bombs round and pause mode were not reached in
+  that run.
 - **Frame timing** comes from the VBlank (`WaitFrame` counts VBlanks) and the copper and
   audio interrupts, so a faster CPU doesn't speed the game up.
 - **Disk.** The boot block reads the loader with `trackdisk.device`; the loader times the
@@ -339,6 +351,10 @@ Nothing in the code needs a 68000, but one thing depends on CPU speed. What was 
   14 MHz 68EC020. The keyboard expects at least 85 µs, so on an A1200 key presses may be
   lost, or the keyboard may reset itself. Joystick play doesn't depend on it; the F-keys,
   space (pause), HELP and the typed code words do.
+- **A second CPU delay.** `AudioInterrupt` waits with 13 reads of chip RAM before it
+  touches channel 3. Chip RAM reads are paced by the bus more than by the CPU, so this
+  should still be long enough on an A1200, but it is the other place where the game times
+  something with instructions.
 
 `tools/ikemu.py` can run the game on a 68EC020 (`Amiga(image, cpu='68EC020')`). That
 showed the title, the demo, a keyboard start and a bout running normally. The emulator
