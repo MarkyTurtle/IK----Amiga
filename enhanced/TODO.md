@@ -12,6 +12,7 @@ makes a disk identical to the original. `original/` stays byte-identical, genera
   them from `original/src/` unchanged. The loader reads sectors 100-807 (708 sectors,
   362,496 bytes) to `$600` and jumps there, so the enhanced game image has to fit in that.
   `tools/build_disk.py` pads a shorter image with zeros and stops on a longer one.
+  (A loader that reads a file table is planned; see below.)
 - **The disk is laid out by `original/tools/build_adf.py`**, as the original is: the decoy
   AmigaDOS file system (its `ik.bin` holds the game image too), the boot block, the loader
   and the game.
@@ -24,8 +25,8 @@ makes a disk identical to the original. `original/` stays byte-identical, genera
 
 ## Room for new code
 
-The image can't grow past 362,496 bytes without changing the loader's sector count, so new
-code has to fit in the space the game already has:
+Until the file-table loader exists, the image can't grow past 362,496 bytes, so new code has
+to fit in the space the game already has:
 
 - **The tail of the image is not free.** `LeftoverMemory` (`$57810`-`$58DFF`, 5,616 bytes)
   is loaded, but the mirrored fighter frames are built over it at start-up (from `$57820`).
@@ -84,6 +85,65 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   accesses, and a 68020 or later is slower without them.
 - [ ] **`AudioInterrupt`'s delay** (13 reads of chip RAM before it touches channel 3) could
   wait a raster line instead, like the keyboard fix.
+
+## Loader with a file table (planned)
+
+Not started. The loader would read a table of files instead of one fixed 708-sector run,
+so the game can be split into files of any length, each loaded to any (even) address.
+That removes the 362,496-byte limit on the image.
+
+- **Only the enhanced loader changes.** Fork `original/src/loader.s` to
+  `enhanced/src/loader.s` and change `LoadGame` only. `RN_DiskIO`, the boot block and
+  `Stage2_Start` stay as they are. The stage-2 code is `$8FD` bytes of the `$A00` the boot
+  block reads (sectors 2-6), so about 250 bytes are free for the new code. That is enough
+  for a table loop; if not, the boot block's `STAGE2_SIZE` can grow by a sector.
+- **Table format.** One sector at a fixed place (sector 100, where the game starts now):
+
+  | offset | size | field |
+  |---|---|---|
+  | `$00` | l | magic `'IKFT'` |
+  | `$04` | w | number of entries (up to 31) |
+  | `$06` | w | flags (spare) |
+  | `$08` | l | entry address: `jmp` here when all files are loaded |
+  | `$0C` | l | spare |
+  | `$10` | 16 bytes × n | entries |
+
+  Each entry:
+
+  | offset | size | field |
+  |---|---|---|
+  | `$0` | w | first sector |
+  | `$2` | w | flags: bit 0 = no data on disk, just clear `length` bytes (BSS) |
+  | `$4` | l | length in bytes |
+  | `$8` | l | load address (even) |
+  | `$C` | l | checksum (optional, 0 = not checked) |
+
+  Files start on a sector boundary on the disk. Packing several into one sector isn't worth
+  the extra code.
+- **Any length.** `RN_DiskIO` only reads whole sectors. It decodes into `a0` with
+  `move.l (a0)+`, so the address must be even on a 68000. The loader would:
+  1. read `length / 512` whole sectors straight to the load address;
+  2. read the last part-sector into a 512-byte buffer and copy the remaining
+     `length & 511` bytes from there. The buffer can go just above the MFM buffer
+     (`$7FBC6`-`$7FDC5`), leaving about 570 bytes for the stack.
+  A read straight to the address would write past the end of the file; this avoids that.
+- **Where files can go.** While the loader runs, `$7C000`-`$7FFFF` (loader, MFM buffer,
+  stack) is in use, and so is the low vector area. `tools/build_disk.py` would check that no
+  entry overlaps them and that no two entries overlap. Anything that has to end up in that
+  area must be copied there by the game itself. With 1 MB, files could also go to slow or
+  fast RAM above `$80000`, if the game is changed to use them.
+- **Building it.** `tools/build_disk.py` would take a list of files (name, load address)
+  and lay them out from sector 101. It would write the table and still put the files in the
+  decoy AmigaDOS file system. A first step is one entry: the game image at `$600`, which
+  should give the same game as now.
+- **Uses.** The game could be split up: the code, then each picture, the samples and the
+  music, each as its own file. New data could go in free memory the image doesn't reach:
+  above the mirrored fighter frames (they end around `$66E20`, to be confirmed) and below
+  the screens at `$70000`.
+- **Later: loading during the game.** It would need `RN_DiskIO` kept resident and a
+  `$32C6`-byte chip-RAM MFM buffer during play. The loader's home is overwritten by the
+  screen at `$78000`, so both would have to move into the game. That is about 15 KB, which
+  really only fits on a 1 MB machine. It also fits with saving the hall of fame (below).
 
 ## Other ideas
 
