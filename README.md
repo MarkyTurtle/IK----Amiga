@@ -6,7 +6,7 @@ enhanced version of the game built from it.
 | | |
 |---|---|
 | [`original/`](original) | **The original disk, disassembled**: the boot block, Rob Northen's loader and the whole game as commented source that reassembles byte-identical to the disk (38 files, every routine named and commented, generated from `original/tools/main_ann.py`), the extracted pictures, fighter frames, sound effects and music, and the docs. [`original/docs/DISASSEMBLY.md`](original/docs/DISASSEMBLY.md) is the place to start |
-| [`enhanced/`](enhanced) | **The enhanced game** (just set up): a hand-edited copy of the original's source, on a disk with the original boot block and loader. It builds identical to the original for now; [`enhanced/TODO.md`](enhanced/TODO.md) is the plan, starting with fixes for the A1200 |
+| [`enhanced/`](enhanced) | **The enhanced game** (in progress): a hand-edited copy of the original's source, on a disk with the original boot block and loader. So far the keyboard handshake works on any CPU; [`enhanced/TODO.md`](enhanced/TODO.md) is the plan, starting with fixes for the A1200 |
 | [`BUILDING.md`](BUILDING.md) | What to install, and how to build and check both |
 
 ```

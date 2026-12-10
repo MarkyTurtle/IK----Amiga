@@ -7,6 +7,8 @@ For a 68000 and a 68EC020 (A1200) it runs the image from its entry and checks th
   - the demo bout starts by itself (GameState 1, no human player);
   - F1 starts a one-player game (HumanControlled set) and the bout runs (the round clock
     counts down);
+  - each keyboard handshake waits for CIA-A timer B, loaded with at least 61 E clock
+    ticks (86 us, what the keyboard needs);
 and saves a screenshot of each run in enhanced/build/. Exit status 1 if a check fails.
 """
 import os, sys, runpy
@@ -45,6 +47,10 @@ for cpu in ('68000', '68EC020'):
     check(a.mem.r8(N['HumanControlled']) == 1, 'F1 starts a one-player game')
     check(a.mem.r8(N['GameState']) == 1 and a.mem.r8(N['RoundClock']) < clock0,
           f"the bout runs (clock {clock0:x} -> {a.mem.r8(N['RoundClock']):x}, BCD)")
+    # the keyboard handshake: KDAT held low until CIA-A timer B (one-shot) runs out
+    t = a.tb_starts
+    check(len(t) >= 3500 and min(t) >= 61 and a.tb_left <= 0,
+          f'keyboard handshake timed by CIA-A timer B ({len(t)} times, {min(t, default=0)} E clock ticks, at least 61 = 86 us)')
     shot = os.path.join(ENH, 'build', f'test_boot_{cpu}.png')
     os.makedirs(os.path.dirname(shot), exist_ok=True)
     a.grab(shot)

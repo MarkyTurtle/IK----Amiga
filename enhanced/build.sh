@@ -13,3 +13,8 @@ vasmm68k_mot -quiet -Fbin -no-opt -o build/bootblock.bin ../original/src/bootblo
 vasmm68k_mot -quiet -Fbin -no-opt -o build/loader.bin    ../original/src/loader.s
 vasmm68k_mot -quiet -Fbin -no-opt -o build/main.bin      src/main.s
 python3 -I tools/build_disk.py build/bootblock.bin build/loader.bin build/main.bin build/IK_enhanced.adf
+# the game again at $500, for tools/check_reloc_run.py (CI): every address in the
+# code must be a label, or the enhanced edits will break it as they move things
+sed 's/^\t\torg\t\$600$/\t\torg\t$500/' src/main.s > src/_main_at_500.s
+vasmm68k_mot -quiet -Fbin -no-opt -o build/main_at_500.bin src/_main_at_500.s
+rm src/_main_at_500.s

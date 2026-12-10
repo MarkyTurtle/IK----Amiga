@@ -71,7 +71,7 @@ DrawFighterWhite_Frame:
 		move.l  (a0,d0.w),d0                              ; $093e6
 		tst.l   d0                                        ; $093ea
 		beq.w   DrawFighterWhite_Exit                     ; $093ec
-		addi.l  #$48220,d0                                ; $093f0
+		addi.l  #FighterFrameTable,d0                     ; $093f0
 		movea.l d0,a0                                     ; $093f6
 		clr.w   d7                                        ; $093f8
 		move.b  (FighterX).w,d7                           ; $093fa
@@ -167,7 +167,7 @@ DrawFighterRed_Frame:
 		move.l  (a0,d0.w),d0                              ; $094e6
 		tst.l   d0                                        ; $094ea
 		beq.w   DrawFighterRed_Exit                       ; $094ec
-		addi.l  #$48220,d0                                ; $094f0
+		addi.l  #FighterFrameTable,d0                     ; $094f0
 		movea.l d0,a0                                     ; $094f6
 		clr.w   d7                                        ; $094f8
 		move.b  (FighterX+1).w,d7                         ; $094fa
@@ -268,7 +268,7 @@ DrawFighterBlue_Frame:
 		move.l  (a0,d0.w),d0                              ; $095ec
 		tst.l   d0                                        ; $095f0
 		beq.w   DrawFighterBlue_Exit                      ; $095f2
-		addi.l  #$48220,d0                                ; $095f6
+		addi.l  #FighterFrameTable,d0                     ; $095f6
 		movea.l d0,a0                                     ; $095fc
 		clr.w   d7                                        ; $095fe
 		move.b  (FighterX+2).w,d7                         ; $09600

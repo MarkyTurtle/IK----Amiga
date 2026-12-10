@@ -92,7 +92,7 @@ BuildMirrored_Store:
 		move.l  d0,(a1)+                                  ; $01d16
 		dbra    d7,BuildMirroredFighters_Loop             ; $01d18
 		lea.l   (ShadowFrames).l,a0                       ; $01d1c
-		lea.l   (LeftoverMemory+$190).l,a1                ; $01d22
+		lea.l   (FighterFrameTableMirrored+$180).l,a1                ; $01d22
 		move.w  #$2ff,d7                                  ; $01d28
 BuildMirroredFighters_Loop2:
 		move.w  (a0)+,d0                                  ; $01d2c

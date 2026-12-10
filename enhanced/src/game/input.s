@@ -10,6 +10,8 @@
 ; ReadKeyboard - CIA-A serial data, translated through KeyMap
 ;-----------------------------------------------------------------------------
 ; Called from VBlank
+KBD_ACK_TICKS	equ	75				; ENHANCED: 106 us PAL, 105 us NTSC (85 us needed)
+
 ReadKeyboard:
 		move.w  (CUSTOM+INTREQR).l,d0                     ; $01a48
 		andi.w  #$8,d0                                    ; $01a4e
@@ -39,21 +41,18 @@ ReadKeyboard_Store:
 		move.b  d0,(a0)                                   ; $01aa0
 ReadKeyboard_Ack:
 		move.b  #$40,(CIAA+CIACRA).l                      ; $01aa2  KDAT low: the keyboard handshake starts
+	; ENHANCED: the handshake is timed by CIA-A timer B, not by the CPU, so it is the
+	; same on every CPU (the original's mulu delay was ~110 us on a 68000 but ~35 us
+	; on an A1200; the keyboard needs at least 85 us). Timer B, one-shot, counting
+	; the E clock (709 kHz PAL, 716 kHz NTSC): writing the high byte starts it.
+	; The joysticks are read while it runs.
+		move.b  #$02,(CIAA+CIAICR).l                      ; no CIA interrupt from timer B
+		move.b  #$08,(CIAA+CIACRB).l                      ; stopped, one-shot, E clock
+		move.b  #KBD_ACK_TICKS&$ff,(CIAA+CIATBLO).l
+		move.b  #KBD_ACK_TICKS>>8,(CIAA+CIATBHI).l        ; load and start
 		jsr     (ReadJoysticks).l                         ; $01aaa
-		move.w  #$7ffe,d0                                 ; $01ab0  delay: ~110 us on a 7 MHz 68000, ~35 us on an A1200 (85 needed)
-		move.w  d0,d1                                     ; $01ab4
-		mulu.w  d1,d0                                     ; $01ab6
-		mulu.w  d1,d0                                     ; $01ab8
-		mulu.w  d1,d0                                     ; $01aba
-		mulu.w  d1,d0                                     ; $01abc
-		mulu.w  d1,d0                                     ; $01abe
-		mulu.w  d1,d0                                     ; $01ac0
-		mulu.w  d1,d0                                     ; $01ac2
-		mulu.w  d1,d0                                     ; $01ac4
-		mulu.w  d1,d0                                     ; $01ac6
-		mulu.w  d1,d0                                     ; $01ac8
-		mulu.w  d1,d0                                     ; $01aca
-		mulu.w  d1,d0                                     ; $01acc
+.wait:		btst.b  #0,(CIAA+CIACRB).l                        ; START clears when it runs out
+		bne.b   .wait
 		clr.b   (CIAA+CIACRA).l                           ; $01ace  KDAT released: handshake over
 		move.w  #$809,(CUSTOM+INTREQ).l                   ; $01ad4
 		rts                                               ; $01adc

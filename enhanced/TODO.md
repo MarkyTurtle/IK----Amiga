@@ -2,8 +2,7 @@
 
 `enhanced/src/` holds the enhanced game's source, a copy of the original's generated
 source edited by hand (`tools/fork_source.py` made it, as in the Ghosts'n Goblins and New
-Zealand Story projects). Nothing in it has been changed yet, so `enhanced/build.sh` still
-makes a disk identical to the original. `original/` stays byte-identical, generated from
+Zealand Story projects). Every hand edit is marked `ENHANCED` in a comment. `original/` stays byte-identical, generated from
 `original/tools/main_ann.py`.
 
 ## How the enhanced disk is built
@@ -16,10 +15,14 @@ makes a disk identical to the original. `original/` stays byte-identical, genera
 - **The disk is laid out by `original/tools/build_adf.py`**, as the original is: the decoy
   AmigaDOS file system (its `ik.bin` holds the game image too), the boot block, the loader
   and the game. (A raw disk with no file system is planned; see below.)
-- **Checks.** `tools/test_boot.py` boots the image in `original/tools/ikemu.py` on a
-  68000 and a 68EC020: title, demo bout, F1 start, the bout running.
-  `original/tools/check_align.py <frames> ../enhanced/build/main.bin` looks for odd word
-  and longword accesses. CI runs `build.sh` and `test_boot.py` on every push.
+- **Checks.** CI runs these on every push:
+  - `tools/test_boot.py` boots the image in `original/tools/ikemu.py` on a 68000 and a
+    68EC020: title, demo bout, F1 start, the bout running, the keyboard handshake;
+  - `original/tools/check_reloc_run.py` runs the game assembled at `$600` and at `$500`
+    (`build.sh` makes both) and checks they run the same code and draw the same screens.
+    An address written as a number would break as soon as an edit moves code;
+  - `original/tools/check_align.py 8000 ../enhanced/build/main.bin` checks for odd word and
+    longword accesses.
 - **Docs.** Each change is listed here, ticked, with the routine it changes and why;
   `enhanced/README.md` says what the enhanced game does differently.
 
@@ -28,23 +31,49 @@ makes a disk identical to the original. `original/` stays byte-identical, genera
 Until the file-table loader exists, the image can't grow past 362,496 bytes, so new code has
 to fit in the space the game already has:
 
-- **The tail of the image is not free.** `LeftoverMemory` (`$57810`-`$58DFF`, 5,616 bytes)
-  is loaded, but the mirrored fighter frames are built over it at start-up (from `$57820`).
+- [x] **The leftover bytes are gone.** `LeftoverMemory` (`$57810`-`$58DFF`, 5,616 bytes)
+  was junk from the development machine. The mirrored fighter frames are built over it at
+  start-up, from `$57820` to `$66DFF`, and nothing reads it. With it zeroed, memory outside
+  that area matched the original's over 7,000 frames of attract mode and a game. The
+  enhanced image now ends there (`src/game/leftover.s`), which leaves 5,604 bytes of room
+  after the keyboard fix. `leftover.s` stops the build if the mirrored frames would reach
+  the screen at `$70000`.
+  `FighterFrameTableMirrored` is now `FighterFrameTable+$F600`, because that is how the code
+  finds a mirrored frame (`BuildMirroredFighters`).
 - **Dead code and data can go:**
   - `DiskCheck` and its helpers (`$2475C`-`$248C9`, 366 bytes) and `BumCopyTrap`;
   - `FixFrameTable`, `DrawOneEchoUnused`, `ShowFighterMask` / `ShowSpriteMask` /
     `CopyMaskToScreen`, `PrintHexWord` / `PrintHexByte`, `SparkleRandomOld`,
     `DrawSpriteHitW`, `EraseSpriteBW`, `Unused1981A`;
   - the German text and tables (about 1.9 KB), if the German option is dropped.
-- **Moving code is safe.** Every pointer in the tables is a label (the original's
-  relocation check proves it), so labels can move. Code in the first 32 KB is reached with
-  absolute short (`.w`) addresses, so whatever is reached that way must stay below `$8000`.
+- **Moving code is safe now.** The first enhanced edit (12 bytes in `ReadKeyboard`)
+  stopped the demo from starting. Some addresses were written as numbers in the code
+  (`#$48220`, `FighterFrameTable`), and they didn't move with the labels. The table
+  check (`check_reloc.py`) only covers the tables it is told about.
+  `check_reloc_run.py` now runs the game at `$600` and at `$500` and compares them, which
+  found those numbers and one wrong label. All are fixed in `original/tools/main_ann.py`
+  (see `DISASSEMBLY.md`), and it runs in CI for both builds. Code in the first 32 KB is
+  reached with absolute short (`.w`) addresses, so whatever is reached that way must stay
+  below `$8000`.
+- **The random numbers change with the layout.** `RandomWord` mixes in bytes read from up
+  to 32 KB either side of `Random`: code, data and the vectors. Any edit in that range
+  gives different numbers: the demo bouts and the computer's moves play out differently.
+  That is harmless, but it means two builds can't be compared frame by frame unless they
+  are given the same numbers, as `check_reloc_run.py` does. A layout-free generator would
+  make tests repeatable (see Other ideas).
 
 ## Fixes for newer machines (A1200 and up)
 
 See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of these matters.
 
-- [ ] **Keyboard handshake timed by hardware, not by the CPU.** `ReadKeyboard`
+- [x] **Keyboard handshake timed by hardware, not by the CPU.** Done with the CIA timer,
+  in `ReadKeyboard_Ack` (`src/game/input.s`). After KDAT goes low it starts CIA-A
+  timer B as a one-shot with 75 E clock ticks: 106 µs on PAL, 105 µs on NTSC. It reads
+  the joysticks while the timer runs, then waits for START to clear and releases KDAT.
+  It also clears timer B's bit in the CIA-A interrupt mask, so the timer can't raise a
+  PORTS interrupt; nothing else uses timer B. `ikemu.py` models the one-shot, and
+  `test_boot.py` checks every handshake uses it. 12 bytes longer than the original.
+  The original routine, for the record: `ReadKeyboard`
   (`$01A48`) holds KDAT low for `ReadJoysticks` plus twelve `mulu.w`. That's about
   110 µs on a 68000 but about 35 µs on a 14 MHz 68EC020; at least 85 µs is needed. Two
   ways to fix it:
@@ -54,10 +83,9 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
     to clear, then release KDAT. Timer A must stay free, because the serial port uses it in
     output mode.
   - **Inline TOD wait:** CIA-B's event counter (`CIAB+CIATODLOW`) counts horizontal sync
-    pulses, one every 64 µs. Read it, then wait until it has changed twice: that is
-    between 64 and 128 µs, so always over 85 µs once two changes have been seen. It needs
-    no timer setup, and the same wait could be done with `VHPOSR` by waiting two raster
-    lines.
+    pulses, one every 64 µs. The first change can come straight after the read, so it
+    takes three changes to be sure of 128 µs (two give only 64). The same wait could be
+    done with `VHPOSR`. Not used: the timer is exact and leaves the raster alone.
 
   Either way the delay becomes the same on every CPU. The `mulu.w` block goes, and
   `ReadJoysticks` can stay where it is.
@@ -78,7 +106,7 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
 - [ ] **32-bit clean pointers.** Check that no table keeps flags in the top byte of an
   address. The A1200's 68EC020 ignores those bits, but a 68030 or later doesn't.
 
-- [ ] **Alignment, everywhere.** `original/tools/check_align.py` found no odd word or longword
+- [ ] **Alignment, everywhere.** (Now in CI for the enhanced build, 8,000 frames.) `original/tools/check_align.py` found no odd word or longword
   access in 12,000 frames, but it didn't reach the bombs round or pause mode, and it can't
   see code that never ran. Extend it to drive those states (and the code words), add it
   to CI for both builds, and check every change with it. A 68000 needs aligned
@@ -238,6 +266,9 @@ That removes the 362,496-byte limit on the image.
 - [ ] **Remove the copy-protection remnants:** the two disguised tests of
   `DiskCheckResult` (VBlank and `GS3_BoutOver`), `BumCopyTrap` and `DiskCheck`. They can
   never fire, and removing them frees room for new code (see above).
+- [ ] **A random number generator that doesn't depend on the layout:** keep `RandomWord`'s
+  mix, but read from a fixed table (copied out of the original image) rather than the code
+  around `Random`. Its numbers would then stay the same as code moves.
 - [ ] **Small bugs:**
   - `SetCopperBands` writes the first band's WAIT twice, so every band is one line lower
     than intended;

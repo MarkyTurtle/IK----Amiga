@@ -64,3 +64,4 @@ for f in range(int(sys.argv[1])):
 print('frames',sys.argv[1],'checks',chk[0],'states',sorted(states),'instr seen',sum(1 for v in cache.values() if v),'misaligned:',len(bad))
 lab=lambda x: max(k for k in NM if k<=x)
 for pc,v in sorted(bad.items()): print(hex(pc),NM[lab(pc)],v)
+sys.exit(1 if bad else 0)

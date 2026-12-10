@@ -107,7 +107,7 @@ EraseListed_Loop:
 		adda.l  (HitMaskFightersNext).l,a4                ; $0aea2
 		adda.l  (HitMaskSpritesNext).l,a5                 ; $0aea8
 		andi.l  #$7ffe,d0                                 ; $0aeae
-		addi.l  #$2c5ca,d0                                ; $0aeb4
+		addi.l  #ArenaPicture,d0                          ; $0aeb4
 		movea.l d0,a1                                     ; $0aeba
 EraseListed_Loop2:
 		move.l  (a1),(a0)                                 ; $0aebc
@@ -218,7 +218,7 @@ DrawShadow:
 		lea.l   (ShadowFrames).l,a0                       ; $0af94
 		tst.w   d1                                        ; $0af9a
 		beq.w   DrawShadow_Frame                          ; $0af9c
-		lea.l   (LeftoverMemory+$190).l,a0                ; $0afa0
+		lea.l   (FighterFrameTableMirrored+$180).l,a0                ; $0afa0
 DrawShadow_Frame:
 		lea.l   (a0,d0.w),a0                              ; $0afa6
 		lea.l   $3c00(a5),a1                              ; $0afaa
