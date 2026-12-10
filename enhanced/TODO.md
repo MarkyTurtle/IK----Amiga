@@ -1,28 +1,47 @@
-# An enhanced build: to do
+# Enhanced IK+: to do
 
-None of this is started. The default build stays exactly what it is now: byte-identical to
-the original disk, with CI checking it on every push. An enhanced build would be a second,
-optional build made from the same source.
+`enhanced/src/` holds the enhanced game's source, a copy of the original's generated
+source edited by hand (`tools/fork_source.py` made it, as in the Ghosts'n Goblins and New
+Zealand Story projects). Nothing in it has been changed yet, so `enhanced/build.sh` still
+makes a disk identical to the original. `original/` stays byte-identical, generated from
+`original/tools/main_ann.py`.
 
-## How it would be built
+## How the enhanced disk is built
 
-- **Patches in the generator, not in the generated files.** Add a `PATCHES` annotation to
-  `tools/main_ann.py`: `{address: (original length, replacement source)}`. `gen_main.py`
-  would write each one as
-  `ifd ENHANCED` / new code / `else` / original instructions / `endif`, so the files in
-  `src/game/` still show the original code. Longer replacement code would go in a new
-  section at the end of the image and be reached with a `jsr` or `jmp` from the patch site.
-- **`build.sh ENHANCED`** assembles with `-DENHANCED` and writes `build/IK_enhanced.adf`
-  next to the original. The checks that compare against the original disk are skipped for
-  that build only.
-- **CI** builds both. It keeps failing on any difference in the original build, and only
-  checks that the enhanced one assembles and boots in `tools/ikemu.py` (title, demo, a
-  keyboard start, one bout).
-- **Docs.** Each patch is listed here, with the address it changes and why.
+- **The boot block and Rob Northen's loader are kept.** `enhanced/build.sh` assembles
+  them from `original/src/` unchanged. The loader reads sectors 100-807 (708 sectors,
+  362,496 bytes) to `$600` and jumps there, so the enhanced game image has to fit in that.
+  `tools/build_disk.py` pads a shorter image with zeros and stops on a longer one.
+- **The disk is laid out by `original/tools/build_adf.py`**, as the original is: the decoy
+  AmigaDOS file system (its `ik.bin` holds the game image too), the boot block, the loader
+  and the game.
+- **Checks.** `tools/test_boot.py` boots the image in `original/tools/ikemu.py` on a
+  68000 and a 68EC020: title, demo bout, F1 start, the bout running.
+  `original/tools/check_align.py <frames> ../enhanced/build/main.bin` looks for odd word
+  and longword accesses. CI runs `build.sh` and `test_boot.py` on every push.
+- **Docs.** Each change is listed here, ticked, with the routine it changes and why;
+  `enhanced/README.md` says what the enhanced game does differently.
+
+## Room for new code
+
+The image can't grow past 362,496 bytes without changing the loader's sector count, so new
+code has to fit in the space the game already has:
+
+- **The tail of the image is not free.** `LeftoverMemory` (`$57810`-`$58DFF`, 5,616 bytes)
+  is loaded, but the mirrored fighter frames are built over it at start-up (from `$57820`).
+- **Dead code and data can go:**
+  - `DiskCheck` and its helpers (`$2475C`-`$248C9`, 366 bytes) and `BumCopyTrap`;
+  - `FixFrameTable`, `DrawOneEchoUnused`, `ShowFighterMask` / `ShowSpriteMask` /
+    `CopyMaskToScreen`, `PrintHexWord` / `PrintHexByte`, `SparkleRandomOld`,
+    `DrawSpriteHitW`, `EraseSpriteBW`, `Unused1981A`;
+  - the German text and tables (about 1.9 KB), if the German option is dropped.
+- **Moving code is safe.** Every pointer in the tables is a label (the original's
+  relocation check proves it), so labels can move. Code in the first 32 KB is reached with
+  absolute short (`.w`) addresses, so whatever is reached that way must stay below `$8000`.
 
 ## Fixes for newer machines (A1200 and up)
 
-See "Running on an A1200" in `DISASSEMBLY.md` for why each of these matters.
+See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of these matters.
 
 - [ ] **Keyboard handshake timed by hardware, not by the CPU.** `ReadKeyboard`
   (`$01A48`) holds KDAT low for `ReadJoysticks` plus twelve `mulu.w`. That's about
@@ -58,23 +77,24 @@ See "Running on an A1200" in `DISASSEMBLY.md` for why each of these matters.
 - [ ] **32-bit clean pointers.** Check that no table keeps flags in the top byte of an
   address. The A1200's 68EC020 ignores those bits, but a 68030 or later doesn't.
 
-- [ ] **Alignment, everywhere.** `tools/check_align.py` found no odd word or longword
+- [ ] **Alignment, everywhere.** `original/tools/check_align.py` found no odd word or longword
   access in 12,000 frames, but it didn't reach the bombs round or pause mode, and it can't
   see code that never ran. Extend it to drive those states (and the code words), add it
-  to CI for both builds, and check every new patch with it. A 68000 needs aligned
+  to CI for both builds, and check every change with it. A 68000 needs aligned
   accesses, and a 68020 or later is slower without them.
 - [ ] **`AudioInterrupt`'s delay** (13 reads of chip RAM before it touches channel 3) could
   wait a raster line instead, like the keyboard fix.
 
 ## Other ideas
 
-- [ ] **A hard-drive or WHDLoad-style start.** Load the game image from a file in place of
-  `RN_DiskIO`, and quit back to the OS.
+- [ ] **A hard-drive or WHDLoad-style start** (optional, later). The enhanced disk keeps Rob
+  Northen's loader; a separate start from a file could load the same game image and quit
+  back to the OS.
 - [ ] **Save the hall of fame** to the disk or to a file (the loader's `RN_DiskIO` can
   already write).
 - [ ] **Remove the copy-protection remnants:** the two disguised tests of
-  `DiskCheckResult` (VBlank and `GS3_BoutOver`) and `BumCopyTrap`. They can never fire,
-  but they are dead weight.
+  `DiskCheckResult` (VBlank and `GS3_BoutOver`), `BumCopyTrap` and `DiskCheck`. They can
+  never fire, and removing them frees room for new code (see above).
 - [ ] **Small bugs:**
   - `SetCopperBands` writes the first band's WAIT twice, so every band is one line lower
     than intended;

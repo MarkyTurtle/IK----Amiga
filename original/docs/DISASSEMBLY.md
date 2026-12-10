@@ -29,10 +29,13 @@ The companion documents are:
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
 | Data labels | none left as `D_xxxxx`: every variable and table has a name, or is written as an offset into a named array or picture |
-| Not yet | nothing left unnamed: no `L_xxxxx` or `D_xxxxx` labels remain. Ideas for a separate enhanced build are in `ENHANCED.md` |
+| Not yet | nothing left unnamed: no `L_xxxxx` or `D_xxxxx` labels remain. The enhanced game and its plan are in `../../enhanced` (`TODO.md`) |
 | Assets | all pictures, fighter frames (×3 colours), every move as a frame strip, shadows, font, sound effects, instruments and the song (WAV/PNG, plus a playable `dl.IK+`) |
 
 ## Repository layout
+
+The repository has two trees: `original/` (this disassembly; the paths below are inside it)
+and `enhanced/` (the enhanced game, a hand-edited copy of `original/src`).
 
 ```
 disk/IK.ipf                 original disk image

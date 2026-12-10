@@ -1,0 +1,53 @@
+name: original
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # vasm is fetched from its official site (http://sun.hasenbraten.de/vasm),
+      # or the Internet Archive's copy of the release when the site's download fails,
+      # only when the cache is empty, so CI doesn't hit the site on every run.
+      # Change the cache key below to fetch a newer release.
+      - name: Restore vasm from cache
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/vasm/vasmm68k_mot
+          key: vasm-release-2.0f-m68k-mot-v1
+
+      - name: Build vasm (68000, Motorola syntax) from the official release
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/vasm-src /tmp/vasm
+          UA="IK-Amiga-CI (github.com/MarkyTurtle/IK----Amiga)"
+          curl -fsSL --retry 2 --retry-delay 10 -A "$UA" -o /tmp/vasm.tar.gz \
+              http://sun.hasenbraten.de/vasm/release/vasm.tar.gz \
+          || curl -fsSL --retry 3 --retry-delay 10 -A "$UA" -o /tmp/vasm.tar.gz \
+              "https://web.archive.org/web/20260903181534id_/http://sun.hasenbraten.de/vasm/release/vasm.tar.gz"
+          tar -xzf /tmp/vasm.tar.gz -C /tmp/vasm-src
+          make -C /tmp/vasm-src/vasm CPU=m68k SYNTAX=mot -j"$(nproc)"
+          cp /tmp/vasm-src/vasm/vasmm68k_mot /tmp/vasm/
+          /tmp/vasm/vasmm68k_mot -v | head -3
+
+      - name: Put vasm on the path
+        run: echo /tmp/vasm >> "$GITHUB_PATH"
+
+      - name: Build and verify against the original
+        run: original/build.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IK-original-adf
+          path: original/build/IK.adf
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IK-music-dl-module
+          path: original/build/dl.IK+

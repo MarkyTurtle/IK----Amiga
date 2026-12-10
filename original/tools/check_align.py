@@ -1,7 +1,8 @@
 """Run the game in tools/ikemu.py and check every word and longword data access
 the CPU makes through an address register (d16(An), (An), (An)+, -(An),
 d8(An,Xn)) for an odd address. Absolute accesses are checked statically by
-the generator's data. Usage: check_align.py <frames>   (needs machine68k)
+the generator's data. Usage: check_align.py <frames> [image]   (needs machine68k; image defaults to
+data/main_0600.bin, e.g. ../enhanced/build/main.bin for the enhanced game)
 Plays the title, the demo and bouts with joystick input; reports each
 instruction that touched an odd address. On a 68000 that would be an address
 error, so the original game should report none.
@@ -10,7 +11,7 @@ import sys, runpy, capstone
 from capstone import m68k as M
 sys.path.insert(0,'tools')
 from ikemu import Amiga
-img=open('data/main_0600.bin','rb').read()
+img=open(sys.argv[2] if len(sys.argv)>2 else 'data/main_0600.bin','rb').read()
 md=capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_BIG_ENDIAN|capstone.CS_MODE_M68K_000); md.detail=True
 NM=runpy.run_path('tools/main_ann.py')['NAMES']
 cache={}
