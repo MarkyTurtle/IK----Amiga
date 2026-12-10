@@ -307,7 +307,7 @@ BombsVBlank_Next:
 BombsVBlank_Exit:
 		rts                                               ; $0c990
 BombCount:
-		dc.b	$00,$00	; $0c992
+		dc.w	$0000                                        ; $0c992
 BombDropX:
 		dc.b	$08,$07,$06,$0c,$0d,$0e,$0a,$0a,$0a,$00	; $0c994
 

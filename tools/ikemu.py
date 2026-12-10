@@ -14,8 +14,9 @@ RAM_KIB = 1024
 CYC_FRAME = 7093790 // 50
 
 class Amiga:
-    def __init__(self, image, load=0x600):
-        self.mc = m.Machine(m.CPUType.M68000, RAM_KIB)
+    def __init__(self, image, load=0x600, cpu='68000'):
+        self.cpu_type = cpu
+        self.mc = m.Machine(getattr(m.CPUType, 'M' + cpu), RAM_KIB)
         self.mem, self.cpu = self.mc.mem, self.mc.cpu
         self.mem.w_block(load, image)
         self.reg = {}
@@ -93,7 +94,11 @@ class Amiga:
         # enter supervisor, push PC and SR
         if not sr & 0x2000:
             self.cpu.w_usp(self.cpu.r_sp()); self.cpu.w_sp(self.cpu.r_isp())
-        ssp = self.cpu.r_sp() - 6
+        if self.cpu_type == '68000':
+            ssp = self.cpu.r_sp() - 6
+        else:                       # 68010+: format 0 frame with the vector offset
+            ssp = self.cpu.r_sp() - 8
+            self.mem.w16(ssp + 6, vector & 0xfff)
         self.mem.w32(ssp + 2, self.cpu.r_pc()); self.mem.w16(ssp, sr)
         self.cpu.w_sp(ssp)
         self.cpu.w_sr((sr & 0xf8ff) | 0x2000 | (level << 8))

@@ -45,7 +45,7 @@ CopperInterrupt_Done:
 NullSample:
 		dc.b	$80,$80,$80,$80	; $012c6
 SfxStartCount:
-		dc.b	$00,$00	; $012ca
+		dc.w	$0000                                        ; $012ca
 
 ;-----------------------------------------------------------------------------
 ; AudioInterrupt - level 4 AUD3: end of a sound-effect sample
@@ -261,19 +261,19 @@ PlaySfx_First:
 PlaySfx_Exit:
 		rts                                               ; $015d6
 CopperIntCount:
-		dc.b	$00,$00	; $015d8
+		dc.w	$0000                                        ; $015d8
 SfxQueued:
-		dc.b	$00,$00	; $015da
+		dc.w	$0000                                        ; $015da
 SfxPending:
-		dc.b	$00,$00	; $015dc
+		dc.w	$0000                                        ; $015dc
 SfxQueuedNum:
-		dc.b	$00,$00	; $015de
+		dc.w	$0000                                        ; $015de
 SfxPendingNum:
-		dc.b	$00,$00	; $015e0
+		dc.w	$0000                                        ; $015e0
 SfxQueuedNum2:
-		dc.b	$00,$00	; $015e2
+		dc.w	$0000                                        ; $015e2
 SfxQueued2:
-		dc.b	$00,$00	; $015e4
+		dc.w	$0000                                        ; $015e4
 
 ;-----------------------------------------------------------------------------
 ; SfxStartQueued - from the VBlank: take the queued sound (or the

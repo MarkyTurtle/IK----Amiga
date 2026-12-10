@@ -1037,11 +1037,11 @@ ClearGameVariables_Loop:
 		jsr     (SetBeltColours).l                        ; $0784e
 		rts                                               ; $07854
 RandomSeed1:
-		dc.b	$00,$00	; $07856
+		dc.w	$0000                                        ; $07856
 RandomSeed2:
-		dc.b	$00,$00	; $07858
+		dc.w	$0000                                        ; $07858
 RandomSeed3:
-		dc.b	$00,$00	; $0785a
+		dc.w	$0000                                        ; $0785a
 
 ;-----------------------------------------------------------------------------
 ; Random - d0 = a random byte (0-255).

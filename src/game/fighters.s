@@ -344,17 +344,17 @@ DrawFighterBlue_Done:
 DrawFighterBlue_Exit:
 		rts                                               ; $096ca
 HitMaskFighters:
-		dc.b	$00,$00,$00,$00	; $096cc
+		dc.l	$00000000                                    ; $096cc
 HitMaskSprites:
-		dc.b	$00,$00,$00,$00	; $096d0
+		dc.l	$00000000                                    ; $096d0
 HitMaskFightersNext:
-		dc.b	$00,$00,$00,$00	; $096d4
+		dc.l	$00000000                                    ; $096d4
 HitMaskSpritesNext:
-		dc.b	$00,$00,$00,$00	; $096d8
+		dc.l	$00000000                                    ; $096d8
 RecordFighterMask:
-		dc.b	$00,$00	; $096dc
+		dc.w	$0000                                        ; $096dc
 RecordSpriteMask:
-		dc.b	$00,$00	; $096de
+		dc.w	$0000                                        ; $096de
 
 ;-----------------------------------------------------------------------------
 ; ClearHitMasks - clear the four collision-mask buffers ($66E20,

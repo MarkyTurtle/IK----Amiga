@@ -260,6 +260,86 @@ def emit_copper(p):
         if (w1, w2) == (0xffff, 0xfffe): return p
 COPPER_START = [None]
 
+
+# ---- data layout: DATA[addr] = spec for the data item starting there
+#   'bN' / 'wN' / 'lN'   N bytes / words / longwords a line (hex)
+#   'wsN' / 'bsN'        signed decimal
+#   'text'               printable bytes as strings, others as $xx; a new line
+#                        after $00, $9B, $9C and $FF
+#   'bits'               one byte a line as %binary (fonts, masks)
+#   (spec, [comments])   the same, with a comment per line
+#   ('split', [n, ...], [comments])  byte rows of the given lengths
+DATA = ann.get('DATA', {})
+_sizes = {}
+for _a, (_n, _m, _o) in code.items():
+    _sz = _m.split('.')[-1] if '.' in _m else None
+    if _sz not in ('b', 'w', 'l') or _m.startswith(('lea', 'pea', 'movem', 'jmp', 'jsr')): continue
+    for _t in re.findall(r'\$([0-9a-f]+)\.[wl]', _o):
+        _sizes.setdefault(int(_t, 16), set()).add(_sz)
+
+def auto_spec(p, n):
+    """a variable read and written with one size: dc.w / dc.l"""
+    sz = _sizes.get(p)
+    if not sz or len(sz) != 1 or p & 1: return None
+    sz = next(iter(sz))
+    if sz == 'w' and n == 2: return 'w1'
+    if sz == 'l' and n == 4: return 'l1'
+    return None
+
+def _txt(bs):
+    out, cur = [], ''
+    for x in bs:
+        ch = chr(x)
+        if 0x20 <= x < 0x7f and ch not in '"\\\'':
+            cur += ch
+        else:
+            if cur: out.append(f'"{cur}"'); cur = ''
+            out.append(f'${x:02x}')
+    if cur: out.append(f'"{cur}"')
+    return ','.join(out)
+
+def emit_formatted(p, chunk, spec):
+    comments = []
+    if isinstance(spec, tuple):
+        if spec[0] == 'split':
+            rows, comments = list(spec[1]), list(spec[2]) if len(spec) > 2 else []
+            if sum(rows) != len(chunk): raise SystemExit(f'DATA split at ${p:05x}: {sum(rows)} != {len(chunk)}')
+            off = 0
+            for k, n in enumerate(rows):
+                c = comments[k] if k < len(comments) else ''
+                ln = '\t\tdc.b\t' + ','.join('$%02x' % x for x in chunk[off:off+n])
+                out_line(f'{ln:<52}; ${p+off:05x}' + (f'  {c}' if c else '')); off += n
+            return True
+        spec, comments = spec
+    lines = []                                  # (offset, text)
+    m = re.fullmatch(r'([bwl])(s?)(\d+)', spec)
+    if m:
+        k, signed, per = m.group(1), m.group(2), int(m.group(3))
+        size = {'b': 1, 'w': 2, 'l': 4}[k]
+        if (size > 1 and p & 1) or len(chunk) % size: return False
+        vals = [int.from_bytes(chunk[i:i+size], 'big', signed=bool(signed)) for i in range(0, len(chunk), size)]
+        for i in range(0, len(vals), per):
+            v = vals[i:i+per]
+            if signed: body = ','.join(str(x) for x in v)
+            else:
+                body = ','.join(ref(x) if size == 4 and in_img(x) and x in targets else f'${x:0{2*size}x}' for x in v)
+            lines.append((i * size, f'dc.{k}\t{body}'))
+    elif spec == 'text':
+        start = 0
+        for i, x in enumerate(chunk):
+            if x in (0x00, 0x9b, 0x9c, 0xff) or i - start >= 47 or i == len(chunk) - 1:
+                lines.append((start, 'dc.b\t' + _txt(chunk[start:i+1]))); start = i + 1
+    elif spec == 'bits':
+        for i, x in enumerate(chunk):
+            lines.append((i, f'dc.b\t%{x:08b}'))
+    else:
+        raise SystemExit(f'bad DATA spec {spec!r} at ${p:05x}')
+    for k, (off, body) in enumerate(lines):
+        c = comments[k] if k < len(comments) else LINE.get(p + off, '')
+        ln = f'\t\t{body}'
+        out_line(f'{ln:<52}; ${p+off:05x}' + (f'  {c}' if c else ''))
+    return True
+
 def emit_data(a, b):
     p = a
     while p < b:
@@ -281,6 +361,9 @@ def emit_data(a, b):
         nxt = min([t for t in targets if p < t < b] + [b] + [t for t in LONGTABLES if p < t < b] + [t for t in COPPER if p < t < b]
                   + [t for t in BLOCK if p < t < b] + [t for t in sec_at if p < t < b])
         chunk = img[p - BASE:nxt - BASE]
+        spec = DATA.get(p) or auto_spec(p, len(chunk))
+        if spec and emit_formatted(p, chunk, spec):
+            p = nxt; continue
         i = 0
         while i < len(chunk):
             z = 0
@@ -288,7 +371,7 @@ def emit_data(a, b):
             if z >= 32:
                 out_line(f'\t\tdcb.b\t{z},0\t\t\t; ${p+i:05x}-${p+i+z-1:05x}'); i += z; continue
             c = chunk[i:i+16]
-            out_line('\t\tdc.b\t' + ','.join('$%02x' % x for x in c) + f'\t; ${p+i:05x}')
+            out_line('\t\tdc.b\t' + ','.join('$%02x' % x for x in c) + f'\t; ${p+i:05x}' + (f'  {LINE[p+i]}' if p+i in LINE else ''))
             i += 16
         p = nxt
 

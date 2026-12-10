@@ -382,4 +382,4 @@ MC_OrderListWrap:
 ; PeriodChanged - work flag for MC_Effects
 ;-----------------------------------------------------------------------------
 PeriodChanged:
-		dc.b	$00,$00	; $0d5d2
+		dc.w	$0000                                        ; $0d5d2

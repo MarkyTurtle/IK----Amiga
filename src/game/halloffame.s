@@ -361,7 +361,7 @@ BorderSprites_Loop4:
 		dbra    d3,BorderSprites_Loop4                    ; $0a5aa
 		rts                                               ; $0a5ae
 BorderOffset:
-		dc.b	$00,$00	; $0a5b0
+		dc.w	$0000                                        ; $0a5b0
 
 ;-----------------------------------------------------------------------------
 ; BorderSprite - one border sprite at d1, d2: frame (BorderPhase +

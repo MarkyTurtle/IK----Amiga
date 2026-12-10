@@ -69,33 +69,33 @@ GlintPos:
 WaveReflect:
 		dcb.b	42,0			; $188e8-$18911
 GagPac:
-		dc.b	$00,$00	; $18912
+		dc.w	$0000                                        ; $18912
 GagFish:
-		dc.b	$00,$00	; $18914
+		dc.w	$0000                                        ; $18914
 GagBird:
-		dc.b	$00,$00	; $18916
+		dc.w	$0000                                        ; $18916
 GagPeri:
-		dc.b	$00,$00	; $18918
+		dc.w	$0000                                        ; $18918
 PacStep:
-		dc.b	$00,$00	; $1891a
+		dc.w	$0000                                        ; $1891a
 PeriPath:
-		dc.b	$00,$00	; $1891c
+		dc.w	$0000                                        ; $1891c
 PeriPathPos:
-		dc.b	$00,$00	; $1891e
+		dc.w	$0000                                        ; $1891e
 PeriPause:
-		dc.b	$00,$00	; $18920
+		dc.w	$0000                                        ; $18920
 PeriFrame:
-		dc.b	$00,$00	; $18922
+		dc.w	$0000                                        ; $18922
 WakeFrame:
-		dc.b	$00,$00	; $18924
+		dc.w	$0000                                        ; $18924
 WakeTimer:
-		dc.b	$00,$00	; $18926
+		dc.w	$0000                                        ; $18926
 BirdErasePos:
-		dc.b	$00,$00,$00,$00	; $18928
+		dc.l	$00000000                                    ; $18928
 FishErasePos:
-		dc.b	$00,$00,$00,$00	; $1892c
+		dc.l	$00000000                                    ; $1892c
 CaterpillarErasePos:
-		dc.b	$00,$00,$00,$00	; $18930
+		dc.l	$00000000                                    ; $18930
 LastSpritePos:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $18934
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00	; $18944
@@ -845,11 +845,11 @@ DrawBird_Loop:
 DrawBird_Exit:
 		rts                                               ; $19694
 EdgeMaskMid:
-		dc.b	$ff,$ff,$ff,$ff	; $19696
+		dc.l	$ffffffff                                    ; $19696
 EdgeMaskLeft:
-		dc.b	$00,$00,$ff,$ff	; $1969a
+		dc.l	$0000ffff                                    ; $1969a
 EdgeMaskRight:
-		dc.b	$ff,$ff,$00,$00	; $1969e
+		dc.l	$ffff0000                                    ; $1969e
 
 ;-----------------------------------------------------------------------------
 ; GagSpider - gag 2: every 4th frame the spider goes down its thread
@@ -1163,19 +1163,19 @@ RestoreBackground_Loop:
 		movem.l (a7)+,d0-d3/d6/a0-a1                      ; $19bc6
 		rts                                               ; $19bca
 GagErasePos:
-		dc.b	$00,$00,$00,$00	; $19bcc
+		dc.l	$00000000                                    ; $19bcc
 GagPosX:
-		dc.b	$00,$00	; $19bd0
+		dc.w	$0000                                        ; $19bd0
 GagPosY:
-		dc.b	$00,$00	; $19bd2
+		dc.w	$0000                                        ; $19bd2
 GagInit:
-		dc.b	$00,$00	; $19bd4
+		dc.w	$0000                                        ; $19bd4
 PacCount:
-		dc.b	$00,$00	; $19bd6
+		dc.w	$0000                                        ; $19bd6
 LeafErase:
 		dcb.b	64,0			; $19bd8-$19c17
 LeafIndex:
-		dc.b	$00,$00	; $19c18
+		dc.w	$0000                                        ; $19c18
 
 ;-----------------------------------------------------------------------------
 ; GagPickRare - choose a rare gag: Pac-Man or the periscope if forced

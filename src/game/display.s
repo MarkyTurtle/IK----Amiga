@@ -348,7 +348,7 @@ VBlank_RestartGo:
 		move.b  #$0,(InVBlank).w                          ; $0108c
 		movea.l #$500,a7                                  ; $01092
 		move.l  #SoftRestart,-(a7)                        ; $01098
-		move.w  #$2000,-(a7)                              ; $0109e
+		move.w  #$2000,-(a7)                              ; $0109e  a 68000 frame: a 68020 also reads a format word, from $500
 		rte                                               ; $010a2
 VBlank_State:
 		cmpi.b  #$8,(GameState).w                         ; $010a4

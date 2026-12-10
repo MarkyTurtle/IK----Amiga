@@ -36,9 +36,9 @@ ReadKeyboard_Loop:
 ReadKeyboard_Store:
 		move.b  d0,(a0)                                   ; $01aa0
 ReadKeyboard_Ack:
-		move.b  #$40,(CIAA+CIACRA).l                      ; $01aa2
+		move.b  #$40,(CIAA+CIACRA).l                      ; $01aa2  KDAT low: the keyboard handshake starts
 		jsr     (ReadJoysticks).l                         ; $01aaa
-		move.w  #$7ffe,d0                                 ; $01ab0
+		move.w  #$7ffe,d0                                 ; $01ab0  delay: ~110 us on a 7 MHz 68000, ~35 us on an A1200 (85 needed)
 		move.w  d0,d1                                     ; $01ab4
 		mulu.w  d1,d0                                     ; $01ab6
 		mulu.w  d1,d0                                     ; $01ab8
@@ -52,7 +52,7 @@ ReadKeyboard_Ack:
 		mulu.w  d1,d0                                     ; $01ac8
 		mulu.w  d1,d0                                     ; $01aca
 		mulu.w  d1,d0                                     ; $01acc
-		clr.b   (CIAA+CIACRA).l                           ; $01ace
+		clr.b   (CIAA+CIACRA).l                           ; $01ace  KDAT released: handshake over
 		move.w  #$809,(CUSTOM+INTREQ).l                   ; $01ad4
 		rts                                               ; $01adc
 KeyMap:
@@ -111,4 +111,4 @@ DecodeJoystick:
 		eori.w  #$1f,d0                                   ; $01bc2
 		rts                                               ; $01bc6
 PicturesConverted:
-		dc.b	$00,$00	; $01bc8
+		dc.w	$0000                                        ; $01bc8

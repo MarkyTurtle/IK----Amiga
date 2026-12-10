@@ -2395,3 +2395,9 @@ LINE.update({
     0x00f68: 'standard 320-pixel lores fetch',
 })
 LINE[0x01172] = 'RoundClock is BCD: the clock shows 26 (5th second of a bout)'
+LINE.update({
+    0x01aa2: 'KDAT low: the keyboard handshake starts',
+    0x01ab0: 'delay: ~110 us on a 7 MHz 68000, ~35 us on an A1200 (85 needed)',
+    0x01ace: 'KDAT released: handshake over',
+    0x0109e: 'a 68000 frame: a 68020 also reads a format word, from $500',
+})

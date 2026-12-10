@@ -548,9 +548,9 @@ TitleStepTable:
 TStepNone:
 		rts                                               ; $02b86
 CopperBandLine:
-		dc.b	$00,$00	; $02b88
+		dc.w	$0000                                        ; $02b88
 SparkleColourIndex:
-		dc.b	$00,$00	; $02b8a
+		dc.w	$0000                                        ; $02b8a
 
 ;-----------------------------------------------------------------------------
 ; Step 1 - the copper bands start at line $23 (SetCopperBands);
@@ -754,9 +754,9 @@ CopperLogoBands:
 		dc.w	$3d01,$ff00                                  ; $02e88  wait for line $3d (61)
 		dc.w	$ffff,$fffe                                  ; $02e8c  end of the list (wait for a line that never comes)
 OldSeed1:
-		dc.b	$00,$00	; $02e90
+		dc.w	$0000                                        ; $02e90
 OldSeed2:
-		dc.b	$00,$00	; $02e92
+		dc.w	$0000                                        ; $02e92
 
 ;-----------------------------------------------------------------------------
 ; SparkleRandom - RandomWord. SparkleRandomOld (unused) is an older
@@ -802,7 +802,7 @@ SparkleStarts:
 		dc.l	SparkleStartsA		; $02f14
 		dc.l	SparkleStartsB		; $02f18
 SparkleRound:
-		dc.b	$00,$00	; $02f1c
+		dc.w	$0000                                        ; $02f1c
 
 ;-----------------------------------------------------------------------------
 ; InitSparkles - 300 sparkles (WorkBuffers, 12 bytes each): X, Y
@@ -1280,11 +1280,11 @@ TStep22_SetupTiles:
 		move.w  #$1,(TitleStepDone).w                     ; $05178
 		rts                                               ; $0517e
 TilesDone:
-		dc.b	$00,$00	; $05180
+		dc.w	$0000                                        ; $05180
 TileNext:
-		dc.b	$00,$00	; $05182
+		dc.w	$0000                                        ; $05182
 TileStride:
-		dc.b	$00,$00	; $05184
+		dc.w	$0000                                        ; $05184
 TileStrides:
 		dc.b	$00,$07,$00,$25,$00,$0d,$00,$11	; $05186
 TileOrder:
@@ -1367,11 +1367,11 @@ TileAddress:
 		lea.l   (a0,d1.w),a0                              ; $052c6
 		rts                                               ; $052ca
 EffectFrame:
-		dc.b	$00,$00	; $052cc
+		dc.w	$0000                                        ; $052cc
 EffectIndex:
-		dc.b	$00,$00	; $052ce
+		dc.w	$0000                                        ; $052ce
 EffectDone:
-		dc.b	$00,$00	; $052d0
+		dc.w	$0000                                        ; $052d0
 EffectColumn:
 		dc.b	$00,$01,$00,$02,$00,$06,$00,$03,$00,$03,$00,$04,$00,$07,$00,$02	; $052d2
 		dc.b	$00,$02,$00,$03,$00,$09,$00,$00,$00,$00,$00,$01	; $052e2
@@ -1607,9 +1607,9 @@ CycleCoinColours:
 CycleCoinColours_Exit:
 		rts                                               ; $055d8
 SplitTimer:
-		dc.b	$00,$00	; $055da
+		dc.w	$0000                                        ; $055da
 SplitPhase:
-		dc.b	$00,$00	; $055dc
+		dc.w	$0000                                        ; $055dc
 
 ;-----------------------------------------------------------------------------
 ; Step 26 - start the split: 80 frames of phase 2.

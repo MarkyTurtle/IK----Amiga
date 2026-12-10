@@ -287,6 +287,47 @@ blitter as standard, so the drawing code was written for a CPU-only machine and 
 the Amiga version. The fighter frames are stored as short runs of 16-pixel columns, a
 format that suits the CPU.
 
+## Running on an A1200 (68EC020, AGA, Kickstart 3)
+
+Nothing in the code needs a 68000, but one thing depends on CPU speed. What was checked:
+
+- **Supervisor mode throughout.** The boot block enters supervisor mode with `SuperState`,
+  the loader and `Init` take `trap #0`, and the game never returns to user mode, so the
+  instructions that are privileged on the 68010 and later (`move sr`, `rte`) are legal.
+- **Vectors at address 0.** The game writes its vectors at `$08`-`$80`. That assumes the
+  vector base register is 0, which it is after a boot-block start on a stock A1200 (only
+  extra software or an accelerator's tools would move it).
+- **No self-modifying code**, and no code is copied after the loader's own move (see
+  "Oddities"). The 68EC020's 256-byte instruction cache can't hold stale code.
+- **Exception frames.** The VBlank's pause trick edits the stacked PC at `$3E(a7)`, which
+  is the same place in the 68020's 4-word frame. The one hand-made frame, in
+  `VBlank_RestartGo` (F1 / F2 start a game), pushes a 68000-style 6-byte frame and does
+  `rte`. A 68020 also reads a format word, from `$500`, which the game never writes. In
+  the emulator, with a 68EC020 and `$500` holding `$0000`, `$1000`, `$2000` or `$A000`,
+  F1 still starts the game: a bad format word causes a format error, whose vector
+  (`$38`) is `SoftRestart`, the same place the `rte` was going. Only `$1xxx` there would
+  send the `rte` somewhere else, and even that worked in the test.
+- **The `$FFFFFE4A.w` trick** in the copy check (`$FFFFFE4A + $7D0 = $61A`) wraps the
+  same in 32 bits.
+- **AGA.** The game doesn't touch `FMODE`, `BPLCON3` or `BPLCON4`. After a boot-block
+  start Kickstart 3 leaves them at their defaults (`FMODE` 0), so the display, built from
+  OCS registers only, comes out as on an A500.
+- **Frame timing** comes from the VBlank (`WaitFrame` counts VBlanks) and the copper and
+  audio interrupts, so a faster CPU doesn't speed the game up.
+- **Disk.** The boot block reads the loader with `trackdisk.device`; the loader times the
+  drive with CIA-B timer A, not CPU loops.
+- **Keyboard handshake: the one real risk.** After reading a key, `ReadKeyboard` holds
+  KDAT low (CIA-A serial port to output) for `ReadJoysticks` plus twelve `mulu.w`
+  instructions. That is about 110 µs on a 7 MHz 68000, but only about 30-40 µs on a
+  14 MHz 68EC020. The keyboard expects at least 85 µs, so on an A1200 key presses may be
+  lost, or the keyboard may reset itself. Joystick play doesn't depend on it; the F-keys,
+  space (pause), HELP and the typed code words do.
+
+`tools/ikemu.py` can run the game on a 68EC020 (`Amiga(image, cpu='68EC020')`). That
+showed the title, the demo, a keyboard start and a bout running normally. The emulator
+doesn't model the keyboard's timing or AGA, so the handshake and the display are for a
+real machine to confirm.
+
 ## Memory map (game running)
 
 | range | contents |

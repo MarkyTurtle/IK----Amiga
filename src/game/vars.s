@@ -42,47 +42,47 @@ InVBlank:
 JudgeRobe:
 		dc.b	$00	; $00617
 TitleDisplay:
-		dc.b	$00,$00	; $00618
+		dc.w	$0000                                        ; $00618
 DiskCheckResult:
 		dc.b	$00,$00	; $0061a
 ShadowColour:
-		dc.b	$00,$00	; $0061c
+		dc.w	$0000                                        ; $0061c
 BeltColourWhite:
-		dc.b	$00,$00	; $0061e
+		dc.w	$0000                                        ; $0061e
 BeltColourRed:
-		dc.b	$00,$00	; $00620
+		dc.w	$0000                                        ; $00620
 BeltColourBlue:
-		dc.b	$00,$00	; $00622
+		dc.w	$0000                                        ; $00622
 FightColour1:
-		dc.b	$00,$00	; $00624
+		dc.w	$0000                                        ; $00624
 MusicVolume:
-		dc.b	$00,$00	; $00626
+		dc.w	$0000                                        ; $00626
 RudeCount:
-		dc.b	$00,$00	; $00628
+		dc.w	$0000                                        ; $00628
 TitleGerman:
-		dc.b	$00,$00	; $0062a
+		dc.w	$0000                                        ; $0062a
 Unused062C:
-		dc.b	$00,$00	; $0062c
+		dc.w	$0000                                        ; $0062c
 TextPlaneMask:
-		dc.b	$00,$00	; $0062e
+		dc.w	$0000                                        ; $0062e
 FilterOff:
-		dc.b	$00,$00	; $00630
+		dc.w	$0000                                        ; $00630
 Language:
-		dc.b	$00,$00	; $00632
+		dc.w	$0000                                        ; $00632
 ScreenFront:
-		dc.b	$00,$00,$00,$00	; $00634
+		dc.l	$00000000                                    ; $00634
 ScreenBack:
-		dc.b	$00,$00,$00,$00	; $00638
+		dc.l	$00000000                                    ; $00638
 EraseList:
-		dc.b	$00,$00,$00,$00	; $0063c
+		dc.l	$00000000                                    ; $0063c
 EraseListWrite:
-		dc.b	$00,$00,$00,$00	; $00640
+		dc.l	$00000000                                    ; $00640
 VBlankScreen:
-		dc.b	$00,$00,$00,$00	; $00644
+		dc.l	$00000000                                    ; $00644
 PausedPC:
-		dc.b	$00,$00,$00,$00	; $00648
+		dc.l	$00000000                                    ; $00648
 WarmStartMagic:
-		dc.b	$00,$00,$00,$00	; $0064c
+		dc.l	$00000000                                    ; $0064c
 GameVariables:
 		dc.b	$00,$00	; $00650
 ScratchA:
@@ -473,61 +473,61 @@ EntryName:
 StartFromKeys:
 		dc.b	$00,$00,$00	; $00939
 CharLinesLeft:
-		dc.b	$00,$00	; $0093c
+		dc.w	$0000                                        ; $0093c
 DrawingFighter:
-		dc.b	$00,$00	; $0093e
+		dc.w	$0000                                        ; $0093e
 DrawingFrame:
-		dc.b	$00,$00	; $00940
+		dc.w	$0000                                        ; $00940
 BorderPhase:
-		dc.b	$00,$00	; $00942
+		dc.w	$0000                                        ; $00942
 BorderShift:
-		dc.b	$00,$00	; $00944
+		dc.w	$0000                                        ; $00944
 BorderOn:
-		dc.b	$00,$00	; $00946
+		dc.w	$0000                                        ; $00946
 AltShield:
-		dc.b	$00,$00	; $00948
+		dc.w	$0000                                        ; $00948
 PauseSfx:
-		dc.b	$00,$00	; $0094a
+		dc.w	$0000                                        ; $0094a
 PauseFlag:
-		dc.b	$00,$00	; $0094c
+		dc.w	$0000                                        ; $0094c
 SfxBusy:
-		dc.b	$00,$00	; $0094e
+		dc.w	$0000                                        ; $0094e
 TextLineBytes:
-		dc.b	$00,$00	; $00950
+		dc.w	$0000                                        ; $00950
 CodeMsgTimer:
-		dc.b	$00,$00	; $00952
+		dc.w	$0000                                        ; $00952
 CodeMsgNumber:
-		dc.b	$00,$00	; $00954
+		dc.w	$0000                                        ; $00954
 CodeMsgLine:
-		dc.b	$00,$00	; $00956
+		dc.w	$0000                                        ; $00956
 MuteFrameSfx:
 		dc.b	$00,$00,$00,$00,$00,$00	; $00958
 FadeDelay:
-		dc.b	$00,$00	; $0095e
+		dc.w	$0000                                        ; $0095e
 TitleStep:
-		dc.b	$00,$00	; $00960
+		dc.w	$0000                                        ; $00960
 TitleStepDone:
-		dc.b	$00,$00	; $00962
+		dc.w	$0000                                        ; $00962
 TitleFinished:
-		dc.b	$00,$00	; $00964
+		dc.w	$0000                                        ; $00964
 TitleStepFrames:
-		dc.b	$00,$00	; $00966
+		dc.w	$0000                                        ; $00966
 DemoCountdown:
-		dc.b	$00,$00	; $00968
+		dc.w	$0000                                        ; $00968
 EchoesOn:
-		dc.b	$00,$00	; $0096a
+		dc.w	$0000                                        ; $0096a
 EchoFrame:
-		dc.b	$00,$00	; $0096c
+		dc.w	$0000                                        ; $0096c
 HelpCycleIndex:
-		dc.b	$00,$00	; $0096e
+		dc.w	$0000                                        ; $0096e
 HelpCycleHold:
-		dc.b	$00,$00	; $00970
+		dc.w	$0000                                        ; $00970
 HelpCycleRepeat:
-		dc.b	$00,$00	; $00972
+		dc.w	$0000                                        ; $00972
 HelpCycleTimer:
-		dc.b	$00,$00	; $00974
+		dc.w	$0000                                        ; $00974
 LastKeys4:
-		dc.b	$00,$00,$00,$00	; $00976
+		dc.l	$00000000                                    ; $00976
 LastRawKey:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $0097a
 LastKey:

@@ -172,7 +172,7 @@ DriveDelay_Loop:
 		dbra    d1,DriveDelay_Loop                        ; $248c2
 		rts                                               ; $248c6
 DiskBlockDone:
-		dc.b	$00,$00	; $248c8
+		dc.w	$0000                                        ; $248c8
 
 ;-----------------------------------------------------------------------------
 ; TitlePicture - 320x200x4, ST layout

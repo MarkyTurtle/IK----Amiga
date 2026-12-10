@@ -143,9 +143,9 @@ InstallInterrupts:
 		move.l  #AckInterrupt,$7c.w                       ; $01976
 		rts                                               ; $0197e
 IntEnaCopy:
-		dc.b	$00,$00	; $01980
+		dc.w	$0000                                        ; $01980
 IntReqCopy:
-		dc.b	$00,$00	; $01982
+		dc.w	$0000                                        ; $01982
 
 ;-----------------------------------------------------------------------------
 ; Level3Interrupt - dispatch COPER -> CopperInterrupt, VERTB -> VBlank
