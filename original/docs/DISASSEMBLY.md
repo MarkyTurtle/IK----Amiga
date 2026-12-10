@@ -68,7 +68,22 @@ build.sh                    assemble everything and check it against the origina
 5. assembles `main.s` a second time at `$500` and checks, with `tools/check_reloc.py`,
    that every pointer in the data tables moved with it (see below).
 
-The GitHub Action does the same on every push and uploads the ADF and the module.
+`tools/check_reloc_run.py build/main.bin build/main_at_500.bin [frames]` (needs
+`machine68k`) runs both builds in the emulator, with a one-player game, and checks they
+run the same code and draw the same screens frame by frame. `check_reloc.py` only sees the
+tables it is told about. This run finds a number in the code that is really an address,
+or a table entry written as a label that is really a number. Either kind breaks the game
+once code in front of it grows or shrinks. It found:
+- `#$48220` (`FighterFrameTable`, three times), `#$2C5CA` (`ArenaPicture`, seven),
+  `#$343CA` (`SfxSamples`) and two sprite-sheet addresses, now written as labels
+  (`OPERANDS`);
+- `TextRowTable`'s `$4E20`, a screen offset that happens to equal `TStep03_Sparkles`'s
+  address, now a number again (`DATA_NUMBERS`).
+
+`RandomWord` reads up to 32 KB either side of `Random`, vectors included, so its numbers
+depend on where everything is. The run gives both builds the same numbers instead.
+
+The GitHub Action does all of this on every push and uploads the ADF and the module.
 **Every change to the source must leave these checks passing.**
 
 `tools/extract_all.sh` redoes everything from the IPF: decode, split, file-system

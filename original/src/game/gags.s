@@ -749,7 +749,7 @@ RestoreBackground:
 		movem.l d0-d3/d6/a0-a1,-(a7)                      ; $19b92
 		movea.l d1,a1                                     ; $19b96
 		andi.l  #$7ffe,d1                                 ; $19b98
-		addi.l  #$2c5ca,d1                                ; $19b9e
+		addi.l  #ArenaPicture,d1                          ; $19b9e
 		movea.l d1,a0                                     ; $19ba4
 RestoreBackground_Loop:
 		move.l  (a0),(a1)                                 ; $19ba6

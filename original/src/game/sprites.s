@@ -227,7 +227,7 @@ EraseSpriteW_Lines:
 		suba.l  #$4,a1                                    ; $1bd04
 		move.l  a1,d4                                     ; $1bd0a
 		andi.l  #$7ffe,d4                                 ; $1bd0c
-		addi.l  #$2c5ca,d4                                ; $1bd12
+		addi.l  #ArenaPicture,d4                          ; $1bd12
 		movea.l d4,a2                                     ; $1bd18
 		move.l  (EdgeMaskMid).l,d5                        ; $1bd1a
 		cmpi.w  #$10,d1                                   ; $1bd20
@@ -443,7 +443,7 @@ EraseSpriteB_Lines:
 		suba.l  #$4,a1                                    ; $1bf34
 		move.l  a1,d4                                     ; $1bf3a
 		andi.l  #$7ffe,d4                                 ; $1bf3c
-		addi.l  #$2c5ca,d4                                ; $1bf42
+		addi.l  #ArenaPicture,d4                          ; $1bf42
 		movea.l d4,a2                                     ; $1bf48
 		move.l  (EdgeMaskMid).l,d5                        ; $1bf4a
 		cmpi.w  #$10,d1                                   ; $1bf50
@@ -508,7 +508,7 @@ EraseSpriteBW_Lines:
 		suba.l  #$4,a1                                    ; $1bfec
 		move.l  a1,d4                                     ; $1bff2
 		andi.l  #$7ffe,d4                                 ; $1bff4
-		addi.l  #$2c5ca,d4                                ; $1bffa
+		addi.l  #ArenaPicture,d4                          ; $1bffa
 		movea.l d4,a2                                     ; $1c000
 		move.l  (EdgeMaskMid).l,d5                        ; $1c002
 		cmpi.w  #$10,d1                                   ; $1c008
@@ -583,7 +583,7 @@ EraseSpriteHit_Lines:
 		suba.l  #$4,a1                                    ; $1c0ba
 		move.l  a1,d4                                     ; $1c0c0
 		andi.l  #$7ffe,d4                                 ; $1c0c2
-		addi.l  #$2c5ca,d4                                ; $1c0c8
+		addi.l  #ArenaPicture,d4                          ; $1c0c8
 		movea.l d4,a2                                     ; $1c0ce
 		move.l  (EdgeMaskMid).l,d5                        ; $1c0d0
 		cmpi.w  #$10,d1                                   ; $1c0d6

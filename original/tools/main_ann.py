@@ -2804,3 +2804,24 @@ if _os.path.exists(_trp):
             LINE[_ad] = f'key {_SCAN.get(int(_mm.group(1), 16), "?")}'
 LINE.update({0x012d0: 'andi.w on a read-only register: a test (the write does nothing)',
              0x012e4: 'a short delay: 13 reads of chip RAM'})
+
+# Addresses written as numbers in the code: they have to be labels, or the game breaks
+# when code in front of them grows or shrinks (tools/check_reloc_run.py finds them).
+OPERANDS.update({
+    0x01656: '#SfxSamples,d3',
+    0x092c4: '#SpriteSheetPicture+$6a50,d3',
+    0x0932c: '#SpriteSheetPicture+$6e04,d3',
+    0x093f0: '#FighterFrameTable,d0',
+    0x094f0: '#FighterFrameTable,d0',
+    0x095f6: '#FighterFrameTable,d0',
+    0x0aeb4: '#ArenaPicture,d0',
+    0x0c1a6: '#ArenaPicture,d5',
+    0x19b9e: '#ArenaPicture,d1',
+    0x1bd12: '#ArenaPicture,d4',
+    0x1bf42: '#ArenaPicture,d4',
+    0x1bffa: '#ArenaPicture,d4',
+    0x1c0c8: '#ArenaPicture,d4',
+})
+# TextRowTable's second offset, $4E20, is also TStep03_Sparkles's address: it is a
+# screen offset, not a pointer, so it stays a number
+DATA_NUMBERS = {0x08340}

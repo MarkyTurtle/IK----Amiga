@@ -337,7 +337,7 @@ SfxStartSample_Go:
 		lea.l   (SfxStartTable).l,a6                      ; $0164a
 		move.l  (a6,d1.w),d3                              ; $01650
 		move.l  d3,d4                                     ; $01654
-		addi.l  #$343ca,d3                                ; $01656
+		addi.l  #SfxSamples,d3                            ; $01656
 		andi.w  #$fffe,d3                                 ; $0165c  Paula needs an even address
 		move.l  d3,(CUSTOM+AUD3LCH).l                     ; $01660
 		lea.l   (SfxEndTable).l,a6                        ; $01666

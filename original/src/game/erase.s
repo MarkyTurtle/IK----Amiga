@@ -105,7 +105,7 @@ EraseListed_Loop:
 		adda.l  (HitMaskFightersNext).l,a4                ; $0aea2
 		adda.l  (HitMaskSpritesNext).l,a5                 ; $0aea8
 		andi.l  #$7ffe,d0                                 ; $0aeae
-		addi.l  #$2c5ca,d0                                ; $0aeb4
+		addi.l  #ArenaPicture,d0                          ; $0aeb4
 		movea.l d0,a1                                     ; $0aeba
 EraseListed_Loop2:
 		move.l  (a1),(a0)                                 ; $0aebc

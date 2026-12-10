@@ -4,6 +4,9 @@ custom chips to run the game image and grab frames.
 - RAM 0-$7FFFF, game image at $600, entry Start ($AC0).
 - Custom registers: writes stored; reads give beam position, interrupt
   state, joystick/keyboard idle values.
+- CIA-A timer B one-shot: a write to its high byte with RUNMODE set starts it, and
+  START clears after enough reads of CRB (TB_TICKS_PER_POLL ticks a read). Only the
+  enhanced game's keyboard handshake uses it; tb_starts records each count.
 - One VERTB (level 3) interrupt per frame; the copper list is interpreted
   per line for colours and bitplane pointers when a frame is grabbed.
 """
@@ -12,6 +15,7 @@ from PIL import Image
 
 RAM_KIB = 1024
 CYC_FRAME = 7093790 // 50
+TB_TICKS_PER_POLL = 3   # a btst/bne poll of a CIA register: about 30 cycles, 3 E clock ticks
 
 class Amiga:
     def __init__(self, image, load=0x600, cpu='68000'):
@@ -25,6 +29,8 @@ class Amiga:
         self.joy = {0: 0, 1: 0}; self.fire = {0: False, 1: False}
         self.keys = []          # pending raw key codes (bit 7 = release), one per frame
         self.cia = {}
+        self.tb_left = 0        # CIA-A timer B: E clock ticks left (one-shot)
+        self.tb_starts = []     # the count loaded each time timer B was started
         self.pal_writes = {}    # direct CPU writes to colour regs this frame
         self.mem.set_special_range_read_funcs(0xdf0000, 1, self.r8, self.r16, lambda a: (self.r16(a) << 16) | self.r16(a + 2))
         self.mem.set_special_range_write_funcs(0xdf0000, 1, self.w8, self.w16, lambda a, v: (self.w16(a, v >> 16), self.w16(a + 2, v & 0xffff)))
@@ -82,9 +88,22 @@ class Amiga:
         if addr == 0xbfec01:          # keyboard SDR
             self.cia['sdr_ready'] = False
             return self.cia.get('sdr', 0xff)
+        if addr == 0xbfef01 and self.tb_left > 0:     # CIA-A CRB while timer B runs
+            self.tb_left -= TB_TICKS_PER_POLL          # (a poll loop pass, in E clock ticks)
+            if self.tb_left <= 0:
+                self.cia[addr] = self.cia.get(addr, 0) & ~1     # one-shot: START clears
         return self.cia.get(addr, 0xff)
     def cr16(self, addr): return (self.cr8(addr) << 8) | self.cr8(addr + 1)
-    def cw8(self, addr, v): self.cia[addr] = v
+    def cw8(self, addr, v):
+        self.cia[addr] = v
+        if addr == 0xbfe701:          # CIA-A timer B high: load the latch
+            ticks = (v << 8) | self.cia.get(0xbfe601, 0)
+            if self.cia.get(0xbfef01, 0) & 0x08:      # one-shot mode starts it
+                self.cia[0xbfef01] |= 1
+                self.tb_left = ticks
+                self.tb_starts.append(ticks)
+        elif addr == 0xbfef01 and not v & 1:          # CRB written with START clear
+            self.tb_left = 0
     def cw16(self, addr, v): self.cw8(addr, v >> 8); self.cw8(addr + 1, v & 0xff)
 
     # ---- running

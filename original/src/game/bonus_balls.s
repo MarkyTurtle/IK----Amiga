@@ -889,7 +889,7 @@ DrawBombShadow:
 		beq.w   DrawBombShadow_Go                         ; $0c19a
 		movea.l d5,a3                                     ; $0c19e
 		andi.l  #$7ffe,d5                                 ; $0c1a0
-		addi.l  #$2c5ca,d5                                ; $0c1a6
+		addi.l  #ArenaPicture,d5                          ; $0c1a6
 		movea.l d5,a4                                     ; $0c1ac
 		move.l  (a4),(a3)                                 ; $0c1ae
 		move.l  $a0(a4),$a0(a3)                           ; $0c1b0

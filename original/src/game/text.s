@@ -25,7 +25,7 @@ NameColours:
 ; TextRowTable - screen offsets of the text rows.
 ;-----------------------------------------------------------------------------
 TextRowTable:
-		dc.l	$00004a60,TStep03_Sparkles,$000051e0,$00004ce0 ; $0833c
+		dc.l	$00004a60,$00004e20,$000051e0,$00004ce0      ; $0833c
 ; message 0: "<1st>WINS / <2nd>STAYS IN / <3rd>IS OUT"
 Msg00:
 		dc.b	$0a,"WINS",$9c                               ; $0834c
@@ -1481,7 +1481,7 @@ DrawScorePopup:
 		move.b  (a0,d0.w),d1                              ; $092ba
 		mulu.w  #$640,d1                                  ; $092be
 		add.w   d1,d3                                     ; $092c2
-		addi.l  #$234ac,d3                                ; $092c4
+		addi.l  #SpriteSheetPicture+$6a50,d3              ; $092c4
 		movea.l d3,a0                                     ; $092ca
 		lea.l   (PopupX).w,a1                             ; $092cc
 		clr.w   d1                                        ; $092d0
@@ -1517,7 +1517,7 @@ DrawImpactFlash:
 		bge.w   DrawImpactFlash_Exit                      ; $09320
 		subi.w  #$28,d3                                   ; $09324
 		mulu.w  #$4,d3                                    ; $09328
-		addi.l  #$23860,d3                                ; $0932c
+		addi.l  #SpriteSheetPicture+$6e04,d3              ; $0932c
 		movea.l d3,a0                                     ; $09332
 		lea.l   $2(a0),a6                                 ; $09334
 		move.w  #$83,d2                                   ; $09338

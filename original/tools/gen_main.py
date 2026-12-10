@@ -279,6 +279,7 @@ COPPER_START = [None]
 #   (spec, [comments])   the same, with a comment per line
 #   ('split', [n, ...], [comments])  byte rows of the given lengths
 DATA = ann.get('DATA', {})
+DATA_NUMBERS = ann.get('DATA_NUMBERS', set())   # longwords that look like addresses but are numbers
 _sizes = {}
 for _a, (_n, _m, _o) in code.items():
     _sz = _m.split('.')[-1] if '.' in _m else None
@@ -343,7 +344,8 @@ def emit_formatted(p, chunk, spec):
             v = vals[i:i+per]
             if signed: body = ','.join(str(x) for x in v)
             else:
-                body = ','.join(ref(x) if size == 4 and in_img(x) and x in targets else f'${x:0{2*size}x}' for x in v)
+                body = ','.join(ref(x) if size == 4 and in_img(x) and x in targets and p + (i + j) * 4 not in DATA_NUMBERS
+                                else f'${x:0{2*size}x}' for j, x in enumerate(v))
             lines.append((i * size, f'dc.{k}\t{body}'))
     elif spec.startswith('text'):
         start, width = 0, int(spec[4:] or 48)
