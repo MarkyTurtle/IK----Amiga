@@ -15,7 +15,7 @@ makes a disk identical to the original. `original/` stays byte-identical, genera
   (A loader that reads a file table is planned; see below.)
 - **The disk is laid out by `original/tools/build_adf.py`**, as the original is: the decoy
   AmigaDOS file system (its `ik.bin` holds the game image too), the boot block, the loader
-  and the game.
+  and the game. (A raw disk with no file system is planned; see below.)
 - **Checks.** `tools/test_boot.py` boots the image in `original/tools/ikemu.py` on a
   68000 and a 68EC020: title, demo bout, F1 start, the bout running.
   `original/tools/check_align.py <frames> ../enhanced/build/main.bin` looks for odd word
@@ -86,6 +86,30 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
 - [ ] **`AudioInterrupt`'s delay** (13 reads of chip RAM before it touches channel 3) could
   wait a raster line instead, like the keyboard fix.
 
+## A raw disk, no AmigaDOS file system (planned)
+
+Not started. The enhanced disk doesn't need to stay a valid AmigaDOS disk. The boot block
+takes over the machine and nothing reads the disk through DOS, so the decoy file system
+(root block, bitmap, `ik.s`, `ik.bin`, `Trashcan.info`) can go and every sector after the
+boot block is ours.
+
+- **What Kickstart still needs.** Only the boot block (sectors 0-1): the `DOS\0` type and a
+  valid checksum, or it won't boot. Kickstart doesn't check the root block before running
+  the boot block. Workbench will show the disk as unreadable (`NDOS` or `BAD`) if it is
+  inserted after start-up. That is fine, as long as the README says so.
+- **The layout is then free.** Sectors 2-6 stay the stage-2 loader (the boot block reads
+  them there). After that, files can be put anywhere in sectors 7-1759, about 877 KB.
+  `tools/build_disk.py` would lay them out itself, packed in load order from the file table
+  on, so the drive head only moves forward. It wouldn't call `original/tools/build_adf.py`,
+  and the residue and decoy files aren't needed.
+- **Other things it allows:**
+  - the table can sit right after the loader (sector 7), rather than at 100;
+  - free sectors can be zeros, or set aside for a save area such as the hall of fame;
+  - a file can start on a track boundary (a multiple of 11 sectors) if that loads faster.
+- **Checks.** `test_boot.py` already boots the image without DOS, so it covers this too. It
+  is also worth a test that the boot block checksum is right, because a disk with a bad one
+  just won't boot.
+
 ## Loader with a file table (planned)
 
 Not started. The loader would read a table of files instead of one fixed 708-sector run,
@@ -97,7 +121,9 @@ That removes the 362,496-byte limit on the image.
   `Stage2_Start` stay as they are. The stage-2 code is `$8FD` bytes of the `$A00` the boot
   block reads (sectors 2-6), so about 250 bytes are free for the new code. That is enough
   for a table loop; if not, the boot block's `STAGE2_SIZE` can grow by a sector.
-- **Table format.** One sector at a fixed place (sector 100, where the game starts now):
+- **Table format.** One sector at a fixed place: sector 7, right after the loader, once the
+  disk is raw (see above); sector 100, where the game starts now, while the decoy file
+  system is kept:
 
   | offset | size | field |
   |---|---|---|
@@ -132,10 +158,9 @@ That removes the 362,496-byte limit on the image.
   entry overlaps them and that no two entries overlap. Anything that has to end up in that
   area must be copied there by the game itself. With 1 MB, files could also go to slow or
   fast RAM above `$80000`, if the game is changed to use them.
-- **Building it.** `tools/build_disk.py` would take a list of files (name, load address)
-  and lay them out from sector 101. It would write the table and still put the files in the
-  decoy AmigaDOS file system. A first step is one entry: the game image at `$600`, which
-  should give the same game as now.
+- **Building it.** `tools/build_disk.py` would take a list of files (name, load address),
+  lay them out as raw sectors after the table and write the table. A first step is one
+  entry, the game image at `$600`, which should give the same game as now.
 - **Uses.** The game could be split up: the code, then each picture, the samples and the
   music, each as its own file. New data could go in free memory the image doesn't reach:
   above the mirrored fighter frames (they end around `$66E20`, to be confirmed) and below
