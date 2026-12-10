@@ -39,6 +39,10 @@ DrawLevel:
 		andi.w  #$f,d0                                    ; $06b24
 		jsr     (DrawPanelChar).l                         ; $06b28
 		rts                                               ; $06b2e
+
+;-----------------------------------------------------------------------------
+; PauseColours - colours of the flashing "PAUSE".
+;-----------------------------------------------------------------------------
 PauseColours:
 		dc.b	$0f,$05	; $06b30
 TextPause:
@@ -90,6 +94,10 @@ DrawTimeLabel_Loop:
 		cmpi.w  #$5,d2                                    ; $06bb0
 		blt.b   DrawTimeLabel_Loop                        ; $06bb4
 		rts                                               ; $06bb6
+
+;-----------------------------------------------------------------------------
+; ClockWarnColours - colours of the flashing clock under 6 seconds.
+;-----------------------------------------------------------------------------
 ClockWarnColours:
 		dc.b	$01,$07	; $06bb8
 
@@ -120,6 +128,10 @@ DrawClock_Digits:
 		addq.w  #$1,d1                                    ; $06c04
 		jsr     (DrawPanelChar).l                         ; $06c06
 		rts                                               ; $06c0c
+
+;-----------------------------------------------------------------------------
+; SpeedNameSprites - the speed label pictures (BORING ... TURBO).
+;-----------------------------------------------------------------------------
 SpeedNameSprites:
 		dc.l	SpriteSheetPicture+$6a48		; $06c0e
 		dc.l	SpriteSheetPicture+$6a44		; $06c12
@@ -192,6 +204,10 @@ FlashPlayerIcons_Plain:
 FlashPlayerIcons_Skip:
 		dbra    d2,FlashPlayerIcons_Next                  ; $06cc2
 		rts                                               ; $06cc6
+
+;-----------------------------------------------------------------------------
+; PlayerIconTable - per player: screen offsets and pictures of the icons.
+;-----------------------------------------------------------------------------
 PlayerIconTable:
 		dc.l	$00000028		; $06cc8
 		dc.l	$00000050		; $06ccc
@@ -444,6 +460,11 @@ ChooseTarget_Humans:
 ChooseTarget_Set:
 		move.b  d1,(OtherFighter).w                       ; $06fd8
 		rts                                               ; $06fdc
+
+;-----------------------------------------------------------------------------
+; TargetTable - ChooseTarget's choices with one human player, by
+; fighter and AiTargetMode; TargetFallback when that one is down.
+;-----------------------------------------------------------------------------
 TargetTable:
 		dc.b	$00,$00,$00,$01,$01,$01	; $06fde
 TargetFallback:
@@ -1404,6 +1425,10 @@ DrawPanelChar_Loop:
 		dbra    d3,DrawPanelChar_Loop                     ; $07cbc
 		movem.l (a7)+,d0-d7/a0-a3                         ; $07cc0
 		rts                                               ; $07cc4
+
+;-----------------------------------------------------------------------------
+; PointsIconPos - where AwardPoints draws the point markers.
+;-----------------------------------------------------------------------------
 PointsIconPos:
 		dc.b	$01,$04,$05,$03,$03,$03	; $07cc6
 
@@ -1449,6 +1474,10 @@ AwardPoints_Draw:
 		rts                                               ; $07d36
 PointsIconCols:
 		dc.b	$00,$0a,$14,$28,$32,$3c	; $07d38
+
+;-----------------------------------------------------------------------------
+; ScoreSlot - where AddScore puts each fighter's score.
+;-----------------------------------------------------------------------------
 ScoreSlot:
 		dc.b	$00,$03,$06,$01,$04,$05	; $07d3e
 
@@ -1846,6 +1875,10 @@ PlaceBubble_Centre:
 		move.b  d0,(BubbleColumn).w                       ; $0818a
 PlaceBubble_Exit:
 		rts                                               ; $0818e
+
+;-----------------------------------------------------------------------------
+; JudgeTalkFrames - the judge's frames while he talks.
+;-----------------------------------------------------------------------------
 JudgeTalkFrames:
 		dc.b	$46,$47,$48,$47	; $08190
 
@@ -1888,6 +1921,10 @@ DrawJudge_Draw:
 		move.b  d0,(FighterFrame).w                       ; $0820c
 		jsr     (DrawJudgeDust).l                         ; $08210
 		rts                                               ; $08216
+
+;-----------------------------------------------------------------------------
+; DustOffsets - positions round the judge's feet for the dust puffs.
+;-----------------------------------------------------------------------------
 DustOffsets:
 		dc.b	$00,$01,$02,$03,$14,$15,$16,$17,$18,$03,$02,$01,$00,$18,$17,$16 ; $08218
 		dc.b	$15,$02,$04,$06,$08,$0a,$0c,$0e,$10,$00,$01,$17,$18,$05,$13,$12 ; $08228

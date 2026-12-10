@@ -164,6 +164,10 @@ ShowCodeMessage_Advance:
 		bra.b   ShowCodeMessage_Char                      ; $0200a
 BumCopyTrap_Exit:
 		rts                                               ; $0200c
+
+;-----------------------------------------------------------------------------
+; CodeMessages - pointers to the 25 code messages (English).
+;-----------------------------------------------------------------------------
 CodeMessages:
 		dc.l	CodeMsg00		; $0200e
 		dc.l	CodeMsg01		; $02012

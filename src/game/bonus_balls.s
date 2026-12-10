@@ -402,8 +402,17 @@ BallsVBlank_Next:
 		jsr     (LaunchBall).l                            ; $0bc56
 BallsVBlank_Exit:
 		rts                                               ; $0bc5c
+
+;-----------------------------------------------------------------------------
+; BonusFallMoves - the moves for falling over when hit in a bonus round.
+;-----------------------------------------------------------------------------
 BonusFallMoves:
 		dc.b	$11,$12	; $0bc5e
+
+;-----------------------------------------------------------------------------
+; ShieldFlyVX - x speed (whole, fraction in ShieldFlyVXFrac) of the
+; shield when it is knocked away, by facing.
+;-----------------------------------------------------------------------------
 ShieldFlyVX:
 		dc.b	$00,$ff	; $0bc60
 ShieldFlyVXFrac:
@@ -447,6 +456,10 @@ SpinBall_Flags:
 		move.b  (a4,d0.w),(a0,d1.w)                       ; $0bccc
 SpinBall_Exit:
 		rts                                               ; $0bcd2
+
+;-----------------------------------------------------------------------------
+; BallTypeCycle - next type for a flashing ball (0 and 1 swap).
+;-----------------------------------------------------------------------------
 BallTypeCycle:
 		dc.b	$01,$00,$02,$03,$04,$05,$06,$07	; $0bcd4
 
@@ -803,14 +816,32 @@ LaunchBall_Kind:
 		move.b  (a0,d2.w),(a1,d1.w)                       ; $0c11c
 LaunchBall_Exit:
 		rts                                               ; $0c122
+
+;-----------------------------------------------------------------------------
+; BallStartY - start heights of a new ball, picked at random.
+;-----------------------------------------------------------------------------
 BallStartY:
 		dc.b	$20,$30,$40,$20,$30,$40,$20,$20	; $0c124
+
+;-----------------------------------------------------------------------------
+; BallPlainSlots - per balls round: slots from this one up get the
+; flashing, skipping ball.
+;-----------------------------------------------------------------------------
 BallPlainSlots:
 		dc.b	$04,$03,$03,$04,$02,$01,$00,$01	; $0c12c
+
+;-----------------------------------------------------------------------------
+; BallSpeedCap - per balls round: top speed of new balls.
+;-----------------------------------------------------------------------------
 BallSpeedCap:
 		dc.b	$40,$60,$80,$a0,$c0,$e0,$e0,$00              ; $0c134
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00              ; $0c13c
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$00              ; $0c144
+
+;-----------------------------------------------------------------------------
+; ShadowShape - the bonus-round shadow: 16 pixels wide, read from the
+; bottom up so a higher object gets a smaller shadow.
+;-----------------------------------------------------------------------------
 ShadowShape:
 		dc.w	%0000111111000000                            ; $0c14c
 		dc.w	%0011111111110000                            ; $0c14e
@@ -1122,8 +1153,18 @@ ShieldControl_Set:
 		andi.b  #$f8,(a1,d2.w)                            ; $0c4b6
 ShieldControl_Exit:
 		rts                                               ; $0c4bc
+
+;-----------------------------------------------------------------------------
+; ShieldJoyDir - joystick bits (up, down, left, right) -> direction
+; 1-8, 0 = none.
+;-----------------------------------------------------------------------------
 ShieldJoyDir:
 		dc.b	$00,$00,$00,$00,$00,$06,$04,$05,$00,$02,$00,$01,$00,$08,$07,$03 ; $0c4be
+
+;-----------------------------------------------------------------------------
+; ShieldStates - 7 shield positions x 9 directions: the next position
+; ($80+n: turn round to position n).
+;-----------------------------------------------------------------------------
 ShieldStates:
 		dc.b	$00,$01,$01,$00,$04,$03,$03,$00,$01          ; $0c4ce
 		dc.b	$00,$01,$02,$01,$03,$03,$03,$00,$02          ; $0c4d7
@@ -1132,6 +1173,11 @@ ShieldStates:
 		dc.b	$00,$03,$03,$04,$04,$05,$05,$04,$05          ; $0c4f2
 		dc.b	$03,$03,$03,$05,$04,$05,$06,$04,$06          ; $0c4fb
 		dc.b	$03,$03,$02,$06,$05,$05,$06,$05,$06          ; $0c504
+
+;-----------------------------------------------------------------------------
+; ShieldSpriteTable - per shield position: shield picture, x, fighter x, y,
+; facing and fighter frame (this and the next five tables).
+;-----------------------------------------------------------------------------
 ShieldSpriteTable:
 		dc.b	$00,$00,$00,$01,$02,$02,$02	; $0c50d
 ShieldXTable:
@@ -1197,5 +1243,9 @@ PrintHexByte_Done:
 		addq.w  #$1,d1                                    ; $0c59c
 		movem.l (a7)+,d0/d2                               ; $0c59e
 		rts                                               ; $0c5a2
+
+;-----------------------------------------------------------------------------
+; BombIntervalStart - per bombs round: frames between bombs at the start.
+;-----------------------------------------------------------------------------
 BombIntervalStart:
 		dc.b	$96,$78,$5a,$32,$32,$32,$32,$19	; $0c5a4

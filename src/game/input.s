@@ -55,6 +55,11 @@ ReadKeyboard_Ack:
 		clr.b   (CIAA+CIACRA).l                           ; $01ace  KDAT released: handshake over
 		move.w  #$809,(CUSTOM+INTREQ).l                   ; $01ad4
 		rts                                               ; $01adc
+
+;-----------------------------------------------------------------------------
+; KeyMap - raw Amiga key code -> the game's key code (ST/PC scan
+; codes); $FF = ignored. docs/KEYS.md.
+;-----------------------------------------------------------------------------
 KeyMap:
 		dc.b	$ff,$02,$03,$04,$05,$06,$07,$08,$09,$0a,$0b,$0c,$0d,$29,$ff,$70 ; $01ade
 		dc.b	$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$1a,$1b,$ff,$6d,$6e,$6f ; $01aee

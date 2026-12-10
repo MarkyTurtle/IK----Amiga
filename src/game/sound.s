@@ -42,6 +42,10 @@ CopperInterrupt_Done:
 		addq.w  #$1,(CopperIntCount).l                    ; $012ba
 		movem.l (a7)+,d0-d7/a0-a6                         ; $012c0
 		rte                                               ; $012c4
+
+;-----------------------------------------------------------------------------
+; NullSample - four silent bytes for a channel with nothing to play.
+;-----------------------------------------------------------------------------
 NullSample:
 		dc.b	$80,$80,$80,$80                              ; $012c6
 SfxStartCount:
@@ -170,6 +174,11 @@ SfxFromAnimation_Next:
 		jsr     (PlaySfx).l                               ; $01454
 SfxFromAnimation_Exit:
 		rts                                               ; $0145a
+
+;-----------------------------------------------------------------------------
+; SfxEventTable - animation frames that make a sound (17), then the
+; sounds for each case: four rows of 17.
+;-----------------------------------------------------------------------------
 SfxEventTable:
 		dc.b	$1b,$07,$0e,$06,$10,$12,$14,$15,$45,$20,$2f,$2b,$27,$43,$3d,$44,$3a ; $0145c
 		dc.b	$05,$ff,$00,$ff,$02,$01,$02,$ff,$08,$04,$ff,$ff,$ff,$09,$09,$02,$ff ; $0146d

@@ -113,20 +113,41 @@ GS6_PauseMode_Loop5:
 		clr.w   d2                                        ; $05cc0
 		move.b  #$1,(GameState).w                         ; $05cc2
 		rts                                               ; $05cc8
+
+;-----------------------------------------------------------------------------
+; SortPairA - the pairs compared to sort the three placings (with
+; SortPairB): 0-1, 1-2, 0-1.
+;-----------------------------------------------------------------------------
 SortPairA:
 		dc.b	$00,$01,$00	; $05cca
 SortPairB:
 		dc.b	$01,$02,$01	; $05ccd
+
+;-----------------------------------------------------------------------------
+; ResultMessages - what the bout's placings mean, by tie case (rows)
+; and by which places are human (HumansByPlace, columns 0-6; with no
+; human CpuOnlyMessages is used instead). High nibble: the result
+; message; low 3 bits: what follows (0 = no human goes on: hall of
+; fame or title; otherwise GS3_SetState).
+;-----------------------------------------------------------------------------
 ResultMessages:
-		dc.b	$a0,$00,$12,$22,$34,$44,$56                  ; $05cd0
-		dc.b	$b0,$63,$63,$63,$34,$67,$67                  ; $05cd7
-		dc.b	$b0,$70,$86,$76,$86,$76,$86                  ; $05cde
-		dc.b	$b0,$97,$97,$97,$97,$97,$97                  ; $05ce5
+		dc.b	$a0,$00,$12,$22,$34,$44,$56                  ; $05cd0  clear placings
+		dc.b	$b0,$63,$63,$63,$34,$67,$67                  ; $05cd7  2nd and 3rd tied
+		dc.b	$b0,$70,$86,$76,$86,$76,$86                  ; $05cde  1st and 2nd tied
+		dc.b	$b0,$97,$97,$97,$97,$97,$97                  ; $05ce5  all three tied
+
+;-----------------------------------------------------------------------------
+; CpuOnlyMessages - with no human player: a random message from these 32.
+;-----------------------------------------------------------------------------
 CpuOnlyMessages:
 		dc.b	$0a,$0b,$0c,$0d,$0e,$0f,$19,$1a,$1b,$19      ; $05cec
 		dc.b	$0b,$0c,$0d,$0e,$0f,$19,$1a,$1b,$0b,$0b      ; $05cf6
 		dc.b	$0b,$17,$18,$1c,$1d,$1e,$1f,$0f,$1e,$1f      ; $05d00
 		dc.b	$1c,$1d                                      ; $05d0a
+
+;-----------------------------------------------------------------------------
+; ResultMessageTime - how long the result message stays up.
+;-----------------------------------------------------------------------------
 ResultMessageTime:
 		dc.b	$c8,$96,$7d,$64,$64,$64	; $05d0c
 
@@ -608,9 +629,21 @@ ResetBout_Place:
 ResetBout_Done:
 		nop                                               ; $063aa
 		rts                                               ; $063ac
-		dc.b	$24,$50,$78	; $063ae
-StartPositions:
-		dc.b	$00,$01,$01,$00,$00,$01,$00	; $063b1
+
+;-----------------------------------------------------------------------------
+; StartX - start x of fighters 0-2 (2-pixel units); PlaceFighters
+; adds a random 0-3. StartFacing follows: their facing.
+;-----------------------------------------------------------------------------
+StartX:
+		dc.b	$24,$50,$78                                  ; $063ae
+
+;-----------------------------------------------------------------------------
+; StartFacing - start positions of the fighters at the start of a bout.
+;-----------------------------------------------------------------------------
+StartFacing:
+		dc.b	$00,$01,$01                                  ; $063b1  one human or none: facing of fighters 0-2
+		dc.b	$00,$00,$01                                  ; $063b4  two humans
+		dc.b	$00                                          ; $063b7  (spare)
 
 ;-----------------------------------------------------------------------------
 ; PlaceFighters - start of a bout: count the human players
@@ -640,7 +673,7 @@ PlaceFighters_Bits:
 		move.b  d3,(HumanMask).w                          ; $063f0
 		move.b  #$2,(CurrentFighter).w                    ; $063f4
 		lea.l   (FighterFrame+2).w,a0                     ; $063fa
-		lea.l   (StartPositions).w,a1                     ; $063fe
+		lea.l   (StartFacing).w,a1                        ; $063fe
 PlaceFighters_Loop2:
 		clr.w   d2                                        ; $06402
 		move.b  (CurrentFighter).w,d2                     ; $06404
@@ -655,15 +688,15 @@ PlaceFighters_Loop2:
 		clr.b   $197(a0)                                  ; $06426
 		clr.b   $263(a0)                                  ; $0642a
 		clr.b   $191(a0)                                  ; $0642e
-		move.b  (a1,d2.w),d0                              ; $06432
+		move.b  (a1,d2.w),d0                              ; $06432  StartFacing[fighter]
 		cmpi.b  #$2,(HumanCount).w                        ; $06436
 		blt.w   PlaceFighters_Pick                        ; $0643c
-		move.b  $3(a1,d2.w),d0                            ; $06440
+		move.b  $3(a1,d2.w),d0                            ; $06440  StartFacing+3: with two humans
 PlaceFighters_Pick:
 		move.b  d0,$6(a0)                                 ; $06444
 		jsr     (Random).l                                ; $06448
 		andi.w  #$3,d0                                    ; $0644e
-		add.b   -$3(a1,d2.w),d0                           ; $06452
+		add.b   -$3(a1,d2.w),d0                           ; $06452  StartX[fighter] (StartFacing-3) + random 0-3
 		move.b  d0,$3(a0)                                 ; $06456
 		move.w  #$1c,d1                                   ; $0645a
 		move.b  d1,$176(a0)                               ; $0645e
@@ -772,6 +805,10 @@ WaitMessage_Check:
 		tst.b   (MessageTimer).w                          ; $06598
 		bne.b   WaitMessage                               ; $0659c
 		rts                                               ; $0659e
+
+;-----------------------------------------------------------------------------
+; GameSpeedTable - VBlanks per game frame, minus 1, by GameSpeed.
+;-----------------------------------------------------------------------------
 GameSpeedTable:
 		dc.b	$01,$03,$04,$05,$06,$07	; $065a0
 
@@ -826,6 +863,12 @@ SwapScreens:
 		jsr     (DrawStatusLine).l                        ; $0662e
 		jsr     (SetBeltColours).l                        ; $06634
 		rts                                               ; $0663a
+
+;-----------------------------------------------------------------------------
+; ScreenSetTable - the two screen sets, swapped by SwapScreens: two
+; columns (ScreenToggle 0 or 4) of front screen, back screen, erase
+; list, collision masks. docs/DRAWING.md.
+;-----------------------------------------------------------------------------
 ScreenSetTable:
 		dc.l	$00078000		; $0663c
 		dc.l	$00070000		; $06640
@@ -841,8 +884,12 @@ ScreenSetTable:
 		dc.l	$00066e20		; $06668
 		dc.l	$0006ce20		; $0666c
 		dc.l	$0006ae20		; $06670
+
+;-----------------------------------------------------------------------------
+; SpeedKeys - the F6-F10 game key codes for speeds 0-4.
+;-----------------------------------------------------------------------------
 SpeedKeys:
-		dc.b	$40,$41,$42,$43,$44,$00                      ; $06674
+		dc.b	"@ABCD",$00                                  ; $06674
 
 ;-----------------------------------------------------------------------------
 ; KeyCommands - from VBlank: act on the keyboard (see docs/KEYS.md)

@@ -483,6 +483,10 @@ DrawCharAt_Loop:
 		bpl.w   DrawCharAt_Loop                           ; $0a6d4
 		movem.l (a7)+,d0-d7/a0-a3                         ; $0a6d8
 		rts                                               ; $0a6dc
+
+;-----------------------------------------------------------------------------
+; EntryRowPos - screen offsets of the name-entry rows.
+;-----------------------------------------------------------------------------
 EntryRowPos:
 		dc.w	$02b8,$02e0,$0308,$0330,$0358,$0380          ; $0a6de
 

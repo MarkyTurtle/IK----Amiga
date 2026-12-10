@@ -56,7 +56,7 @@ RestoreFightAreaBack_Loop:
 		lea.l   $a0(a1),a1                                ; $0ae3e
 		dbra    d7,RestoreFightAreaBack_Loop              ; $0ae42
 		rts                                               ; $0ae46
-		dc.b	$4e,$75	; $0ae48
+		dc.b	$4e,$75	; $0ae48  an rts that is never reached
 
 ;-----------------------------------------------------------------------------
 ; EraseSprites - erase everything drawn last frame on this screen:

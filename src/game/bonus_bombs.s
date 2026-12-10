@@ -308,6 +308,10 @@ BombsVBlank_Exit:
 		rts                                               ; $0c990
 BombCount:
 		dc.w	$0000                                        ; $0c992
+
+;-----------------------------------------------------------------------------
+; BombDropX - x of the first nine bombs (then random); 0 ends.
+;-----------------------------------------------------------------------------
 BombDropX:
 		dc.b	$08,$07,$06,$0c,$0d,$0e,$0a,$0a,$0a,$00	; $0c994
 
@@ -445,6 +449,10 @@ BombLanded_Move:
 		jsr     (DrawBomb).l                              ; $0cb58
 BombLanded_Exit:
 		rts                                               ; $0cb5e
+
+;-----------------------------------------------------------------------------
+; FuseSprites - the fuse sprite for each step of a burning fuse.
+;-----------------------------------------------------------------------------
 FuseSprites:
 		dc.l	SpriteSheetPicture+$3994		; $0cb60
 		dc.l	SpriteSheetPicture+$3996		; $0cb64
@@ -570,6 +578,10 @@ BombLastFuse_Move:
 		jsr     (DrawBomb).l                              ; $0ccea
 BombLastFuse_Exit:
 		rts                                               ; $0ccf0
+
+;-----------------------------------------------------------------------------
+; BlastFrames - the fighter frames of a blast, $FF ends (DrawBlast).
+;-----------------------------------------------------------------------------
 BlastFrames:
 		dc.b	$49,$4a,$4b,$4c,$4d,$4e,$4f,$50,$51,$ff      ; $0ccf2
 
@@ -677,6 +689,10 @@ FragmentFly:
 		jsr     (DrawFragment).l                          ; $0ce2e
 FragmentFly_Exit:
 		rts                                               ; $0ce34
+
+;-----------------------------------------------------------------------------
+; FragmentSpin - per fragment: spin direction (+1, -1, 0).
+;-----------------------------------------------------------------------------
 FragmentSpin:
 		dc.b	$00,$01,$00,$01,$00,$ff,$00,$ff,$00,$00,$00,$01,$00,$ff,$00,$00	; $0ce36
 
@@ -784,10 +800,19 @@ DrawFragment:
 		move.w  #$9,d6                                    ; $0cf78
 		jsr     (EraseSpriteB).l                          ; $0cf7c
 		rts                                               ; $0cf82
+
+;-----------------------------------------------------------------------------
+; FragmentDX - fragment start offsets from the bomb (x, then y in
+; FragmentDY).
+;-----------------------------------------------------------------------------
 FragmentDX:
 		dc.b	$00,$00,$04,$04	; $0cf84
 FragmentDY:
 		dc.b	$fe,$02,$fe,$02	; $0cf88
+
+;-----------------------------------------------------------------------------
+; FragmentSpeeds - random fragment speeds (signed 8.8): x then y.
+;-----------------------------------------------------------------------------
 FragmentSpeeds:
 		dc.w	-191,-176,-160,-128,-96,-64,-32,-16          ; $0cf8c
 		dc.w	0,16,32,48,80,128,160,191                    ; $0cf9c

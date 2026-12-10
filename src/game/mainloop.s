@@ -58,7 +58,7 @@ InstallExceptionVectors_Loop:
 		dbra    d7,InstallExceptionVectors_Loop           ; $00b28
 		movem.l (a7)+,d7/a0-a1                            ; $00b2c
 		rts                                               ; $00b30
-		dc.b	$4e,$71,$4e,$75,$4e,$75	; $00b32
+		dc.b	$4e,$71,$4e,$75,$4e,$75	; $00b32  nop, rts, rts: never reached
 
 ;-----------------------------------------------------------------------------
 ; MainLoop - foreground dispatcher on GameState ($678)

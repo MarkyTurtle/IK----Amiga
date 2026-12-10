@@ -28,7 +28,7 @@ FixFrameTable_Loop2:
 		clr.l   (a3)+                                     ; $1c1be
 		dbra    d0,FixFrameTable_Loop2                    ; $1c1c0
 		jmp     (GameEntry).w                             ; $1c1c4
-		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1c1c8
+		dc.b	$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$00	; $1c1c8  not used
 		dc.b	$00,$00,$00,$00	; $1c1d8
 EraseListA:
 		dcb.b	1024,0			; $1c1dc-$1c5db

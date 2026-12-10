@@ -1135,7 +1135,7 @@ NAMES.update({
     0x00875: 'BubbleColumn', 0x00904: 'JudgeSpaceMap', 0x008ea: 'JudgeDustCount',
     0x08190: 'JudgeTalkFrames', 0x089fe: 'MessageTalks', 0x007d1: 'MessageTimer',
     # rounds / frame
-    0x061d4: 'ComparePlacing', 0x063b8: 'PlaceFighters', 0x063b1: 'StartPositions',
+    0x061d4: 'ComparePlacing', 0x063b8: 'PlaceFighters', 0x063b1: 'StartFacing',
     0x0648c: 'EraseAndDrawFighters', 0x06492: 'DrawFighters', 0x00829: 'TopFighter',
     0x06548: 'BoutOverFrame', 0x0656c: 'WaitMessage', 0x065c4: 'SwapScreens',
     0x0663c: 'ScreenSetTable',
@@ -1458,7 +1458,7 @@ NAMES.update({
     0x1884f: 'VaryCount',
     0x18853: 'GagAnimStep',       # the running gag's step (fish leap, spider's drop, ...)
     0x18858: 'GagMirror',         # 1: the gag goes the other way / back up
-    0x18859: 'GagSetupC',         # third column of GagSetup for this pick (bird, spider)
+    0x18859: 'GagColour',         # third column of GagSetup for this pick (bird, spider)
     0x1885a: 'Unused1885A',       # only ever cleared
     0x1885b: 'Unused1885B',
     0x1885c: 'Unused1885C',
@@ -2471,3 +2471,205 @@ LINE[0x05ebc] = 'the bout-over screen just never returns'
 _unused_box = _box('Copy check, second test: DiskCheckResult in disguise again. If the',
                       'disk check failed, the state\'s return address becomes PauseSpin:',
                       'the game hangs when the bout-over screen ends. No message.')
+_d(FishSpots=('b16', ['x (2-pixel units), one per spot', 'y', 'leaps']),
+   PacStart=('ws4', ['step: +1 right, -1 left', 'start x', 'end x', 'y']),
+   PeriStart=('w8', ['start x (halved, +16), one per path', 'start y']),
+   LeafStart=('w16', ['start x (+32), one per leaf', 'start y']),
+   BirdPath=('b8', ['direction per variant: 0 = right, 1 = left', 'end x']),
+   ShoreWaves='w9', ShoreOffsets='l3',
+   ResultMessages=('b7', ['clear placings', '2nd and 3rd tied', '1st and 2nd tied', 'all three tied']),
+   ShieldStates='b9', SpeedKeys='text')
+
+def _b(name, *lines): BLOCK[_A[name]] = _box(name + ' - ' + lines[0], *lines[1:])
+# attract.s
+_b('EchoBigSlots', 'screen addresses of the 16 big echo history slots (40', 'lines each, in the hidden screen). docs/TITLE_GFX.md.')
+_b('EchoSmallSlots', 'the 16 small (half-size) echo history slots.')
+_b('EchoDelay', 'for each of the 22 echoes on screen, which history',
+   'slot it shows: EchoFrame + this, mod 16 (so how old it is). With',
+   'EchoMirror, EchoSize and EchoScreenPos: one column per echo.')
+_b('EchoMirror', '$80 = draw that echo mirrored.')
+_b('EchoSize', 'that echo\'s size: $28 = big (40 lines), $14 = small, 0 =',
+   'end of the list.')
+_b('EchoScreenPos', 'screen address of each echo.')
+_b('Palette', '16 black colours: the starting palette of the title,',
+   'and a source of zeros (TStep_ClearBox).')
+_b('PaletteWork', 'the 16 colours the title VBlank loads each frame;',
+   'the fades and colour cycles write here.')
+_b('PaletteFadeSource', 'colours the sparkle colour cycle starts from.')
+_b('TitleStepTable', 'one routine per title step (TitleStep 0-32).')
+_b('LogoShimmer1', 'logo colours 0-7 for the shimmer at the start of step 2.')
+_b('LogoShimmer2', 'the second set of shimmer colours.')
+_b('SparkleColours', 'the cycle of colours for colour 13 (the sparkles on',
+   'the logo), one a frame.')
+_b('SparkleStartsA', 'start positions and speeds of the sparkles: three sets',
+   '(A, B, C), picked in turn by SparkleRound via SparkleStarts.')
+_b('SparkleAimsA', 'new x/y speeds for ShuffleSparkles (signed 8.8).')
+_b('PixelBits', 'one bit per pixel position in a word, for plotting',
+   'single pixels (MoveSparkles).')
+_b('FadeTo04', 'fade targets of the title steps: FadeTo04/05 to black',
+   '(colour 13 kept), FadeTo10-16 bring the credits and logo colours in',
+   'and out, Palette17 the credits-alone palette, PaletteTitle the',
+   'panel. Each is 16 colours; FadePalette moves a step towards it.')
+_b('TileStrides', 'step sizes for placing the 60 puzzle tiles (each one',
+   'visits every tile).')
+_b('TileOrder', 'the scrambled puzzle: position n gets source tile',
+   'TileOrder[n] (10 tiles a row, 6 rows). docs/TITLE_GFX.md.')
+_b('TileOrderGerman', 'the German panel\'s puzzle (never used).')
+_b('EffectColumn', 'the 14 moves that solve the puzzle: one column each',
+   'in EffectColumn, EffectRow, EffectWidth (tiles) and EffectKind (0 =',
+   'shift right, 1 = slide down, 2 = shift left, 3 = slide up).')
+_b('EffectColumnGerman', 'the German puzzle\'s 15 moves (never used).')
+_b('EffectRoutines', 'the four tile moves, by EffectKind.')
+_b('HelpColourTable', 'the help page colour cycle: groups of 8 colours for',
+   'colours 8-15; a top nibble in the last colour of a group holds it',
+   'for that many extra steps.')
+_b('PauseStartX', 'x of the three fighters lined up in pause mode.')
+_b('PauseRoutine', 'the moves of the pause-mode kata, in order.')
+# bonus_balls.s
+_b('BonusFallMoves', 'the moves for falling over when hit in a bonus round.')
+_b('ShieldFlyVX', 'x speed (whole, fraction in ShieldFlyVXFrac) of the',
+   'shield when it is knocked away, by facing.')
+_b('BallTypeCycle', 'next type for a flashing ball (0 and 1 swap).')
+_b('BallStartY', 'start heights of a new ball, picked at random.')
+_b('BallPlainSlots', 'per balls round: slots from this one up get the',
+   'flashing, skipping ball.')
+_b('BallSpeedCap', 'per balls round: top speed of new balls.')
+_b('ShadowShape', 'the bonus-round shadow: 16 pixels wide, read from the',
+   'bottom up so a higher object gets a smaller shadow.')
+_b('ShieldJoyDir', 'joystick bits (up, down, left, right) -> direction',
+   '1-8, 0 = none.')
+_b('ShieldStates', '7 shield positions x 9 directions: the next position',
+   '($80+n: turn round to position n).')
+_b('ShieldSpriteTable', 'per shield position: shield picture, x, fighter x, y,',
+   'facing and fighter frame (this and the next five tables).')
+_b('BombIntervalStart', 'per bombs round: frames between bombs at the start.')
+# bonus_bombs.s
+_b('BombDropX', 'x of the first nine bombs (then random); 0 ends.')
+_b('FuseSprites', 'the fuse sprite for each step of a burning fuse.')
+_b('BlastFrames', 'the fighter frames of a blast, $FF ends (DrawBlast).')
+_b('FragmentSpin', 'per fragment: spin direction (+1, -1, 0).')
+_b('FragmentDX', 'fragment start offsets from the bomb (x, then y in',
+   'FragmentDY).')
+_b('FragmentSpeeds', 'random fragment speeds (signed 8.8): x then y.')
+# fight.s, fighters.s
+_b('CodeMessages', 'pointers to the 25 code messages (English).')
+_b('FrameWidths', 'width in pixels of each fighter frame (for keeping',
+   'fighters on screen and placing the judge).')
+# gamelogic.s
+_b('PauseColours', 'colours of the flashing "PAUSE".')
+_b('ClockWarnColours', 'colours of the flashing clock under 6 seconds.')
+_b('SpeedNameSprites', 'the speed label pictures (BORING ... TURBO).')
+_b('PlayerIconTable', 'per player: screen offsets and pictures of the icons.')
+_b('TargetTable', 'ChooseTarget\'s choices with one human player, by',
+   'fighter and AiTargetMode; TargetFallback when that one is down.')
+_b('PointsIconPos', 'where AwardPoints draws the point markers.')
+_b('ScoreSlot', 'where AddScore puts each fighter\'s score.')
+_b('JudgeTalkFrames', 'the judge\'s frames while he talks.')
+_b('DustOffsets', 'positions round the judge\'s feet for the dust puffs.')
+# halloffame.s, init.s, input.s
+_b('EntryRowPos', 'screen offsets of the name-entry rows.')
+_b('DefaultHof', 'the initials of the 51 default hall of fame entries, 3',
+   'letters each, read in order. Together they spell a hint about the',
+   'keys and codes (docs/HALLOFFAME.md), then ADM ADM ...')
+_b('KeyMap', 'raw Amiga key code -> the game\'s key code (ST/PC scan',
+   'codes); $FF = ignored. docs/KEYS.md.')
+# rounds.s
+_b('SortPairA', 'the pairs compared to sort the three placings (with',
+   'SortPairB): 0-1, 1-2, 0-1.')
+_b('ResultMessages', "what the bout's placings mean, by tie case (rows)",
+   'and by which places are human (HumansByPlace, columns 0-6; with no',
+   'human CpuOnlyMessages is used instead). High nibble: the result',
+   'message; low 3 bits: what follows (0 = no human goes on: hall of',
+   'fame or title; otherwise GS3_SetState).')
+_b('CpuOnlyMessages', 'with no human player: a random message from these 32.')
+_b('ResultMessageTime', 'how long the result message stays up.')
+_b('StartFacing', 'facing of fighters 0-2 at the start of a bout.')
+_b('GameSpeedTable', 'VBlanks per game frame, minus 1, by GameSpeed.')
+_b('SpeedKeys', 'the F6-F10 game key codes for speeds 0-4.')
+# sound.s
+_b('NullSample', 'four silent bytes for a channel with nothing to play.')
+_b('SfxEventTable', 'animation frames that make a sound (17), then the',
+   'sounds for each case: four rows of 17.')
+# text.s
+_b('NameLengths', 'lengths, starts and colours of the fighters\' names in',
+   'PlayerNames (this and the next two tables).')
+_b('PlayerNames', 'WHITE, RED, BLUE (@ = space).')
+_b('TextRowTable', 'screen offsets of the text rows.')
+_b('TextColourTable', 'plane masks for each of the 16 text colours: a',
+   'character is ANDed with each mask and ORed into that plane.')
+_b('PanelFont', 'the status-line font: 64 characters, 8x8, 1 plane.')
+# module2.s
+_b('WaveStartPhase', 'start phase of each of the 21 waves.')
+_b('WaveCurve', 'wave shape: a height for each phase (0-31).')
+_b('WaveSkew', 'per line of the sea: how much each wave pattern is',
+   'shifted, for the perspective.')
+_b('ReflectPatterns', 'the sun\'s reflection patterns, picked by wave phase.')
+_b('ShoreOffsets', 'screen offsets of the 18 shore water bytes.')
+_b('ShoreWaves', 'which wave drives each shore byte.')
+_b('GlintSpotsA', 'screen offsets where glints can appear (three sets).')
+_b('VaryTable', 'speed changes for VaryWaves (signed, mod 32).')
+_b('GagStates', 'one routine per gag (GagState).')
+_b('SpiderSteps', 'per spider variant: how far down it goes, and its x',
+   'and timing values (read with offsets by GagSpider).')
+_b('BirdPath', 'per bird variant: direction, then end x.')
+_b('BirdFrames', 'the bird\'s 4 frames: 16 pixels, 5 lines, 2 planes.')
+_b('EdgeMaskMid', 'sprite masks for clipping at the screen edges: none,',
+   'left half, right half.')
+_b('SpiderOffsets', 'screen offsets for the spider and its thread, by step.')
+_b('CaterpillarLengths', 'per caterpillar variant: the x where it stops.')
+_b('FishSpots', 'where a fish can jump: x, y and number of leaps per spot.')
+_b('RareGagTable', 'the rare gag picked by a random 0-15: 5 = leaf, 6 =',
+   'Pac-Man, 7 = periscope.')
+_b('LeafDrift', 'sideways drift of a falling leaf, per step (signed).')
+_b('LeafStart', 'start x and y of each of the 16 leaves.')
+_b('PacStart', 'Pac-Man\'s four runs: step, start x, end x, y.')
+_b('PacSpritesRight', 'Pac-Man\'s frames facing right (then left).')
+_b('PeriSprites', 'periscope frames.')
+_b('WakeSprites', 'the periscope\'s wake.')
+_b('PeriPath0', 'the 8 periscope paths: frame numbers ($80+n = hold',
+   'frame n), $FE = turn, $FF = end. PeriPaths points at them.')
+_b('PeriStart', 'start x and y of each periscope path.')
+_b('ScreenSetTable', 'the two screen sets, swapped by SwapScreens: two',
+   'columns (ScreenToggle 0 or 4) of front screen, back screen, erase',
+   'list, collision masks. docs/DRAWING.md.')
+for _n, _t in (('FadeTo10', 'step 10'), ('FadeTo11', 'step 11'), ('FadeTo12', 'step 12 (and 19)'),
+               ('FadeTo13', 'step 13'), ('FadeTo15', 'step 15'), ('FadeTo16', 'step 16'),
+               ('Palette17', 'step 17: the credits alone'), ('PaletteTitle', 'the studio panel (step 22)')):
+    _b(_n, f'fade target of {_t} (FadeTo04 explains the set).')
+
+# ---- the common gags' set-up tables (GagIdle: GagSetup-4, +$0c, +$2c, +$4c)
+NAMES.update({0x19366: 'GagPickGag', 0x19376: 'GagStartX', 0x19396: 'GagStartY',
+              0x193b6: 'GagStartColour'})
+_A.update({v: k for k, v in NAMES.items()})
+BLOCK.pop(_A['SpiderSteps'], None)
+_rows4 = ['bird, by variant 0-7', 'spider', 'caterpillar', 'fish']
+_d(GagPickGag='b4', GagSetup='b4', SpiderSteps='b8',
+   GagStartX=('b8', _rows4), GagStartY=('b8', _rows4), GagStartColour=('b8', _rows4))
+_b('GagPickGag', 'GagIdle picks a common gag with a random 0-31: bits',
+   '3-4 pick the gag from here (1 bird, 2 spider, 3 caterpillar, 4 fish),',
+   'bits 0-2 its variant. GagSetup is the gag\'s GagParam (all 0).',
+   'GagIdle reads these with offsets from GagSetup (-4, +$0C, +$2C, +$4C).')
+_b('SpiderSteps', 'per spider variant: the step where it stops going down.')
+_b('GagStartX', 'start x of each gag and variant (one row per gag).')
+_b('GagStartY', 'start y.')
+_b('GagStartColour', 'GagColour: the bird\'s or spider\'s colour (0 = colour 0,',
+   'black; non-zero = colour 1). The fish and caterpillar don\'t read it.')
+LINE.update({0x192d4: 'GagState = GagPickGag[pick]', 0x19310: 'GagStartX[gag, variant]',
+             0x19318: 'GagStartY', 0x19320: 'GagStartColour'})
+
+NAMES[0x063ae] = 'StartX'
+_A.update({v: k for k, v in NAMES.items()})
+_d(StartX='b3', StartFacing=('split', [3, 3, 1], ['one human or none: facing of fighters 0-2', 'two humans', '(spare)']))
+_b('StartX', 'start x of fighters 0-2 (2-pixel units); PlaceFighters',
+   'adds a random 0-3. StartFacing follows: their facing.')
+LINE.update({0x06432: 'StartFacing[fighter]', 0x06440: 'StartFacing+3: with two humans',
+             0x06452: 'StartX[fighter] (StartFacing-3) + random 0-3'})
+# bytes the code never reaches or reads
+LINE.update({0x0306c: 'not used', 0x0578c: 'read too: TStep31 takes 8 colours from 14 bytes back',
+             0x0ae48: 'an rts that is never reached', 0x00b32: 'nop, rts, rts: never reached',
+             0x1c1c8: 'not used'})
+NAMES[0x1981a] = 'Unused1981A'
+_A.update({v: k for k, v in NAMES.items()})
+_d(Unused1981A='w8')
+_b('Unused1981A', 'nothing reads this: 32 words, which look like x and y',
+   'pairs ($10, $38, $54 ...), perhaps an older spider or bird path.')
