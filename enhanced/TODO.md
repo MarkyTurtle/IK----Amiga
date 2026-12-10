@@ -128,9 +128,10 @@ That removes the 362,496-byte limit on the image.
     New Zealand Story enhanced disks do. It loads any number of bytes from any byte offset
     to any address, checks checksums and retries. It is about 400 bytes and needs a
     `$2EC0`-byte MFM buffer. Their `build_disk.py` already writes a byte-offset file table
-    (NZS: `'NZSF'` at `$400`), so most of the tooling exists. It only reads, so saving
-    would still need `RN_DiskIO` or a small track writer.
-  The rest of this section assumes `RN_DiskIO`.
+    (NZS: `'NZSF'` at `$400`), so most of the tooling exists. It only reads, but the R-Type
+    enhanced disk already pairs it with a small track writer for its high scores (see
+    saving the hall of fame, below).
+  The details below are written for `RN_DiskIO`; most of them apply to either.
 - **Only the enhanced loader changes.** Fork `original/src/loader.s` to
   `enhanced/src/loader.s` and change `LoadGame` only. `RN_DiskIO`, the boot block and
   `Stage2_Start` stay as they are. The stage-2 code is `$8FD` bytes of the `$A00` the boot
@@ -194,9 +195,21 @@ That removes the 362,496-byte limit on the image.
   is 6 arrays of 51 bytes at `$98E`-`$ABF` (`HofScoreHigh`, `HofScoreLow`, `HofNewFlag`,
   `HofInitial1`-`3`; see `original/docs/HALLOFFAME.md`). Entries 0-49 are 300 bytes, so one
   sector holds them.
-  - **Where.** Set aside a whole track (say the last, cylinder 79 side 1, sectors
-    1749-1759) and write the whole track. Amiga drives can only write whole tracks, so
-    this avoids reading the track back first. Keep the files away from it.
+  - **Reuse R-Type's save.** The R-Type enhanced disk already does this:
+    - `SaveHighScores` in `r-type---amiga/enhanced/src/disk.s` reads the track with the
+      byteloader, which leaves all 11 sectors decoded in its buffer. It puts the new table
+      in its block and MFM-encodes the whole track again, with a 700-word gap before
+      sector 0 for the wrap-round. Then it selects the drive, waits for `/RDY`, skips the
+      write on `/WPRO` and writes the track with `DSKLEN` bit 14.
+    - `WritingFloppy` in its `tools/test_disk.py` extends `floppy.py` to take a write DMA.
+      It checks the written MFM (no adjacent 1 bits, header and data checksums, sector
+      info) and puts the sectors back into the ADF. The test then reloads them.
+    IK+ would use the same two, minus the OFS block checksum, because the disk is raw. So
+    the byteloader is the better choice of loader (see above).
+  - **Where.** Set aside one track for the save and keep the files off it. R-Type writes with
+    no write precompensation (`ADKCON` `$9100`), which is safe on the outer cylinders. So
+    the save track should be below cylinder 40, such as track 2 (cylinder 1). Otherwise set
+    the 140 ns precompensation, as `RN_DiskIO` does.
   - **Record.** Magic `'IKHF'`, a version, a count of saves, a checksum, then the 300
     bytes.
   - **Loading.** The file table loads the save sector into a buffer at boot. After `Init`
@@ -211,16 +224,17 @@ That removes the 362,496-byte limit on the image.
       never written over;
     - stop the music and sound effects and put up a short "SAVING" message. Writing takes a
       second or two with the motor on.
-  - **Memory.** `RN_DiskIO` (about 2 KB) has to be in the game, because the loader's copy is
-    overwritten by the screen at `$78000`. Writing also needs a `$32C6`-byte chip-RAM MFM
-    buffer. One idea is to borrow the back screen buffer while the hall of fame is shown:
+  - **Memory.** The reader and writer have to be in the game, because the loader's copy is
+    overwritten by the screen at `$78000`. That is the byteloader (about 400 bytes) and the
+    encoder (a few hundred) with R-Type's approach, or `RN_DiskIO` (about 2 KB). Writing also
+    needs a chip-RAM buffer for the encoded track, about 13 KB. One idea is to borrow the back screen buffer while the hall of fame is shown:
     blank or freeze the display, save, then redraw. Otherwise it is about 15 KB extra, which
     only a 1 MB machine has to spare.
-  - **Testing.** `ikemu.py` doesn't emulate the drive, so the save routine needs a drive
-    model that can read and write MFM. Ghosts'n Goblins' `enhanced/tools/floppy.py` reads
-    MFM tracks and could be extended to take a write. Then test that it writes, reloads,
-    copes with a bad checksum and leaves a write-protected disk alone. Check on a real
-    A500 and A1200 too.
+  - **Testing.** `ikemu.py` (machine68k) doesn't emulate the drive, while `floppy.py` and
+    `WritingFloppy` are written for a Unicorn harness. Either port them to `ikemu`'s memory
+    hooks or test the save in a small Unicorn harness, as R-Type's `test_disk.py` does.
+    Test that it writes, reloads, copes with a bad checksum and leaves a write-protected
+    disk alone. Check on a real A500 and A1200 too.
 - [ ] **Remove the copy-protection remnants:** the two disguised tests of
   `DiskCheckResult` (VBlank and `GS3_BoutOver`), `BumCopyTrap` and `DiskCheck`. They can
   never fire, and removing them frees room for new code (see above).
