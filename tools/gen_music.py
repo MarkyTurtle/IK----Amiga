@@ -67,6 +67,7 @@ CH = M.CHANNELS
 orders = {i: (m.l(ch + 0x1e), M.order_list(m, ch)) for i, ch in enumerate(CH)}
 patterns = sorted({p for _, ol in orders.values() for p in ol} | {m.l(ch + 0x16) for ch in CH})
 pname = {p: f'Pat_{i:02d}' for i, p in enumerate(patterns)}
+for p in M.startup_streams(m): pname[p] = 'MusicStartup'
 users = defaultdict(list)
 for i, (_, ol) in orders.items():
     for pos, p in enumerate(ol): users[p].append((i, pos))
@@ -118,7 +119,7 @@ def sym(v):
     for tab in (pname, iname, ename, sname):
         if v in tab: return tab[v]
     if v in label_at: return label_at[v][0]
-    if inreg(v): return AUTO.setdefault(v, 'MusicStartup' if v == 0xd6cc else f'D_{v:05x}')
+    if inreg(v): return AUTO.setdefault(v, 'MusicEmptyOrder' if v == 0xd6cc else f'D_{v:05x}')
     raise KeyError(hex(v))
 
 # ---------------------------------------------------------------- items
@@ -151,9 +152,9 @@ pre[CH[0]] += [';---------------------------------------------------------------
                ';-----------------------------------------------------------------------------']
 for i, ch in enumerate(CH): pre[ch].append(f'; voice {i}')
 
-pre[0xd6cc] += ['; MusicStartup: an empty order list ($d6cc) and a stream holding one',
-                '; "next pattern" command ($d6d4), so every voice starts at the top of its',
-                '; own order list.']
+pre[0xd6cc] += ['; MusicEmptyOrder: an empty order list ($d6cc), and MusicStartup: a stream',
+                '; holding one "next pattern" command ($d6d4), so every voice starts at the',
+                '; top of its own order list.']
 
 for i, (st, ol) in orders.items():
     pre[st] += [';-----------------------------------------------------------------------------',

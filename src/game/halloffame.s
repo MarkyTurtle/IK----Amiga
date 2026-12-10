@@ -393,7 +393,7 @@ DrawCharBoth:
 ;-----------------------------------------------------------------------------
 ; DrawCharAt - d0 = font code (ASCII - $30), d2 = column, at
 ; CharBase on the back screen in CharColour, with a dark outline
-; (masked by $62E). DrawCharBoth writes both screens.
+; (masked by TextPlaneMask). DrawCharBoth writes both screens.
 ;-----------------------------------------------------------------------------
 ; Called from BumCopyTrap, DrawHofHeader, DrawHofTable, PrintBCD, PrintBeltName
 DrawCharAt:

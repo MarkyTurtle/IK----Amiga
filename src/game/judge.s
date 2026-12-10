@@ -106,7 +106,7 @@ DrawBubbleTail:
 
 ;-----------------------------------------------------------------------------
 ; PlaceJudge - mark each fighter's extent in JudgeSpaceMap (40
-; columns, widths from the frame table at $98A2) and put the judge
+; columns, widths from FrameWidths) and put the judge
 ; (JudgeColumn) in the widest gap of 6 or more, else the best he can;
 ; in pause mode he stands at column $22
 ;-----------------------------------------------------------------------------
@@ -365,7 +365,7 @@ DustOffsets:
 		dc.b	$2c,$00                                      ; $08258
 
 ;-----------------------------------------------------------------------------
-; DrawJudgeDust - 8 little puffs (sprites at $22DC0) round the
+; DrawJudgeDust - 8 little puffs (sprites at SpriteSheetPicture+$6364) round the
 ; judge's feet at random spots, for JudgeDustCount frames
 ;-----------------------------------------------------------------------------
 ; Called from DrawJudge

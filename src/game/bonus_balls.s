@@ -156,8 +156,8 @@ HideFighters:
 
 ;-----------------------------------------------------------------------------
 ; BallsFrame - one frame of the balls round: redraw the background,
-; score, shield, fighter; then WaitFrame. Repeats while $7D1 (a
-; frame count) is non-zero.
+; score, shield, fighter; then WaitFrame. Repeats while MessageTimer
+; is non-zero.
 ;-----------------------------------------------------------------------------
 ; Called from GS5_BonusBalls, HideFighters
 BallsFrame:
@@ -1193,7 +1193,7 @@ ShieldFrame:
 
 ;-----------------------------------------------------------------------------
 ; PrintHexLong / Word / Byte - unused debug routines: print d0 as
-; hex digits with the character routine at $7C32
+; hex digits with DrawPanelChar
 ;-----------------------------------------------------------------------------
 PrintHexLong:
 		movem.l d0/d2,-(a7)                               ; $0c538

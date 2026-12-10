@@ -115,7 +115,7 @@ ScoreSlot:
 
 ;-----------------------------------------------------------------------------
 ; AddScore - add ScoreAdd (BCD hundreds) to CurrentFighter's score
-; (ScoreLow, carry into ScoreHigh) and to the table at $7D6, then
+; (ScoreLow, carry into ScoreHigh) and to PlayerScores, then
 ; redraw the score.
 ;-----------------------------------------------------------------------------
 ; Called from AddScoreKeep, GS3_BoutOver, GS5_BonusBalls, GS7_BonusBombs, HitCheck, ResetBout

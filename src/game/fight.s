@@ -7,9 +7,11 @@
 ;-----------------------------------------------------------------------------
 ; GS1_Fight - one frame of a bout
 ; BoutContinues = 0 (time up, or a fighter has 6 points) -> state 3.
-; Otherwise: fighter logic, drawing (or the demo/pause path when $952 is
-; set), WaitFrame, sounds from the animation, then L_0615a decides
-; whether the bout has been stopped (-> state 6).
+; Otherwise FighterControl (input, computer opponents, animation),
+; then the drawing: CodeMessageFrame while a code message is up
+; (CodeMsgTimer), else EraseAndDrawFighters, SlantShadows and
+; WaitFrame. Then CheckHits, sounds from the animation, and
+; CheckPauseKey: space -> pause mode (state 6).
 ;-----------------------------------------------------------------------------
 ; Called from MainLoop
 GS1_Fight:

@@ -602,8 +602,8 @@ MusicChannel0:
 		dc.w	$0000             ; +$0e slide start delay
 		dc.w	$0000             ; +$10 vibrato state (0 = off, 1-4)
 		dc.l	0                 ; +$12 envelope position
-		dc.l	Pat_00            ; +$16 stream position
-		dc.l	MusicStartup      ; +$1a order list position
+		dc.l	MusicStartup      ; +$16 stream position
+		dc.l	MusicEmptyOrder   ; +$1a order list position
 		dc.l	MusicOrder0       ; +$1e order list start
 		dc.l	0                 ; +$22 envelope for new notes
 		dc.l	0                 ; +$26 attack sample
@@ -628,8 +628,8 @@ MusicChannel1:
 		dc.w	$0000             ; +$0e slide start delay
 		dc.w	$0000             ; +$10 vibrato state (0 = off, 1-4)
 		dc.l	0                 ; +$12 envelope position
-		dc.l	Pat_00            ; +$16 stream position
-		dc.l	MusicStartup      ; +$1a order list position
+		dc.l	MusicStartup      ; +$16 stream position
+		dc.l	MusicEmptyOrder   ; +$1a order list position
 		dc.l	MusicOrder1       ; +$1e order list start
 		dc.l	0                 ; +$22 envelope for new notes
 		dc.l	0                 ; +$26 attack sample
@@ -654,8 +654,8 @@ MusicChannel2:
 		dc.w	$0000             ; +$0e slide start delay
 		dc.w	$0000             ; +$10 vibrato state (0 = off, 1-4)
 		dc.l	0                 ; +$12 envelope position
-		dc.l	Pat_00            ; +$16 stream position
-		dc.l	MusicStartup      ; +$1a order list position
+		dc.l	MusicStartup      ; +$16 stream position
+		dc.l	MusicEmptyOrder   ; +$1a order list position
 		dc.l	MusicOrder2       ; +$1e order list start
 		dc.l	0                 ; +$22 envelope for new notes
 		dc.l	0                 ; +$26 attack sample
@@ -680,8 +680,8 @@ MusicChannel3:
 		dc.w	$0000             ; +$0e slide start delay
 		dc.w	$0000             ; +$10 vibrato state (0 = off, 1-4)
 		dc.l	0                 ; +$12 envelope position
-		dc.l	Pat_00            ; +$16 stream position
-		dc.l	MusicStartup      ; +$1a order list position
+		dc.l	MusicStartup      ; +$16 stream position
+		dc.l	MusicEmptyOrder   ; +$1a order list position
 		dc.l	MusicOrder3       ; +$1e order list start
 		dc.l	0                 ; +$22 envelope for new notes
 		dc.l	0                 ; +$26 attack sample
@@ -694,18 +694,18 @@ MusicChannel3:
 		dc.w	$0000             ; +$38 vibrato down amount
 		dc.w	$0000             ; +$3a vibrato extra (unused)
 		dc.w	$0000             ; +$3c (unused; set from +$3e each note)
-; MusicStartup: an empty order list ($d6cc) and a stream holding one
-; "next pattern" command ($d6d4), so every voice starts at the top of its
-; own order list.
-MusicStartup:
+; MusicEmptyOrder: an empty order list ($d6cc), and MusicStartup: a stream
+; holding one "next pattern" command ($d6d4), so every voice starts at the
+; top of its own order list.
+MusicEmptyOrder:
 		dc.b	$00,$00,$00,$00,$00,$00,$00,$01
 ;-----------------------------------------------------------------------------
 ; Patterns. Notes: period.w, frames.w (names: ProTracker periods, C-2 = 428;
 ; +/-c = cents off). Commands: offset.w into MusicCommandTable, then args.
 ; Some patterns start inside another one and share its ending.
 ;-----------------------------------------------------------------------------
-; Pat_00: 0 notes, 0 frames - used 0x (start-up only)
-Pat_00:
+; MusicStartup: 0 notes, 0 frames - used 0x (start-up only)
+MusicStartup:
 		dc.w	$08			; nextpat
 ;-----------------------------------------------------------------------------
 ; Voice 1 order list: 237 entries, 20 different patterns.

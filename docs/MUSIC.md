@@ -103,7 +103,7 @@ There is one list per voice: `MusicOrder0`–`3`, from `$D6D6`. Each is a list o
 pointers ended by 0, and the player loops back to the start of the list.
 
 At start-up every voice's stream points at `MusicStartup` (`$D6D4`), a single "next
-pattern" command, and its order list at an empty list (`$D6CC`). The first frame therefore
+pattern" command, and its order list at an empty list (`MusicEmptyOrder`, `$D6CC`). The first frame therefore
 wraps each voice to the top of its own list.
 
 ## Channel block (`$3E` bytes per voice, `MusicChannel0`–`3` at `$D5D4`)

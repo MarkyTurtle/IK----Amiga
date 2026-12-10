@@ -11,10 +11,12 @@ PauseStartX:
 		dc.b	$4c,$38,$24	; $05b30
 
 ;-----------------------------------------------------------------------------
-; PauseRoutine - the moves of the pause-mode kata, in order.
+; PauseRoutine - the 13 moves of the pause-mode kata, in order (PauseStep
+; 0-12); the last two bytes are not used.
 ;-----------------------------------------------------------------------------
 PauseRoutine:
-		dc.b	$16,$16,$16,$16,$00,$04,$0c,$17,$04,$00,$22,$0a,$16,$00,$00	; $05b33
+		dc.b	$16,$16,$16,$16,$00,$04,$0c,$17,$04,$00,$22,$0a,$16; $05b33
+		dc.b	$00,$00                                      ; $05b40  not used
 
 ;-----------------------------------------------------------------------------
 ; GS6_PauseMode - entered from the fight with the space bar
@@ -164,9 +166,13 @@ ResultMessageTime:
 		dc.b	$c8,$96,$7d,$64,$64,$64	; $05d0c
 
 ;-----------------------------------------------------------------------------
-; GS3_BoutOver - compare the fighters' points pair by pair (pairs in
-; the tables at $5cca/$5ccd), decide the placings, then go on to the
-; next bout, a bonus round, the hall of fame or the title (state 8).
+; GS3_BoutOver - sort the three fighters into FirstPlace, SecondPlace
+; and ThirdPlace (points, then score; pairs from SortPairA/B), work
+; out the tie case and HumansByPlace, pick the result message
+; (ResultMessages, or CpuOnlyMessages with no human), let the
+; fighters finish their moves while it shows (with the copy check's
+; second test), then go on to the next bout, a bonus round, the hall
+; of fame or the title (state 8).
 ;-----------------------------------------------------------------------------
 ; Called from MainLoop
 GS3_BoutOver:

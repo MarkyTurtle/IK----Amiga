@@ -81,12 +81,19 @@ def pointer_fields(m):
 ENVELOPES = (0xfa06, 0xfaf4)     # envelope lists: words ending in $ff
 SILENCE = (0xf9d6, 0xfa06)       # SilentLoop: zeros
 
+def startup_streams(m):
+    """the streams the channels start on that no order list plays: the one
+    "next pattern" command at $D6D4"""
+    played = {p for ch in CHANNELS for p in order_list(m, ch)}
+    return {m.l(ch + 0x16) for ch in CHANNELS} - played
+
 def music_names(m):
     """{address: name} for the song's patterns, instruments, envelopes and
     samples - the names src/music/ik_music.s uses (gen_music.py) and that
     src/main.s uses too (main_ann.py)."""
     pats = sorted({p for ch in CHANNELS for p in order_list(m, ch)} | {m.l(ch + 0x16) for ch in CHANNELS})
     out = {p: f'Pat_{i:02d}' for i, p in enumerate(pats)}
+    for p in startup_streams(m): out[p] = 'MusicStartup'
     used = instruments(m); recs = []; a = INSTR_TABLE[0]
     while a < INSTR_TABLE[1]:
         recs.append(a); a += 8 if m.w(a) == 0 else 14

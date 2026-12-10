@@ -5,7 +5,7 @@
 
 
 ;-----------------------------------------------------------------------------
-; DrawFighterTable - one routine per fighter, chosen by $67a
+; DrawFighterTable - one routine per fighter, chosen by CurrentFighter
 ;-----------------------------------------------------------------------------
 DrawFighterTable:
 		dc.l	DrawFighterWhite		; $09366
@@ -48,8 +48,9 @@ DrawCurrentFighter_Exit:
 ; Each run: screen offset + line count; each line = 3 words (one 16-pixel
 ; column) shifted by 0-14 (2-pixel steps) with ror.l. Mask = w0|w1|w2.
 ; White: plane1=w0, plane2=w1, plane3=w2 (plane0 cleared).
-; Red ($94c8) also writes w1 to plane0; blue ($95ce) w1 to plane0 and
-; nothing to plane2 - one set of frames, three colour schemes.
+; Red (DrawFighterRed) also writes w1 to plane0; blue (DrawFighterBlue)
+; w1 to plane0 and nothing to plane2 - one set of frames, three
+; colour schemes.
 ; With RecordFighterMask set, the mask is also OR-ed into the
 ; collision mask HitMaskFightersNext (40 bytes a line). Every run
 ; goes into the erase list. docs/DRAWING.md.
@@ -498,7 +499,7 @@ NextMove_Trousers:
 ;-----------------------------------------------------------------------------
 ; StartMove - d0 = move, d2 = fighter: CurrentMove = d0,
 ; CurrentStep = MoveFirstStep = MoveStartStep[d0]; clears the hold,
-; flag and step-flag variables. (The entry at $9832 also sets
+; flag and step-flag variables. (The entry at StartMove_Requested also sets
 ; IdleCounter to the move number.)
 ;-----------------------------------------------------------------------------
 ; Called from AnimateFighter, GS5_BonusBalls, GS6_PauseMode, GS7_BonusBombs, GS8_Attract, HitCheck (+1 more)
@@ -560,7 +561,7 @@ CpuGetUpAt:
 ; FighterFrame = MoveStepFrame[step]; FighterX moves by MoveStepDX in
 ; the facing direction; MoveStepFlags: $08 hold while the joystick is
 ; held (HoldCounter, max $78), $40 = attack step (Attacking), $04 sets
-; $808, $10 = interruptible. When the step reaches the next move's
+; StopPoint, $10 = interruptible. When the step reaches the next move's
 ; first step, NextMove.
 ; Get-up moves 35/36/37 follow falls (frame 39 / 43 / other).
 ;-----------------------------------------------------------------------------
