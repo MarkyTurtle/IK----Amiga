@@ -638,7 +638,7 @@ StartX:
 		dc.b	$24,$50,$78                                  ; $063ae
 
 ;-----------------------------------------------------------------------------
-; StartFacing - start positions of the fighters at the start of a bout.
+; StartFacing - facing of fighters 0-2 at the start of a bout.
 ;-----------------------------------------------------------------------------
 StartFacing:
 		dc.b	$00,$01,$01                                  ; $063b1  one human or none: facing of fighters 0-2
