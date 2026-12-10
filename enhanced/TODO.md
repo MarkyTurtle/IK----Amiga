@@ -108,7 +108,8 @@ boot block is ours.
   - a file can start on a track boundary (a multiple of 11 sectors) if that loads faster.
 - **Checks.** `test_boot.py` already boots the image without DOS, so it covers this too. It
   is also worth a test that the boot block checksum is right, because a disk with a bad one
-  just won't boot.
+  just won't boot. The checksum is a constant in `bootblock.s` (`$280041D6`), so if the
+  enhanced boot block ever changes, `build_disk.py` should work it out and write it.
 
 ## Loader with a file table (planned)
 
