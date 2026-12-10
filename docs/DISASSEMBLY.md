@@ -200,8 +200,9 @@ annotations to the music player show up in both files.
 ### Conventions
 
 - `L_xxxxx` is a code label, `D_xxxxx` a data label, and `xxxxx` is the address. A label
-  inside an instruction (self-modified code, or a variable kept in an operand) is written as
-  `L_xxxxx+n`.
+  inside an instruction would be written as `L_xxxxx+n`. The generator supports this for
+  self-modifying code, but the game has none (see "Oddities"), and every label now has a
+  name.
 - Every line ends with `; $xxxxx`, its address in the running game.
 - Named routines use CamelCase (`DrawFighterWhite`). Local steps inside a routine use a short
   prefix: `MC_` is `MusicChannel`, `MCmd_` a music command, `MP_` `MusicPlayer`.
@@ -535,6 +536,17 @@ and the "fighter echoes" in the foreground, then a demo game. See `ATTRACT.md`.
     through every value from 30 to 0, and the check at 26 running), the PC never enters
     `DiskCheck` and `$061A` stays 0. `DriveStepIn` next to
   `DiskCheck` is never called either.
+- **No self-modifying code.** Nothing in the game writes to its own instructions:
+  - statically, the only instruction that writes to an absolute address inside code is in
+    `BumCopyTrap`, which uses the longword at `$1366` (`MusicTick`'s `rts` and the next
+    instruction) as a counter while it wrecks memory;
+  - in the emulator (title, demo, several played bouts, pause), the bytes of every
+    instruction the tracer found are unchanged after 8,000 frames, no instruction that
+    ran had changed before it ran, and the CPU never ran code outside the game image.
+
+  Code is only moved before the game starts: the stage-2 loader copies itself to the top
+  of memory and jumps there (`src/loader.s`), and the game is loaded at `$600` and run in
+  place.
 - **Black-hole sprites.** The bombs and their fragments are not drawn in colours:
   `EraseSpriteB` clears the picture's outline to colour 0, and `EraseSpriteHit` later ORs
   the arena back into the hole while testing for collisions. The blasts are fighter frames,
