@@ -108,8 +108,12 @@ boot block is ours.
   - a file can start on a track boundary (a multiple of 11 sectors) if that loads faster.
 - **Checks.** `test_boot.py` already boots the image without DOS, so it covers this too. It
   is also worth a test that the boot block checksum is right, because a disk with a bad one
-  just won't boot. The checksum is a constant in `bootblock.s` (`$280041D6`), so if the
-  enhanced boot block ever changes, `build_disk.py` should work it out and write it.
+  just won't boot. The checksum is a constant in `bootblock.s` (`$280041D6`), so
+  `build_disk.py` must work it out and write it whenever the boot block changes. The tools
+  are already there: `original/tools/bootsum.py` in this repo (fixes a file in place), and
+  `bootblock_checksum()` in the New Zealand Story's `enhanced/tools/build_disk.py` (the same
+  add-with-carry sum, as a function). `build_disk.py` should always write it rather than
+  trust the source, and `test_boot.py` should check it.
 
 ## Loader with a file table (planned)
 
@@ -117,6 +121,16 @@ Not started. The loader would read a table of files instead of one fixed 708-sec
 so the game can be split into files of any length, each loaded to any (even) address.
 That removes the 362,496-byte limit on the image.
 
+- **Which loader.** Two choices:
+  - **Keep `RN_DiskIO`** and add a table loop to `LoadGame` (below). It reads whole sectors
+    only, but it can also write and format, which saving the hall of fame needs.
+  - **Use the 4489_byteloader** (MarkyTurtle/4489_byteloader), as the Ghosts'n Goblins and
+    New Zealand Story enhanced disks do. It loads any number of bytes from any byte offset
+    to any address, checks checksums and retries. It is about 400 bytes and needs a
+    `$2EC0`-byte MFM buffer. Their `build_disk.py` already writes a byte-offset file table
+    (NZS: `'NZSF'` at `$400`), so most of the tooling exists. It only reads, so saving
+    would still need `RN_DiskIO` or a small track writer.
+  The rest of this section assumes `RN_DiskIO`.
 - **Only the enhanced loader changes.** Fork `original/src/loader.s` to
   `enhanced/src/loader.s` and change `LoadGame` only. `RN_DiskIO`, the boot block and
   `Stage2_Start` stay as they are. The stage-2 code is `$8FD` bytes of the `$A00` the boot
@@ -176,8 +190,37 @@ That removes the 362,496-byte limit on the image.
 - [ ] **A hard-drive or WHDLoad-style start** (optional, later). The enhanced disk keeps Rob
   Northen's loader; a separate start from a file could load the same game image and quit
   back to the OS.
-- [ ] **Save the hall of fame** to the disk or to a file (the loader's `RN_DiskIO` can
-  already write).
+- [ ] **Save the hall of fame to the disk** (needs the raw disk layout above). The table
+  is 6 arrays of 51 bytes at `$98E`-`$ABF` (`HofScoreHigh`, `HofScoreLow`, `HofNewFlag`,
+  `HofInitial1`-`3`; see `original/docs/HALLOFFAME.md`). Entries 0-49 are 300 bytes, so one
+  sector holds them.
+  - **Where.** Set aside a whole track (say the last, cylinder 79 side 1, sectors
+    1749-1759) and write the whole track. Amiga drives can only write whole tracks, so
+    this avoids reading the track back first. Keep the files away from it.
+  - **Record.** Magic `'IKHF'`, a version, a count of saves, a checksum, then the 300
+    bytes.
+  - **Loading.** The file table loads the save sector into a buffer at boot. After `Init`
+    has set up the default table, the game copies the saved one over it if the magic and
+    checksum are good; otherwise it keeps the defaults. A fresh disk is built with no valid
+    record, so it starts with Archer Maclean's table and its hidden message.
+  - **When to save.** After `EnterName` in `GS4_HallOfFame`, only when a new entry got into
+    the top 50. Not in the demo, or for `HofPlayer = $80`.
+  - **Before writing:**
+    - check CIA-A PRA bit 3 (`/WPRO`) and skip quietly if the disk is write-protected;
+    - read the save track first and check its magic, so a different disk in the drive is
+      never written over;
+    - stop the music and sound effects and put up a short "SAVING" message. Writing takes a
+      second or two with the motor on.
+  - **Memory.** `RN_DiskIO` (about 2 KB) has to be in the game, because the loader's copy is
+    overwritten by the screen at `$78000`. Writing also needs a `$32C6`-byte chip-RAM MFM
+    buffer. One idea is to borrow the back screen buffer while the hall of fame is shown:
+    blank or freeze the display, save, then redraw. Otherwise it is about 15 KB extra, which
+    only a 1 MB machine has to spare.
+  - **Testing.** `ikemu.py` doesn't emulate the drive, so the save routine needs a drive
+    model that can read and write MFM. Ghosts'n Goblins' `enhanced/tools/floppy.py` reads
+    MFM tracks and could be extended to take a write. Then test that it writes, reloads,
+    copes with a bad checksum and leaves a write-protected disk alone. Check on a real
+    A500 and A1200 too.
 - [ ] **Remove the copy-protection remnants:** the two disguised tests of
   `DiskCheckResult` (VBlank and `GS3_BoutOver`), `BumCopyTrap` and `DiskCheck`. They can
   never fire, and removing them frees room for new code (see above).
