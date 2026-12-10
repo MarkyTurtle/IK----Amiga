@@ -40,20 +40,34 @@
 		include	"src/game/init.s"		; Default high scores, Init, interrupt installation
 		include	"src/game/input.s"		; Keyboard and joysticks
 		include	"src/game/gfxsetup.s"		; ST picture conversion, mirrored fighter frames
-		include	"src/game/fight.s"		; State 1: the fight
-		include	"src/game/attract.s"		; State 8: title sequence and attract mode; work buffers
-		include	"src/game/rounds.s"		; States 6 and 3: pause mode, bout over, rounds, frame pacing, keyboard commands
-		include	"src/game/gamelogic.s"		; Game logic: status line, input, computer opponents, hits, score, judge
+		include	"src/game/fight.s"		; State 1: the fight; code messages and the BUM COPY trap
+		include	"src/game/attract.s"		; State 8: attract mode - the hidden fight and its echoes
+		include	"src/game/title.s"		; Title sequence: palettes, step table, copper bands, sparkles
+		include	"src/game/workbuffers.s"		; Work buffers used by the title effects
+		include	"src/game/title_steps.s"		; Title steps 3-31: fades, credits, the tile puzzle, the split, the help page
+		include	"src/game/rounds.s"		; States 6 and 3: pause mode, bout over, rounds, placing the fighters
+		include	"src/game/frame.s"		; Drawing a frame: draw order, frame pacing, screen swap
+		include	"src/game/keys.s"		; Keyboard commands and code words
+		include	"src/game/status.s"		; The status line: round, clock, speed, player icons
+		include	"src/game/control.s"		; Player input and computer opponents
+		include	"src/game/combat.s"		; Hit detection; fighter control, starting a game, random numbers
+		include	"src/game/score.s"		; Status-line text, points and score
+		include	"src/game/judge.s"		; The judge, his speech bubble and dust
 		include	"src/game/text.s"		; Text: messages, text renderer, colours, font
 		include	"src/game/fighters.s"		; Fighter drawing and animation
 		include	"src/game/halloffame.s"		; State 4: hall of fame
-		include	"src/game/effects.s"		; Erasing, shadows and their slant
+		include	"src/game/erase.s"		; Erasing, shadows and their slant
 		include	"src/game/bonus_balls.s"		; State 5: bonus round - balls
 		include	"src/game/bonus_bombs.s"		; State 7: bonus round - bombs
 		include	"src/game/music_player.s"		; Music player (see docs/MUSIC.md)
 		include	"src/game/music_data.s"		; Music data and samples (structured version: src/music/ik_music.s)
-		include	"src/game/module2.s"		; Second code block: scenery animation, background gags, sprite routines; German text
-		include	"src/game/gfx_data.s"		; Graphics data: tables and the three pictures
+		include	"src/game/scenery.s"		; Second code block: its variables; the sea - waves, sun reflection, shore, glints
+		include	"src/game/gags.s"		; Background gags, and the mask of what is in front of them
+		include	"src/game/german.s"		; German text
+		include	"src/game/sprites.s"		; Sprite routines for the gags and the bonus rounds
+		include	"src/game/gfx_data.s"		; Fixed-frame set-up, erase lists, sprite sheet
+		include	"src/game/protection.s"		; The disk check (never called; see docs/DISASSEMBLY.md)
+		include	"src/game/pictures.s"		; Title and arena pictures
 		include	"src/game/sfx_data.s"		; Sound effect tables and samples
 		include	"src/game/fighter_data.s"		; Fighter frame table, shadows and frames
 		include	"src/game/leftover.s"		; Leftover memory from the development machine

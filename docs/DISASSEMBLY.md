@@ -24,7 +24,7 @@ The companion documents are:
 |---|---|
 | Disk | decoded from the IPF; every sector's checksum is valid; it rebuilds byte-identical from source and data |
 | Boot block, loader | hand-commented source, byte-identical (`src/bootblock.s`, `src/loader.s`) |
-| Game image | `src/main.s` plus 24 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 10,019 instructions, 2,062 labels |
+| Game image | `src/main.s` plus 38 section files in `src/game/`, generated and byte-identical: 362,496 bytes, 10,019 instructions, 2,062 labels |
 | Named so far | every label (1,801 named by hand, the rest loop/exit names), 468 comment blocks, 155 commented lines; every routine that is called, and every entry of a code table, has a name and a comment box; "called from" lines on 228 routines |
 | Fully understood | start-up, interrupts and pause, display and copper, input, picture conversion, fighter drawing and mirroring, shadows, font and message printing, sound effects, music player and song, the game-state flow, the round clock and bonus-round selection, moves and animation, joystick mapping, computer opponents, hit detection and scoring, the bonus rounds, hall of fame and belts, keyboard commands and codes, the second code block, the title sequence and pause mode, the status line, the judge and his speech bubble, screen swapping and erasing, shadow slant |
 | Pointers | every address stored in a data table is a label (1,534), checked by assembling at a second address |
@@ -44,7 +44,7 @@ data/assets/gfx, audio      extracted assets
 src/bootblock.s             boot block              (hand-maintained)
 src/loader.s                stage 2 + RN_DiskIO     (hand-maintained)
 src/main.s                  the game: header + one include per section  (GENERATED)
-src/game/*.s                the 24 sections of the game                 (GENERATED)
+src/game/*.s                the 38 sections of the game                 (GENERATED)
 src/hardware.i              custom chip and CIA register names          (GENERATED)
 data/bin/*.bin              pictures, samples and fighter frames, pulled in with incbin
 src/music/ik_music.s        music player + song     (GENERATED - do not edit)
@@ -158,32 +158,49 @@ the repo root, so `include`/`incbin` paths are relative to it.
 |---|---|---|
 | `vars.s` | `$00600` | entry jump and game variables |
 | `mainloop.s` | `$00AC0` | start, soft restart, exception vectors, main loop |
-| `display.s` | `$00BF0` | copper lists, display set-up, VBlank |
+| `display.s` | `$00BF0` | copper lists, display set-up, VBlank, title VBlank |
 | `sound.s` | `$01228` | copper and audio interrupts, sound effects, music tick |
 | `init.s` | `$016F2` | default high scores, Init, interrupt installation |
 | `input.s` | `$01A48` | keyboard and joysticks |
 | `gfxsetup.s` | `$01BCA` | ST picture conversion, mirrored fighter frames |
-| `fight.s` | `$01E4A` | state 1: the fight |
-| `attract.s` | `$024AC` | state 8: title sequence and attract mode; work buffers |
-| `rounds.s` | `$05B42` | pause mode (6), bout over (3), placing, rounds, bonus selection, frame pacing and screen swap, keyboard commands |
-| `gamelogic.s` | `$06AD8` | status line, player input, computer opponents, range, hit checks, points and score, the judge |
+| `fight.s` | `$01E4A` | state 1: the fight; code messages and the BUM COPY trap |
+| `attract.s` | `$024AC` | state 8: attract mode, the hidden fight and its echoes |
+| `title.s` | `$02A1A` | title sequence: palettes, step table, copper bands, sparkles |
+| `workbuffers.s` | `$0312C` | work buffers used by the title effects (`dcb`) |
+| `title_steps.s` | `$04E20` | title steps 3-31: fades, credits, the tile puzzle, the split, the help page |
+| `rounds.s` | `$05B30` | pause mode (6), bout over (3), rounds, bonus selection, placing the fighters |
+| `frame.s` | `$0648C` | drawing a frame: draw order, frame pacing, screen swap |
+| `keys.s` | `$06674` | keyboard commands and code words |
+| `status.s` | `$06AD8` | the status line: round, clock, speed, player icons |
+| `control.s` | `$06D24` | player input and computer opponents |
+| `combat.s` | `$07666` | hit detection; also fighter control, starting a game, random numbers |
+| `score.s` | `$07C32` | status-line text, points and score |
+| `judge.s` | `$07E32` | the judge, his speech bubble and dust |
 | `text.s` | `$08324` | messages, `ShowMessage`, `DrawChar`, colours, font |
 | `fighters.s` | `$09366` | fighter drawing and animation |
 | `halloffame.s` | `$0A110` | state 4: hall of fame |
-| `effects.s` | `$0ADAE` | erasing last frame's sprites, shadows and their slant |
+| `erase.s` | `$0ADAE` | erasing last frame's sprites, shadows and their slant |
 | `bonus_balls.s` | `$0B706` | state 5: bonus round, balls |
 | `bonus_bombs.s` | `$0C5AC` | state 7: bonus round, bombs |
 | `music_player.s` | `$0D284` | music player |
 | `music_data.s` | `$0D5D4` | music data (structured version: `src/music/ik_music.s`) |
-| `module2.s` | `$187C8` | second code block: scenery animation, background gags, sprite and collision routines; German text |
-| `gfx_data.s` | `$1C18E` | graphics tables; the three pictures (`incbin`) |
+| `scenery.s` | `$187C8` | second code block: its variables; the sea (waves, sun reflection, shore, glints) |
+| `gags.s` | `$191F4` | background gags, and `SceneryMask` |
+| `german.s` | `$1B340` | German text |
+| `sprites.s` | `$1BAFE` | sprite and collision routines for the gags and bonus rounds |
+| `gfx_data.s` | `$1C18E` | `FixFrameTable` (unused), erase lists, sprite sheet (`incbin`) |
+| `protection.s` | `$2475C` | the disk check, never called (see "Oddities") |
+| `pictures.s` | `$248CA` | title and arena pictures (`incbin`) |
 | `sfx_data.s` | `$342CA` | sound-effect tables; samples (`incbin`) |
 | `fighter_data.s` | `$48220` | fighter frame table; shadows and frames (`incbin`) |
 | `leftover.s` | `$57810` | leftover memory from the development machine (`incbin`) |
 
-The split follows the code's structure only roughly. The boundaries are where one part of
-the game hands over to the next, and a file can still hold helpers used elsewhere: the
-caller headers show who uses what.
+The files have to follow the game's own memory order, or it would not rebuild
+byte-identical, so each one is a stretch of the image that does one job. Where the
+programmers put something away from the rest of its system, it stays there: `DefaultHof` is
+at the start of `init.s`, the German text sits in the second code block, and `combat.s`
+also holds `FighterControl`, `StartGame` and the random-number routines. The caller headers
+show who uses what.
 
 **To annotate, add to `main_ann.py`, then regenerate and run `build.sh`:**
 

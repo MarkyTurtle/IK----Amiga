@@ -1,7 +1,7 @@
 # IK+ scenery and the second code block
 
-The second code block (`$187C8`-`$1C18D`, `src/game/module2.s`) has three
-jobs:
+The second code block (`$187C8`-`$1C18D`: `src/game/scenery.s`, `gags.s`, `german.s` and
+`sprites.s`) has three jobs:
 
 * it brings the arena picture to life;
 * it runs the little background gags;

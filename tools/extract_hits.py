@@ -1,6 +1,6 @@
 """Draw the hit-detection data over the fighter frames.
 
-HitCheck (src/game/gamelogic.s) works in FighterX units (2 pixels), measured
+HitCheck (src/game/combat.s) works in FighterX units (2 pixels), measured
 from the fighter's X, forward for a fighter facing right:
   - attacks: AttackFrames ($74b0) = the striking frame of each AttackType,
     AttackReach ($74bb) = strike point, AttackWidth ($74cf) = tolerance,
