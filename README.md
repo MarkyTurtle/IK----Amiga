@@ -6,13 +6,14 @@ enhanced version of the game built from it.
 | | |
 |---|---|
 | [`original/`](original) | **The original disk, disassembled**: the boot block, Rob Northen's loader and the whole game as commented source that reassembles byte-identical to the disk (38 files, every routine named and commented, generated from `original/tools/main_ann.py`), the extracted pictures, fighter frames, sound effects and music, and the docs. [`original/docs/DISASSEMBLY.md`](original/docs/DISASSEMBLY.md) is the place to start |
-| [`enhanced/`](enhanced) | **The enhanced game** (in progress): a hand-edited copy of the original's source, on a disk with the original boot block and loader. So far the keyboard handshake works on any CPU; [`enhanced/TODO.md`](enhanced/TODO.md) is the plan, starting with fixes for the A1200 |
+| [`enhanced/`](enhanced) | **The enhanced game** (in progress): a hand-edited copy of the original's source, on a new raw disk booted by the 4489_byteloader from a file table. So far: the A1200 fixes (keyboard, restart, VBR, caches, AGA registers) and the new disk; [`enhanced/TODO.md`](enhanced/TODO.md) is the plan |
 | [`BUILDING.md`](BUILDING.md) | What to install, and how to build and check both |
 
 ```
 original/build.sh                    # the original disk, checked byte-identical
 enhanced/build.sh                    # -> enhanced/build/IK_enhanced.adf
-python3 enhanced/tools/test_boot.py  # boots the enhanced game in an emulator and checks it
+python3 enhanced/tools/test_disk.py  # boots the enhanced disk in an emulator, to the demo
+python3 enhanced/tools/test_boot.py  # runs the enhanced game on four CPUs and checks it
 ```
 
 GitHub Actions build both on every push (`.github/workflows/original.yml` and

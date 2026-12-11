@@ -49,6 +49,9 @@ jobs:
       - name: Build the enhanced disk
         run: enhanced/build.sh
 
+      - name: Disk test (the bootblock and byteloader, from DF0, DF1 and DF3, to the demo)
+        run: python3 enhanced/tools/test_disk.py
+
       - name: Boot test (68000, 68010, 68EC020, 68030)
         run: python3 enhanced/tools/test_boot.py
 
@@ -65,3 +68,4 @@ jobs:
           path: |
             enhanced/build/IK_enhanced.adf
             enhanced/build/test_boot_*.png
+            enhanced/build/test_disk.png

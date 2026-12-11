@@ -1,35 +1,115 @@
-"""Lay out the enhanced disk.
+"""Lay out the enhanced disk: a raw 880K disk with no file system.
 
-Usage: build_disk.py <bootblock.bin> <loader.bin> <main.bin> <out.adf>
+Usage: build_disk.py <boot.bin> <out.adf> <entry> <file>@<address> [<file>@<address> ...]
+       (an address is hex, $-prefixed or 0x-prefixed; <entry> likewise)
+       build_disk.py --table <adf>      prints a disk's file table
 
-The original loader reads exactly 708 sectors (sectors 100-807, 362,496 bytes) to $600, so the
-enhanced game image must fit in that: a shorter image is padded with zeros, a longer one is an
-error (growing it would mean changing the loader's sector count; see enhanced/TODO.md). The
-disk itself is made by original/tools/build_adf.py, the same way as the original: the decoy
-AmigaDOS file system, the boot block, the loader and the game image. Then this prints how the
-image compares with the original's.
+The disk (see src/boot.s):
+
+  $000-$3FF   the bootblock (boot.bin), its checksum worked out here
+  $400-$5FF   the file table: 'IKFT', version 1, count, the entry address, then per file
+              its offset on the disk, length, flags (0) and load address
+  SAVE_TRACK  one whole track kept free for saving the hall of fame (enhanced/TODO.md):
+              track 1 (cylinder 0, the lower head), $1600-$2BFF
+  the rest    the files, in the order given, each where the last one ended (a file never
+              straddles the save track: it goes after it)
+
+The bootblock loads every file to its address and jumps to the entry. Checked here: the
+bootblock is 1,024 bytes and starts 'DOS',0; the files fit on the disk and in the table; no
+two files overlap in memory; no file reaches the bootblock's loader, MFM buffer and stack
+($7C000-$7FFFF) or the vectors and system area below $400; load addresses are even.
 """
-import hashlib, os, subprocess, sys
+import hashlib, os, struct, sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ORIG = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'original')
-GAME_SIZE = 708 * 512
+DISK = 80 * 2 * 11 * 512                # 901,120 bytes
+TRACK = 11 * 512
+FT_OFFSET, FT_SIZE = 0x400, 512
+FT_MAX = (FT_SIZE - 16) // 16
+SAVE_TRACK = 1
+SAVE = (SAVE_TRACK * TRACK, (SAVE_TRACK + 1) * TRACK)
+FIRST = FT_OFFSET + FT_SIZE             # the first byte after the table
+BOOT_AREA = (0x7c000, 0x80000)          # the loader, its MFM buffer and stack while loading
+LOW = 0x400                             # below this: the vectors and what Kickstart keeps there
 
-boot, loader, main, out = sys.argv[1:5]
-img = open(main, 'rb').read()
-if len(img) > GAME_SIZE:
-    sys.exit(f'game image is {len(img)} bytes: {len(img) - GAME_SIZE} more than the loader reads '
-             f'({GAME_SIZE})')
-free = GAME_SIZE - len(img)
-img += bytes(free)
-padded = os.path.splitext(main)[0] + '_padded.bin'
-open(padded, 'wb').write(img)
-subprocess.run([sys.executable, '-I', os.path.join(ORIG, 'tools', 'build_adf.py'),
-                boot, loader, padded, out], check=True)
 
-orig_main = open(os.path.join(ORIG, 'data', 'main_0600.bin'), 'rb').read()
-diff = sum(a != b for a, b in zip(img, orig_main))
-sha = hashlib.sha1(open(out, 'rb').read()).hexdigest()
-print(f'game image: {len(img) - free} bytes (+{free} padding), {diff} bytes differ from the original')
-print(f'{out}: SHA-1 {sha}' + ('  (identical to the original disk)'
-      if open(out, 'rb').read() == open(os.path.join(ORIG, 'data', 'IK.adf'), 'rb').read() else ''))
+def bootsum(b):
+    """the bootblock checksum: the add-with-carry sum of its 256 longs, inverted"""
+    b = bytearray(b); b[4:8] = bytes(4); s = 0
+    for i in range(256):
+        s += struct.unpack_from('>I', b, i * 4)[0]
+        if s > 0xffffffff: s = (s & 0xffffffff) + 1
+    struct.pack_into('>I', b, 4, ~s & 0xffffffff)
+    return bytes(b)
+
+
+def bootsum_ok(b):
+    return bootsum(b) == bytes(b[:1024])
+
+
+def read_table(adf):
+    t = adf[FT_OFFSET:FT_OFFSET + FT_SIZE]
+    assert t[:4] == b'IKFT', 'no IKFT file table'
+    ver, n, entry = struct.unpack_from('>HHL', t, 4)
+    files = [struct.unpack_from('>LLLL', t, 16 + 16 * i) for i in range(n)]
+    return ver, entry, files                    # (offset, length, flags, address)
+
+
+def num(s):
+    return int(s[1:], 16) if s.startswith('$') else int(s, 0)
+
+
+def main():
+    if sys.argv[1] == '--table':
+        ver, entry, files = read_table(open(sys.argv[2], 'rb').read())
+        print(f'IKFT version {ver}, entry ${entry:x}')
+        for o, l, f, a in files:
+            print(f'  disk ${o:05x}-${o + l - 1:05x}  {l:7d} bytes -> ${a:05x}-${a + l - 1:05x}  flags {f}')
+        return
+    boot_path, out, entry = sys.argv[1], sys.argv[2], num(sys.argv[3])
+    files = []
+    for spec in sys.argv[4:]:
+        path, addr = spec.rsplit('@', 1)
+        files.append((path, num(addr), open(path, 'rb').read()))
+
+    boot = open(boot_path, 'rb').read()
+    if len(boot) != 1024 or boot[:4] != b'DOS\0':
+        sys.exit(f'{boot_path}: not a 1,024-byte bootblock starting DOS,0')
+    if len(files) > FT_MAX:
+        sys.exit(f'{len(files)} files: the table holds {FT_MAX}')
+
+    disk = bytearray(DISK)
+    disk[:1024] = bootsum(boot)
+    table = bytearray(FT_SIZE)
+    struct.pack_into('>4sHHLL', table, 0, b'IKFT', 1, len(files), entry, 0)
+    pos, placed = FIRST, []
+    for i, (path, addr, data) in enumerate(files):
+        n = len(data) + (len(data) & 1)              # (an even length: a word at a time)
+        if pos < SAVE[1] and pos + n > SAVE[0]:
+            pos = SAVE[1]                            # never across the save track
+        if pos + n > DISK:
+            sys.exit(f'{path}: does not fit on the disk ({pos + n - DISK} bytes over)')
+        if addr & 1:
+            sys.exit(f'{path}: load address ${addr:x} is odd')
+        end = addr + n
+        if addr < LOW:
+            sys.exit(f'{path}: ${addr:x} is below ${LOW:x}')
+        if addr < BOOT_AREA[1] and end > BOOT_AREA[0]:
+            sys.exit(f'{path}: ${addr:x}-${end - 1:x} runs into the loader at ${BOOT_AREA[0]:x}-${BOOT_AREA[1] - 1:x}')
+        for p2, a2, e2 in placed:
+            if addr < e2 and end > a2:
+                sys.exit(f'{path} and {p2} overlap in memory')
+        disk[pos:pos + len(data)] = data
+        struct.pack_into('>LLLL', table, 16 + 16 * i, pos, n, 0, addr)
+        placed.append((path, addr, end))
+        print(f'  {os.path.basename(path):12s} {n:7d} bytes  disk ${pos:05x}-${pos + n - 1:05x}  '
+              f'-> ${addr:05x}-${end - 1:05x}')
+        pos += n
+    disk[FT_OFFSET:FT_OFFSET + FT_SIZE] = table
+    open(out, 'wb').write(disk)
+    free = DISK - pos
+    print(f'{out}: {len(files)} file(s), entry ${entry:x}, {free} bytes free after the last file, '
+          f'save track {SAVE_TRACK}; SHA-1 {hashlib.sha1(disk).hexdigest()}')
+
+
+if __name__ == '__main__':
+    main()

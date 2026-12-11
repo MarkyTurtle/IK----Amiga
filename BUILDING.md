@@ -37,11 +37,12 @@ original's source, edit `original/tools/main_ann.py` and regenerate (see
 
 ```
 enhanced/build.sh                       # -> enhanced/build/IK_enhanced.adf
-python3 enhanced/tools/test_boot.py     # 68000 and 68EC020: title, demo, F1 start, a bout
+python3 enhanced/tools/test_disk.py     # boots the disk (from DF0, DF1, DF3) to the demo
+python3 enhanced/tools/test_boot.py     # 68000, 68010, 68EC020, 68030: title, demo, F1, a bout
 ```
 
-`enhanced/build.sh` assembles the original boot block and loader from `original/src` and the
-game from `enhanced/src/main.s`, then lays out the disk. Open `IK_enhanced.adf` in DF0 of an
+`enhanced/build.sh` assembles the enhanced bootblock (`enhanced/src/boot.s`) and the game
+from `enhanced/src/main.s`, then lays out the raw disk. Open `IK_enhanced.adf` in DF0 of an
 A500 or A1200, or write it to a floppy.
 
 ## GitHub Actions
@@ -50,5 +51,5 @@ A500 or A1200, or write it to a floppy.
 
 * **original**: `original/build.sh`; the ADF and the `dl.IK+` music module are kept as
   artifacts.
-* **enhanced**: `enhanced/build.sh` and `test_boot.py`; the ADF and the test's
-  screenshots are kept as artifacts.
+* **enhanced**: `enhanced/build.sh`, `test_disk.py`, `test_boot.py`, and the relocation
+  and alignment runs; the ADF and the tests' screenshots are kept as artifacts.
