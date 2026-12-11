@@ -128,13 +128,17 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   game; a 12,000-frame run with joystick play found nothing either. Code that never runs
   in those (the bonus rounds, pause) isn't covered.
 
-- [ ] **Alignment, everywhere.** (Now in CI for the enhanced build, 8,000 frames.) `original/tools/check_align.py` found no odd word or longword
-  access in 12,000 frames, but it didn't reach the bombs round or pause mode, and it can't
-  see code that never ran. Extend it to drive those states (and the code words), add it
-  to CI for both builds, and check every change with it. A 68000 needs aligned
-  accesses, and a 68020 or later is slower without them.
-- [ ] **`AudioInterrupt`'s delay** (13 reads of chip RAM before it touches channel 3) could
-  wait a raster line instead, like the keyboard fix.
+- [x] **Alignment, everywhere.** `original/tools/scenario.py` now drives a one-player
+  game through both bonus rounds (it holds `BoutsToBonus` at 2), pause mode, a code word,
+  a gag and FREZ. `check_align.py` runs it for 20,000 frames and finds no odd word or
+  longword access, in the original or the enhanced game (41 million checked). CI runs it
+  for both, and `check_reloc_run.py` uses the same scenario.
+- [x] **`AudioInterrupt`'s delay: left as it is.** It is 13 `move.l`s from chip RAM.
+  Those are bus cycles, so they are slower on a 68000 than on an A1200, but not
+  CPU-bound like the keyboard's `mulu`s. Its purpose isn't known for certain: it sits
+  between acknowledging the interrupt and reprogramming channel 3, which works either way.
+  Nothing has been seen to go wrong, so there is nothing to fix without a real machine to
+  show a fault.
 
 ## A raw disk, no AmigaDOS file system (planned)
 

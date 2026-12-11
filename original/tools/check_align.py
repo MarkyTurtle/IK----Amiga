@@ -3,7 +3,8 @@ the CPU makes through an address register (d16(An), (An), (An)+, -(An),
 d8(An,Xn)) for an odd address. Absolute accesses are checked statically by
 the generator's data. Usage: check_align.py <frames> [image]   (needs machine68k; image defaults to
 data/main_0600.bin, e.g. ../enhanced/build/main.bin for the enhanced game)
-Plays the title, the demo and bouts with joystick input; reports each
+Plays tools/scenario.py: the title, the demo, a one-player game with both bonus rounds,
+pause mode and FREZ; reports each
 instruction that touched an odd address. On a 68000 that would be an address
 error, so the original game should report none.
 """
@@ -11,6 +12,7 @@ import sys, runpy, capstone
 from capstone import m68k as M
 sys.path.insert(0,'tools')
 from ikemu import Amiga
+from scenario import play
 img=open(sys.argv[2] if len(sys.argv)>2 else 'data/main_0600.bin','rb').read()
 md=capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_BIG_ENDIAN|capstone.CS_MODE_M68K_000); md.detail=True
 NM=runpy.run_path('tools/main_ann.py')['NAMES']
@@ -20,6 +22,7 @@ def dec(pc):
     r=None
     if 0x600<=pc<0x600+len(img):
         for i in md.disasm(img[pc-0x600:pc-0x600+12],pc):
+            if i.id==0: break        # not a 68000 instruction (the enhanced game's movecs)
             mn=i.mnemonic; sz=mn.split('.')[-1] if '.' in mn else ''
             if sz in ('w','l') and not mn.startswith(('lea','pea','jmp','jsr','b','db','movea' if False else 'zz')):
                 ops=[]
@@ -57,9 +60,7 @@ def hook(pc):
         if ea&1: bad.setdefault(pc,(mn,ostr,hex(ea&0xffffff)))
 cpu.set_instr_hook_callback(hook)
 for f in range(int(sys.argv[1])):
-    if f%600==100: a.fire[1]=True
-    if f%600==104: a.fire[1]=False
-    if 2000<f<6000: a.joy[1]=[0,8,4,1,2,9,5][(f//37)%7]; a.fire[1]=(f//23)%3==0
+    play(a, f)
     a.run_frame(); states.add(a.mem.r8(0x678))
 print('frames',sys.argv[1],'checks',chk[0],'states',sorted(states),'instr seen',sum(1 for v in cache.values() if v),'misaligned:',len(bad))
 lab=lambda x: max(k for k in NM if k<=x)

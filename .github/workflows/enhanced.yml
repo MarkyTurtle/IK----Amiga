@@ -52,12 +52,12 @@ jobs:
       - name: Boot test (68000, 68010, 68EC020, 68030)
         run: python3 enhanced/tools/test_boot.py
 
-      - name: Run it at $600 and at $500 and compare (addresses written as numbers)
+      - name: Run it at $600 and at $500 and compare (addresses written as numbers, tools/scenario.py)
         run: python3 original/tools/check_reloc_run.py enhanced/build/main.bin enhanced/build/main_at_500.bin 20000
 
-      - name: No odd word or longword accesses (8,000 frames)
+      - name: No odd word or longword accesses (20,000 frames, tools/scenario.py)
         working-directory: original
-        run: python3 tools/check_align.py 8000 ../enhanced/build/main.bin
+        run: python3 tools/check_align.py 20000 ../enhanced/build/main.bin
 
       - uses: actions/upload-artifact@v4
         with:

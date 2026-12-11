@@ -44,13 +44,17 @@ jobs:
           python-version: '3.13'
 
       - name: Install the emulator for the relocation run
-        run: pip install machine68k pillow
+        run: pip install machine68k pillow capstone
 
       - name: Build and verify against the original
         run: original/build.sh
 
       - name: Run the game at $600 and at $500 and compare (finds addresses written as numbers)
         run: python3 original/tools/check_reloc_run.py original/build/main.bin original/build/main_at_500.bin 20000
+
+      - name: No odd word or longword accesses (20,000 frames, tools/scenario.py)
+        working-directory: original
+        run: python3 tools/check_align.py 20000
 
       - uses: actions/upload-artifact@v4
         with:

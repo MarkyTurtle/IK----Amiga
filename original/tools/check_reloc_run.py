@@ -13,7 +13,8 @@ builds:
 
 RandomWord's numbers depend on the memory around it (see run), so both runs get
 the same numbers from one generator instead. The two builds run in separate processes (machine68k has one CPU core per
-process). Inputs: F1 at frame 3400 (a one-player game) and some joystick moves.
+process). Inputs: tools/scenario.py (a one-player game, both bonus rounds, pause mode,
+FREZ).
 
 Usage: check_reloc_run.py <main at $600> <main at $500> [frames]
 """
@@ -27,6 +28,7 @@ RANDOM_TAIL = bytes.fromhex('02800000ffff4cdf01084e75')   # RandomWord: andi.l #
 def run(path, load, frames, dump=-1, out=None):
     sys.path.insert(0, HERE)
     from ikemu import Amiga
+    from scenario import play
     import machine68k as m
     img = open(path, 'rb').read()
     end = load + len(img)
@@ -49,11 +51,7 @@ def run(path, load, frames, dump=-1, out=None):
     a.cpu.set_instr_hook_callback(hook)
     lines = []
     for f in range(frames):
-        if f == 3400: a.keys.append(0x50)                 # F1: one-player game
-        if f == 3500: a.joy[0] = 8
-        if f == 3600: a.joy[0] = 4
-        if f == 3700: a.joy[0] = 0; a.fire[0] = True
-        if f == 3800: a.fire[0] = False
+        play(a, f, up)
         tr.clear()
         a.run_frame()
         if f == dump:

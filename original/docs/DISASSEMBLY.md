@@ -69,7 +69,8 @@ build.sh                    assemble everything and check it against the origina
    that every pointer in the data tables moved with it (see below).
 
 `tools/check_reloc_run.py build/main.bin build/main_at_500.bin [frames]` (needs
-`machine68k`) runs both builds in the emulator, with a one-player game, and checks they
+`machine68k`) runs both builds in the emulator through `tools/scenario.py` (a one-player
+game with both bonus rounds, pause mode and some codes), and checks they
 run the same code and draw the same screens frame by frame. `check_reloc.py` only sees the
 tables it is told about. This run finds a number in the code that is really an address,
 or a table entry written as a label that is really a number. Either kind breaks the game
@@ -353,12 +354,12 @@ Nothing in the code needs a 68000, but one thing depends on CPU speed. What was 
   start Kickstart 3 leaves them at their defaults (`FMODE` 0), so the display, built from
   OCS registers only, comes out as on an A500.
 - **Alignment.** Every word and longword access to an absolute address is to an even
-  address, and so is every word or longword data table. `tools/check_align.py` ran the game
-  for 12,000 frames (title, demo, bouts, the balls round, the hall of fame) and checked
-  23.6 million accesses through address registers: none was odd. On a 68000 an odd
-  access would cause an address error (and, here, a `SoftRestart`), so this is what a game
-  that works on an A500 would show. The bombs round and pause mode were not reached in
-  that run.
+  address, and so is every word or longword data table. `tools/check_align.py` runs the game
+  for 20,000 frames of `tools/scenario.py`. That covers the title, the demo, a one-player
+  game with both bonus rounds, pause mode, the hall of fame, a code word, a gag and FREZ.
+  It checks 41 million accesses through address registers, and none is odd. On a 68000 an
+  odd access would cause an address error (and, here, a `SoftRestart`), so this is what a
+  game that works on an A500 would show. CI runs it.
 - **Frame timing** comes from the VBlank (`WaitFrame` counts VBlanks) and the copper and
   audio interrupts, so a faster CPU doesn't speed the game up.
 - **Disk.** The boot block reads the loader with `trackdisk.device`; the loader times the
