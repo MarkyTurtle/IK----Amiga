@@ -89,10 +89,16 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
 
   Either way the delay becomes the same on every CPU. The `mulu.w` block goes, and
   `ReadJoysticks` can stay where it is.
-- [ ] **A proper exception frame in `VBlank_RestartGo`** (`$0108C`, F1/F2 start a game).
-  It pushes a 68000-style 6-byte frame and does `rte`; a 68010 or later also reads a format
-  word, from `$500`. Push a format-0 word on 68010+, or replace the `rte` with
-  `move.w #$2000,sr` and `jmp SoftRestart`.
+- [x] **A proper restart in `VBlank_RestartGo`** (`$0108C`, F1/F2 start a game). It
+  pushed a 68000-style 6-byte frame (SoftRestart, SR `$2000`) and did `rte`. A 68010 or
+  later also reads a format word, which came from `$500`. Now it sets SR to `$2000` and
+  jumps to `SoftRestart`, which is the same on every CPU (`src/game/display.s`).
+  The original mostly got away with it, by luck. For any format the CPU rejects, it takes a
+  format error, and the game points every exception vector (2-15) at `SoftRestart`, so it
+  ends up there anyway. But formats a 68020 accepts (`$1`, `$2`, `$9`, `$A`, `$B`) would
+  have it pop a longer frame of junk. In the emulator F1 still started the game with junk
+  at `$500`, because Musashi's 68EC020 lands on `SoftRestart` either way. So
+  `test_boot.py` only shows that the new restart works; it can't show the old one fail.
 - [ ] **Vectors through the VBR.** On a 68010 or later, read the VBR (`movec vbr,d0` in
   supervisor mode, after reading the CPU type from `AttnFlags` while the OS is still up) and install the game's interrupt
   and exception vectors relative to it, not at `$0`. That matters on machines where

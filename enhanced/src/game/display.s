@@ -349,9 +349,12 @@ VBlank_Restart:
 VBlank_RestartGo:
 		move.b  #$0,(InVBlank).w                          ; $0108c
 		movea.l #$500,a7                                  ; $01092
-		move.l  #SoftRestart,-(a7)                        ; $01098
-		move.w  #$2000,-(a7)                              ; $0109e  a 68000 frame: a 68020 also reads a format word, from $500
-		rte                                               ; $010a2
+	; ENHANCED: the original pushed a 68000 frame (PC, then SR $2000) and did rte.
+	; A 68010 or later also reads a format word, which came from whatever was at
+	; $500. Setting SR and jumping does the same on every CPU: supervisor mode,
+	; interrupts open again, and on to SoftRestart with the stack at $500.
+		move.w  #$2000,sr
+		jmp     (SoftRestart).l
 VBlank_State:
 		cmpi.b  #$8,(GameState).w                         ; $010a4
 		bne.w   VBlank_Game                               ; $010aa
