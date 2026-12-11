@@ -28,17 +28,27 @@ DefaultHof:
 ;-----------------------------------------------------------------------------
 Init:
 		nop                                               ; $017a0
-	; ENHANCED: put the vector base back at 0 on a 68010 or later, so the vectors
-	; the game writes at $0-$FF (the trap #0 below, then all the others) are the
-	; ones the CPU uses. Something before the game may have moved the VBR to fast
-	; RAM. The boot block's SuperState() means we are in supervisor mode here.
-	; movec is illegal on a 68000, whose vectors are always at 0: the
-	; illegal-instruction vector skips it there (InstallExceptionVectors then
-	; points that vector at SoftRestart like the rest).
-		move.l  #ZeroVBR_Illegal,($10).w
+	; ENHANCED: the vector base and the caches, on whatever CPU this is. The boot
+	; block's SuperState() means we are in supervisor mode here. Each movec below is
+	; illegal on the CPUs that lack that register, and SkipIllegal (the illegal-
+	; instruction vector, $10, for now) steps over it: so no CPU check is needed.
+	; InstallExceptionVectors later points $10 at SoftRestart like the rest.
+	;  - VBR back to 0 (68010+), so the vectors the game writes at $0-$FF (the trap
+	;    #0 below, then the rest) are the ones the CPU uses, even if something
+	;    before the game moved it to fast RAM. A 68000's are always at 0.
+	;  - 68020/030: clear the instruction cache (the loader has just written the
+	;    game where other code may have run) and keep it on; data cache off, so
+	;    the CPU never reads stale chip RAM the blitter or disk DMA has written.
+	;    A 68040/060 (bit 15 or 31 set in its CACR) is left as it is.
+		move.l  #SkipIllegal,($10).w
 		moveq   #0,d0
 		dc.w    $4e7b,$0801                               ; movec d0,vbr (68010+)
-ZeroVBR_Done:
+		dc.w    $4e7a,$0002                               ; movec cacr,d0 (68020+; d0 stays 0 before)
+		andi.l  #$80008000,d0
+		bne.b   Init_CachesDone                           ; a 68040/060: leave its caches alone
+		move.l  #$00000809,d0                             ; 68030 CD + CI + EI (a 68020 has only CI + EI)
+		dc.w    $4e7b,$0002                               ; movec d0,cacr (68020+)
+Init_CachesDone:
 		clr.l   -(a7)                                     ; $017a2
 		move.w  #$20,-(a7)                                ; $017a4
 		movea.l #$500,a0                                  ; $017a8
@@ -62,6 +72,12 @@ InitSupervisor:
 		movem.l d0-d7,(CUSTOM+COLOR00).l                  ; $017d0
 		movem.l d0-d7,(PaletteWork).l                     ; $017d8
 		jsr     (HardwareOff).l                           ; $017e0
+	; ENHANCED: the AGA display registers to the values an OCS game expects. A boot
+	; from the boot block leaves them like this already, but something run before
+	; (a launcher, a demo) might not. Harmless on OCS and ECS, which ignore them.
+		move.w  #$0000,(CUSTOM+$1fc).l                    ; FMODE: 16-bit fetches (AGA)
+		move.w  #$0c00,(CUSTOM+BPLCON3).l                 ; BPLCON3: default playfield/sprite colour banks
+		move.w  #$0011,(CUSTOM+$10c).l                    ; BPLCON4: no colour XOR, sprites from colour 16 (AGA)
 		clr.b   (MusicSlowFlag).w                         ; $017e6
 		cmpi.l  #$1010202,(WarmStartMagic).w              ; $017ea  already initialised? (survives a soft restart)
 		beq.w   Init_WarmStart                            ; $017f2

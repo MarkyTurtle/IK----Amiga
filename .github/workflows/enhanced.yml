@@ -49,7 +49,7 @@ jobs:
       - name: Build the enhanced disk
         run: enhanced/build.sh
 
-      - name: Boot test (68000 and 68EC020)
+      - name: Boot test (68000, 68010, 68EC020, 68030)
         run: python3 enhanced/tools/test_boot.py
 
       - name: Run it at $600 and at $500 and compare (addresses written as numbers)

@@ -62,9 +62,10 @@ InstallExceptionVectors_Loop:
 		rts                                               ; $00b30
 		dc.b	$4e,$71,$4e,$75,$4e,$75	; $00b32  nop, rts, rts: never reached
 
-; ENHANCED: a 68000 lands here from the movec above (68000 frame: SR, then PC)
-ZeroVBR_Illegal:
-		move.l  #ZeroVBR_Done,$2(a7)
+; ENHANCED: Init's movecs land here on a CPU without that register: skip the
+; 4-byte instruction (the PC is at 2(a7) in a 68000 frame and a 68010+ one)
+SkipIllegal:
+		addq.l  #$4,$2(a7)
 		rte
 
 ;-----------------------------------------------------------------------------

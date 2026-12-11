@@ -2,13 +2,15 @@
 
 Usage: python3 enhanced/tools/test_boot.py [main.bin]      (default enhanced/build/main.bin)
 
-For a 68000 and a 68EC020 (A1200) it runs the image from its entry and checks that:
+For a 68000, a 68010, a 68EC020 (A1200) and a 68030 it runs the image from its entry and checks that:
   - the title sequence starts (GameState 8);
   - the demo bout starts by itself (GameState 1, no human player);
   - F1 starts a one-player game (HumanControlled set) and the bout runs (the round clock
     counts down);
-  - the VBR is put back at 0 on a 68020 (the test moves it first), and a 68000 skips the
-    movec through its illegal-instruction vector;
+  - the VBR is put back at 0 on a 68010+ (the test moves it first), and a 68000 skips the
+    movec through its illegal-instruction vector; a 68020/030's instruction cache is on
+    (the test turns it off first);
+  - FMODE, BPLCON3 and BPLCON4 are set to OCS values (the test sets them to junk first);
   - each keyboard handshake waits for CIA-A timer B, loaded with at least 61 E clock
     ticks (86 us, what the keyboard needs);
 and saves a screenshot of each run in enhanced/build/. Exit status 1 if a check fails.
@@ -26,6 +28,7 @@ image = open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ENH, 'build', 'm
 N = {v: k for k, v in runpy.run_path(os.path.join(ORIG, 'tools', 'main_ann.py'))['NAMES'].items()}
 # the movec d0,vbr in Init (found by its bytes, with the moveq #0,d0 before it)
 MOVEC = 0x600 + image.find(bytes.fromhex('70004e7b0801')) + 2
+assert MOVEC > 0x600
 F1 = 0x50                                   # Amiga raw key code of F1
 
 failed = 0
@@ -34,11 +37,14 @@ def check(ok, what):
     print(f"  {'ok  ' if ok else 'FAIL'} {what}")
     failed += not ok
 
-for cpu in ('68000', '68EC020'):
+for cpu in ('68000', '68010', '68EC020', '68030'):
     print(f'{cpu}:')
     a = Amiga(image, cpu=cpu); a.start()
     if cpu != '68000':
         a.cpu.w_reg(m68k.Register.VBR, 0x00c00000)    # as if something moved it to slow/fast RAM
+        if cpu != '68010':
+            a.cpu.w_reg(m68k.Register.CACR, 0)         # and turned the instruction cache off
+    a.reg.update({0x1fc: 0x0003, 0x106: 0x0020, 0x10c: 0x00ff})   # AGA registers left set by something
     after = []          # the next instruction after the movec: movec+4, or the vector
     def hook(pc, last=[0]):
         if last[0] == MOVEC and len(after) < 1: after.append(pc)
@@ -63,6 +69,11 @@ for cpu in ('68000', '68EC020'):
     else:
         check(a.cpu.r_reg(m68k.Register.VBR) == 0 and after == [MOVEC + 4],
               'VBR set back to 0 (it was $C00000)')
+        if cpu != '68010':
+            check(a.cpu.r_reg(m68k.Register.CACR) & 1 == 1,
+                  f"instruction cache on (CACR ${a.cpu.r_reg(m68k.Register.CACR):x}; it was off)")
+    check((a.reg[0x1fc], a.reg[0x106], a.reg[0x10c]) == (0, 0x0c00, 0x0011),
+          'FMODE, BPLCON3 and BPLCON4 set to their OCS values (they were left set)')
     check(a.mem.r8(N['GameState']) == 1 and a.mem.r8(N['RoundClock']) < clock0,
           f"the bout runs (clock {clock0:x} -> {a.mem.r8(N['RoundClock']):x}, BCD)")
     # the keyboard handshake: KDAT held low until CIA-A timer B (one-shot) runs out

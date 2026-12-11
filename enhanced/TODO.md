@@ -99,23 +99,28 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   have it pop a longer frame of junk. In the emulator F1 still started the game with junk
   at `$500`, because Musashi's 68EC020 lands on `SoftRestart` either way. So
   `test_boot.py` only shows that the new restart works; it can't show the old one fail.
-- [x] **The vector base at 0.** The game writes its vectors at `$0`-`$FF`, starting with
-  `trap #0` at `$80` in `Init`. On a 68010 or later the CPU reads them from the VBR, so if
-  something before the game had moved it to fast RAM, the very first `trap` would go
-  astray. `Init` now sets the VBR back to 0 first (`src/game/init.s`). We are in
-  supervisor mode there, from the boot block's `SuperState()`. `movec` is illegal on a
-  68000, so the illegal-instruction vector (`$10`, briefly `ZeroVBR_Illegal`) skips it
-  there; a 68000's vectors are always at 0 anyway. This needs no CPU check.
-  `test_boot.py` moves the VBR to `$C00000` before starting a 68EC020, and checks it ends
-  up at 0 and that the 68000 takes the skip. Putting it back rather than writing the
-  vectors at the VBR keeps everything else as it is. Nothing in this game needs the vectors
-  in fast RAM.
-- [ ] **AGA registers to their OCS values** at start-up: `FMODE` (`$1FC`) = 0,
-  `BPLCON3` = `$0C00`, `BPLCON4` = `$0011`. A boot-block start leaves them like that
-  already, but a start from a launcher or another program might not.
-- [ ] **Caches.** Clear the CPU caches after the loader has read the game (with
-  `CacheClearU` while the OS is still up, or `CACR` directly), and turn the data cache off
-  on a 68030 or later, because the game writes to chip RAM while the custom chips read it.
+- [x] **The vector base at 0, and the caches.** Both done at the top of `Init`
+  (`src/game/init.s`), in supervisor mode from the boot block's `SuperState()`.
+  Each `movec` is illegal on CPUs without that register; the illegal-instruction vector
+  (`$10`, briefly `SkipIllegal`) steps over it, so no CPU check is needed.
+  - **VBR back to 0** (68010+). The game writes its vectors at `$0`-`$FF`, starting with
+    `trap #0` at `$80` straight after. If something before the game had moved the VBR to
+    fast RAM, the very first `trap` would go astray.
+  - **68020/030 caches.** `CACR` = `$0809`: the instruction cache cleared and on, since the
+    loader has just written the game where other code may have run; the data cache off
+    (68030), so the CPU never reads chip RAM that the blitter or disk DMA has changed under
+    it. A 68040/060 (bit 15 or 31 set in what it reads back) is left alone, because
+    turning its data cache off without pushing it first could lose data. A 68040 whose
+    caches are already off gets `$0809` too, which only touches its reserved bits.
+  - **Not done:** a proper 68040/060 path (`cpusha bc`, then caches as wanted), when there
+    is one to test on.
+  - **Tests.** `test_boot.py` runs a 68000, 68010, 68EC020 and 68030. It moves the VBR to
+    `$C00000` and turns the instruction cache off first, then checks both are put right,
+    and that the 68000 takes the skip.
+- [x] **AGA registers to their OCS values** in `InitSupervisor`, after `HardwareOff`:
+  `FMODE` = 0, `BPLCON3` = `$0C00`, `BPLCON4` = `$0011`. A boot from the boot block leaves
+  them like that already; something run before (a launcher) might not. OCS and ECS ignore
+  them. `test_boot.py` sets them to junk first and checks.
 - [ ] **32-bit clean pointers.** Check that no table keeps flags in the top byte of an
   address. The A1200's 68EC020 ignores those bits, but a 68030 or later doesn't.
 
