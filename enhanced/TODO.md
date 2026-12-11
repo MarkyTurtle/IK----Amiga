@@ -79,12 +79,10 @@ there.
   (see `DISASSEMBLY.md`), and it runs in CI for both builds. Code in the first 32 KB is
   reached with absolute short (`.w`) addresses, so whatever is reached that way must stay
   below `$8000`.
-- **The random numbers change with the layout.** `RandomWord` mixes in bytes read from up
-  to 32 KB either side of `Random`: code, data and the vectors. Any edit in that range
-  gives different numbers: the demo bouts and the computer's moves play out differently.
-  That is harmless, but it means two builds can't be compared frame by frame unless they
-  are given the same numbers, as `check_reloc_run.py` does. A layout-free generator would
-  make tests repeatable (see Other ideas).
+- **The random numbers used to change with the layout.** The original's `RandomWord`
+  mixes in bytes read from up to 32 KB either side of `Random`, so any edit there changed
+  how the demo bouts and the computer's moves played out. The enhanced game's no longer
+  does (see Other ideas).
 
 ## Fixes for newer machines (A1200 and up)
 
@@ -250,9 +248,14 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   `BuildMirroredFighters` writing 24 bytes past where `leftover.s` thought they ended,
   over the record. `MIRRORED_END` is fixed, and in the original the frames end 8 bytes
   short of `MaskRam` (`$66E17`).
-- [ ] **A random number generator that doesn't depend on the layout:** keep `RandomWord`'s
-  mix, but read from a fixed table (copied out of the original image) rather than the code
-  around `Random`. Its numbers would then stay the same as code moves.
+- [x] **A random number generator that doesn't depend on the layout.** `RandomWord`
+  (`combat.s`) read two bytes from memory: one up to 32 KB either side of `Random`, vectors
+  and variables included, then one near `Random`. A 16-bit xorshift (`RandomState`) gives
+  them instead; the counters, `FrameCounter`, the `mulu` and the mixing are as before.
+  Over a 3,500-frame run the spread of `Random`'s bytes is much like the original's
+  (both favour 0 and multiples of 64, from the `mulu`). The game at `$600` and at `$500`
+  now plays the same with its own numbers. CI's relocation run for the enhanced game uses
+  them (`RELOC_OWN_RANDOM=1`), where the original's still needs them forced.
 - [ ] **Small bugs:**
   - `SetCopperBands` writes the first band's WAIT twice, so every band is one line lower
     than intended;

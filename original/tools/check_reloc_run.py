@@ -12,7 +12,8 @@ builds:
     instruction that differs is printed with the instructions before it.
 
 RandomWord's numbers depend on the memory around it (see run), so both runs get
-the same numbers from one generator instead. The two builds run in separate processes (machine68k has one CPU core per
+the same numbers from one generator instead. With RELOC_OWN_RANDOM=1 they keep their
+own: the enhanced game's RandomWord no longer reads memory, so it passes that way too. The two builds run in separate processes (machine68k has one CPU core per
 process). Inputs: tools/scenario.py (a one-player game, both bonus rounds, pause mode,
 FREZ).
 
@@ -43,6 +44,8 @@ def run(path, load, frames, dump=-1, out=None):
     i = img.find(RANDOM_TAIL)
     assert i >= 0 and img.find(RANDOM_TAIL, i + 1) < 0, 'RandomWord not found'
     rnd_pc, seed = load + i + 6, [12345]
+    if os.environ.get('RELOC_OWN_RANDOM'):    # the game's own numbers (the enhanced game's
+        rnd_pc = -1                           # don't depend on the layout)
     D0 = m.Register.D0
     def hook(pc):
         tr.append(pc + up if load <= pc < end else pc)

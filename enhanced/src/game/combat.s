@@ -210,7 +210,7 @@ Random:
 ;-----------------------------------------------------------------------------
 ; RandomWord - 16-bit pseudo-random number from three counters, the
 ; code bytes of Random itself and FrameCounter; Random keeps the low
-; byte
+; byte (ENHANCED: a xorshift instead of the code bytes; see below)
 ;-----------------------------------------------------------------------------
 ; Called from Random, SparkleRandom
 RandomWord:
@@ -219,13 +219,29 @@ RandomWord:
 		addi.w  #$1b1,(RandomSeed1).w                     ; $07872
 		addi.w  #$23b,(RandomSeed2).w                     ; $07878
 		addi.w  #$2b3,(RandomSeed3).w                     ; $0787e
-		clr.l   d0                                        ; $07884
-		move.w  (RandomIndex).w,d0                        ; $07886
-		lea.l   (Random).w,a0                             ; $0788a
-		move.b  (a0,d0.w),d0                              ; $0788e
-		add.b   (FrameCounter).w,d0                       ; $07892
-		move.b  $64(a0,d0.w),d3                           ; $07896
-		eor.b   d3,d0                                     ; $0789a
+	; ENHANCED: the two bytes the original read from memory (the byte at
+	; Random+RandomIndex, signed: anywhere from 32 KB below Random to 32 KB
+	; above, vectors and variables included; then one at Random+$64+that)
+	; come from a 16-bit xorshift instead (x ^= x<<7, x ^= x>>9, x ^= x<<8:
+	; all 65,535 non-zero values in turn). The original's numbers changed
+	; whenever code or data moved; these don't. The rest is as before.
+		move.w  (RandomState).l,d0
+		move.w  d0,d3
+		lsl.w   #7,d3
+		eor.w   d3,d0
+		move.w  d0,d3
+		lsr.w   #8,d3
+		lsr.w   #1,d3
+		eor.w   d3,d0
+		move.w  d0,d3
+		lsl.w   #8,d3
+		eor.w   d3,d0
+		move.w  d0,(RandomState).l
+		move.w  d0,d3
+		lsr.w   #8,d3                                     ; the second byte
+		andi.l  #$ff,d0                                   ; the first
+		add.b   (FrameCounter).w,d0
+		eor.b   d3,d0
 		sub.b   (RandomIndex).w,d0                        ; $0789c
 		mulu.w  (RandomSeed1).w,d0                        ; $078a0
 		add.w   (RandomSeed2).w,d0                        ; $078a4
@@ -234,6 +250,10 @@ RandomWord:
 		andi.l  #$ffff,d0                                 ; $078ae
 		movem.l (a7)+,d3/a0                               ; $078b4
 		rts                                               ; $078b8
+
+; ENHANCED: the xorshift's state (never 0)
+RandomState:
+		dc.w	$ace1
 
 ;-----------------------------------------------------------------------------
 ; HitPairs / HitPairVictim - attacker and victim of the six pairs.

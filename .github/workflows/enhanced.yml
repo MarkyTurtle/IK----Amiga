@@ -56,7 +56,7 @@ jobs:
         run: python3 enhanced/tools/test_boot.py
 
       - name: Run it at $600 and at $500 and compare (addresses written as numbers, tools/scenario.py)
-        run: python3 original/tools/check_reloc_run.py enhanced/build/main.bin enhanced/build/main_at_500.bin 20000
+        run: RELOC_OWN_RANDOM=1 python3 original/tools/check_reloc_run.py enhanced/build/main.bin enhanced/build/main_at_500.bin 20000
 
       - name: No odd word or longword accesses (20,000 frames, tools/scenario.py)
         working-directory: original
