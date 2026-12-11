@@ -6,7 +6,7 @@ enhanced version of the game built from it.
 | | |
 |---|---|
 | [`original/`](original) | **The original disk, disassembled**: the boot block, Rob Northen's loader and the whole game as commented source that reassembles byte-identical to the disk (38 files, every routine named and commented, generated from `original/tools/main_ann.py`), the extracted pictures, fighter frames, sound effects and music, and the docs. [`original/docs/DISASSEMBLY.md`](original/docs/DISASSEMBLY.md) is the place to start |
-| [`enhanced/`](enhanced) | **The enhanced game** (in progress): a hand-edited copy of the original's source, on a new raw disk booted by the 4489_byteloader from a file table. So far: the A1200 fixes (keyboard, restart, VBR, caches, AGA registers) and the new disk; [`enhanced/TODO.md`](enhanced/TODO.md) is the plan |
+| [`enhanced/`](enhanced) | **The enhanced game** (in progress): a hand-edited copy of the original's source, on a new raw disk booted by the 4489_byteloader from a file table. So far: the A1200 fixes (keyboard, restart, VBR, caches, AGA registers), the new disk, and the hall of fame saved to it; [`enhanced/TODO.md`](enhanced/TODO.md) is the plan |
 | [`BUILDING.md`](BUILDING.md) | What to install, and how to build and check both |
 
 ```
