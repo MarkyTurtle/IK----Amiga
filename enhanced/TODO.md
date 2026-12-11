@@ -256,10 +256,9 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   (both favour 0 and multiples of 64, from the `mulu`). The game at `$600` and at `$500`
   now plays the same with its own numbers. CI's relocation run for the enhanced game uses
   them (`RELOC_OWN_RANDOM=1`), where the original's still needs them forced.
-- [ ] **Small bugs:**
-  - `SetCopperBands` writes the first band's WAIT twice, so every band is one line lower
-    than intended;
-  - the music player copies `+$3E`, the next channel block's first word, into `CH_SPARE`
-    on every note (for channel 3 that is the word after the last block).
-
-  Both are harmless, but easy to fix.
+- [x] **Two small bugs fixed** (both harmless):
+  - `SetCopperBands` wrote the first band's WAIT twice, so every band was one line lower
+    than `CopperBandLine+$34`; the first write is gone;
+  - the music player copied `+$3E`, the next channel block's first word, into the unused
+    `CH_SPARE` on every note and rest (for channel 3, the word after the last block); both
+    copies are gone.

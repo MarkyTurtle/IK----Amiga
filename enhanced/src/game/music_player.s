@@ -201,7 +201,8 @@ MC_NextWord:
 		subq.w  #$1,CH_FRAMES(a0)                         ; $0d462  (this frame counts)
 		move.l  a1,CH_STREAM(a0)                          ; $0d466  save the stream position
 		move.l  CH_ENVELOPE(a0),CH_ENVPOS(a0)             ; $0d46a  restart the envelope
-		move.w  CH_SIZE(a0),CH_SPARE(a0)                  ; $0d470  (+$3c = +$3e, unused)
+	; ENHANCED: removed a copy of +$3E (the next channel block's first word,
+	; or past the last block for channel 3) into the unused CH_SPARE
 		tst.w   CH_VIBRATO(a0)                            ; $0d476  vibrato on?
 		beq.w   MC_NoteStart                              ; $0d47a
 		move.w  #$1,CH_VIBRATO(a0)                        ; $0d47e  restart it at state 1
@@ -222,7 +223,7 @@ MCmd_Rest:
 		subq.w  #$1,CH_FRAMES(a0)                         ; $0d49e
 		move.l  a1,CH_STREAM(a0)                          ; $0d4a2  save the stream position
 		move.l  CH_ENVELOPE(a0),CH_ENVPOS(a0)             ; $0d4a6
-		move.w  CH_SIZE(a0),CH_SPARE(a0)                  ; $0d4ac
+	; ENHANCED: the copy into CH_SPARE removed, as in MC_Note
 		move.w  #$0,AC_VOL(a2)                            ; $0d4b2  silent
 		move.l  #SilentEnvelope,CH_ENVPOS(a0)             ; $0d4b8  envelope = silence
 		rts                                               ; $0d4c0

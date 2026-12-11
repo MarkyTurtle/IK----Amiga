@@ -226,17 +226,17 @@ CopperTitleOn:
 
 ;-----------------------------------------------------------------------------
 ; SetCopperBands - write the ten band WAIT lines of CopperLogoBands from
-; CopperBandLine + $34, one line apart. The first value is written to
-; CopperLogoBands+$2c twice, so every band ends up one line lower
-; than intended (no visible difference).
+; CopperBandLine + $34, one line apart. (ENHANCED: the original wrote
+; the first value to CopperLogoBands+$2c twice, so every band ended up
+; one line lower than intended.)
 ;-----------------------------------------------------------------------------
 ; Called from CopperTitleOn, TStep01_CopperSetup
 SetCopperBands:
 		move.w  (CopperBandLine).w,d0                     ; $02cd0
 		lsl.w   #$8,d0                                    ; $02cd4
 		addi.w  #$3401,d0                                 ; $02cd6
-		move.w  d0,(CopperLogoBands+$2c).l                ; $02cda
-		addi.w  #$100,d0                                  ; $02ce0
+	; ENHANCED: the original wrote the first band's WAIT twice (+1 line the
+	; second time), which put every band a line lower than CopperBandLine+$34
 		move.w  d0,(CopperLogoBands+$2c).l                ; $02ce4
 		addi.w  #$100,d0                                  ; $02cea
 		move.w  d0,(CopperLogoBands+$50).l                ; $02cee
