@@ -17,10 +17,15 @@
 ;   +$00  'IKFT'
 ;   +$04  version.w (1), count.w (up to FT_MAX)
 ;   +$08  the entry address: jmp here, with a0 = it, when every file is loaded
-;   +$0C  0
-;   +$10  per file, 16 bytes: offset on the disk, length in bytes, flags (bit 0:
-;         no data on the disk, clear `length` bytes instead), load address
-;         (in the order movem.l reads them into d0-d2/a0)
+;   +$0C  where to write the drive booted from (a long, 0-3), or 0 for nowhere:
+;         the game reads its own saves from that drive
+;   +$10  per file, 16 bytes: offset on the disk, length in bytes, flags, load
+;         address (in the order movem.l reads them into d0-d2/a0). Flags:
+;           bit 0: no data on the disk, clear `length` bytes instead
+;           bit 1: may fail: one try (the byteloader's own 8 retries), and if
+;                  that fails, clear `length` bytes instead. For the hall of
+;                  fame's save, which a write cut short could have spoilt: the
+;                  game must still boot.
 ;
 ; Steps:
 ;   1. while Kickstart is intact (a6 = ExecBase, a1 = the boot IORequest): find
@@ -113,18 +118,23 @@ Loader:
         move.l  #FT_OFFSET,d0                   ; the file table
         move.l  #FT_SIZE,d1
         lea     FILE_TABLE,a0
-        bsr.b   LoadIt
+        bsr.w   LoadIt
         lea     FILE_TABLE,a4
         cmpi.l  #'IKFT',(a4)
         bne.b   .bad
         move.w  6(a4),d5                        ; count
         lea     16(a4),a4                       ; the first entry
         bra.b   .more
-.file:  movem.l (a4)+,d0-d1/a0/d2               ; offset, length, address, flags
+.file:  movem.l (a4)+,d0-d2/a0                  ; offset, length, flags, address
         btst    #0,d2
         bne.b   .clear
-        bsr.b   LoadIt
+        btst    #1,d2
+        bne.b   .once
+        bsr.w   LoadIt
         bra.b   .more
+.once:  bsr.w   LoadOnce                        ; one try (the save)
+        tst.l   d7
+        beq.b   .more
 .clear: lsr.l   #1,d1                           ; (lengths are even)
         bra.b   .zend
 .zero:  clr.w   (a0)+
@@ -141,7 +151,11 @@ Loader:
 .spr:   clr.l   (a0)
         addq.w  #8,a0
         dbra    d0,.spr
-        move.w  #$c020,CUSTOM+INTENA            ; INTEN + VERTB (the CPU mask is still 7)
+        move.l  FILE_TABLE+12,d0                ; where the game wants the boot drive
+        beq.b   .nodrv
+        movea.l d0,a0
+        move.l  BootDrive(pc),(a0)
+.nodrv: move.w  #$c020,CUSTOM+INTENA            ; INTEN + VERTB (the CPU mask is still 7)
         lea     STACK,a7
         movea.l FILE_TABLE+8,a0                 ; the entry: jmp (a0), a0 = it
         jmp     (a0)
@@ -151,12 +165,7 @@ Loader:
 ; LoadIt - d0 = offset, d1 = length, a0 = destination: the byteloader, tried
 ; until it works. Keeps a0-a5 and d5.
 LoadIt: moveq   #0,d6                           ; failures
-.try:   movem.l d0-d1/d5-d6/a0-a5,-(a7)
-        move.l  BootDrive(pc),d2                ; the drive booted from
-        lea     MFM_BUF,a1
-        bsr.w   ByteLoader
-        move.l  d0,d7
-        movem.l (a7)+,d0-d1/d5-d6/a0-a5
+.try:   bsr.b   LoadOnce
         tst.l   d7
         beq.b   .ok
         addq.w  #1,d6                           ; after 8 failures: red while trying
@@ -165,6 +174,16 @@ LoadIt: moveq   #0,d6                           ; failures
         move.w  #$f00,CUSTOM+COLOR00
         bra.b   .try
 .ok:    rts
+
+; LoadOnce - the byteloader once: d7 = 0 if it worked. Keeps d0-d1, d5-d6, a0-a5.
+LoadOnce:
+        movem.l d0-d1/d5-d6/a0-a5,-(a7)
+        move.l  BootDrive(pc),d2                ; the drive booted from
+        lea     MFM_BUF,a1
+        bsr.w   ByteLoader
+        move.l  d0,d7
+        movem.l (a7)+,d0-d1/d5-d6/a0-a5
+        rts
 
 BootDrive:      dc.l    0                       ; 0-3 (set before the loader is copied)
 

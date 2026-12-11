@@ -30,7 +30,7 @@ Zealand Story projects). Every hand edit is marked `ENHANCED` in a comment. `ori
 
 The original loader's limit (708 sectors, 362,496 bytes) has gone with the new disk. The
 limit now is memory, and on a 512K machine it is tight. The game image starts at `$600`;
-the mirrored fighter frames follow it (`$F5E0` bytes from `FighterFrameTable+$F600`); then
+the mirrored fighter frames follow it (`$F5F8` bytes from `FighterFrameTable+$F600`); then
 `MaskRam`, four one-plane masks used up to `MaskRam+$7F5B`; then the screens at `$70000`.
 In the original there were 32 bytes between the mirrored frames and `MaskRam`, and
 `$6ED7C-$6FFFF` (4,740 bytes) after it. A run of `scenario.py` touches nothing else
@@ -203,48 +203,46 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
 - [ ] **A hard-drive or WHDLoad-style start** (optional, later). The enhanced disk keeps Rob
   Northen's loader; a separate start from a file could load the same game image and quit
   back to the OS.
-- [ ] **Save the hall of fame to the disk** (the raw disk is done, with track 1 kept for it). The table
-  is 6 arrays of 51 bytes at `$98E`-`$ABF` (`HofScoreHigh`, `HofScoreLow`, `HofNewFlag`,
-  `HofInitial1`-`3`; see `original/docs/HALLOFFAME.md`). Entries 0-49 are 300 bytes, so one
-  sector holds them.
-  - **Reuse R-Type's save.** The R-Type enhanced disk already does this:
-    - `SaveHighScores` in `r-type---amiga/enhanced/src/disk.s` reads the track with the
-      byteloader, which leaves all 11 sectors decoded in its buffer. It puts the new table
-      in its block and MFM-encodes the whole track again, with a 700-word gap before
-      sector 0 for the wrap-round. Then it selects the drive, waits for `/RDY`, skips the
-      write on `/WPRO` and writes the track with `DSKLEN` bit 14.
-    - `WritingFloppy` in its `tools/test_disk.py` extends `floppy.py` to take a write DMA.
-      It checks the written MFM (no adjacent 1 bits, header and data checksums, sector
-      info) and puts the sectors back into the ADF. The test then reloads them.
-    IK+ would use the same two, minus the OFS block checksum, because the disk is raw. So
-    the byteloader is the better choice of loader (see above).
-  - **Where.** Track 1 (cylinder 0, the lower head; `$1600-$2BFF`), which `build_disk.py`
-    already keeps free. R-Type writes with no write precompensation (`ADKCON` `$9100`),
-    which is safe on the outer cylinders, below 40.
-  - **Record.** Magic `'IKHF'`, a version, a count of saves, a checksum, then the 300
-    bytes.
-  - **Loading.** The file table loads the save sector into a buffer at boot. After `Init`
-    has set up the default table, the game copies the saved one over it if the magic and
-    checksum are good; otherwise it keeps the defaults. A fresh disk is built with no valid
-    record, so it starts with Archer Maclean's table and its hidden message.
-  - **When to save.** After `EnterName` in `GS4_HallOfFame`, only when a new entry got into
-    the top 50. Not in the demo, or for `HofPlayer = $80`.
-  - **Before writing:**
-    - check CIA-A PRA bit 3 (`/WPRO`) and skip quietly if the disk is write-protected;
-    - read the save track first and check its magic, so a different disk in the drive is
-      never written over;
-    - stop the music and sound effects and put up a short "SAVING" message. Writing takes a
-      second or two with the motor on.
-  - **Memory.** The reader and writer have to be in the game, because the loader's copy is
-    overwritten by the screen at `$78000`. That is the byteloader (about 400 bytes) and the
-    encoder (a few hundred) with R-Type's approach, or `RN_DiskIO` (about 2 KB). Writing also
-    needs a chip-RAM buffer for the encoded track, about 13 KB. One idea is to borrow the back screen buffer while the hall of fame is shown:
-    blank or freeze the display, save, then redraw. Otherwise it is about 15 KB extra, which
-    only a 1 MB machine has to spare.
-  - **Testing.** `tools/ikfloppy.py` is `floppy.py` on `ikemu`; R-Type's `WritingFloppy`
-    can be added to it the same way.
-    Test that it writes, reloads, copes with a bad checksum and leaves a write-protected
-    disk alone. Check on a real A500 and A1200 too.
+- [x] **The hall of fame is kept on the disk** (`src/game/hofsave.s`).
+  - **The record:** the first sector of track 1 (`$1600`), which `build_disk.py` keeps
+    free. It holds `'IKHF'`, version 1, a count of saves, a checksum (`HofChecksum`), and
+    the whole table: six 51-byte arrays, 306 bytes from `HofScoreHigh`.
+  - **Loading:** the file table loads the sector to `HofLoaded` (= `MaskRam`, unused until
+    the game first draws). It is flagged "may fail": one try, then cleared, so a track
+    spoilt by a cut-off write can't stop the boot. `InitSupervisor` makes the default table
+    as before, then `HofLoadSaved` copies a good record over it and clears the "new"
+    flags. A new disk has zeros there, so it starts with Archer Maclean's table and its
+    hidden message.
+  - **Saving:** `GS4_HallOfFame` calls `HofSave` after `EnterName`, so only when a new
+    entry got in. It is R-Type's `SaveHighScores` without the file system:
+    - interrupts off and the sound turned down while the drive runs;
+    - the byteloader (its own copy in the game, about 400 bytes) reads track 1, which
+      leaves the 11 sectors decoded in its buffer;
+    - if sector 0 is zeros or a record (otherwise it is someone else's disk), the record
+      goes in, the track is MFM-encoded again and written: no precompensation (cylinder
+      0), a 700-word gap, skipped if `/WPRO` says the disk is write-protected;
+    - the drive is the one booted from (`BootDrive`: the bootblock writes it where the
+      file table says);
+    - its buffers are in `MaskRam` (MFM buffer, then the encoded track at `+$3000`), which
+      is cleared afterwards as `ClearMaskBuffer` would leave it.
+    The game grew by 1,068 bytes.
+  - **Tests** (`test_disk.py`, with `ikfloppy.py` taking writes as R-Type's `WritingFloppy`
+    did):
+    - a new disk gives the default table, and `HofSave` writes a well-formed track 1
+      (every sector's MFM and checksums checked) with the record in sector 0;
+    - booting that disk gives the saved table, and saving again counts 2;
+    - nothing is written to a write-protected disk or over someone else's sector;
+    - a bad checksum or an unreadable track 1 gives the default table, and the game still
+      boots;
+    - from DF1 the save goes to DF1;
+    - a real one-player game (its score held at 999,900) goes into the hall of fame and is
+      saved through `GS4_HallOfFame`.
+  - **On a real machine:** worth checking the write on an A500 and an A1200, a
+    write-protected disk, and a disk swapped for another before the save.
+- [x] **The mirrored frames are `$F5F8` bytes, not `$F5E0`.** The save's first test found
+  `BuildMirroredFighters` writing 24 bytes past where `leftover.s` thought they ended,
+  over the record. `MIRRORED_END` is fixed, and in the original the frames end 8 bytes
+  short of `MaskRam` (`$66E17`).
 - [ ] **Remove the copy-protection remnants:** the two disguised tests of
   `DiskCheckResult` (VBlank and `GS3_BoutOver`), `BumCopyTrap` and `DiskCheck`. They can
   never fire, and removing them frees room for new code (see above).

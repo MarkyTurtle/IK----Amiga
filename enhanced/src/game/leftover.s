@@ -13,13 +13,14 @@
 ; new code. The loader's zero padding (enhanced/tools/build_disk.py) fills the
 ; rest of what it reads.
 ;
-; The mirrored frames take $F5E0 bytes from FighterFrameTableMirrored
-; ($57820-$66DFF in the original); MaskRam follows them (below).
+; The mirrored frames take $F5F8 bytes from FighterFrameTableMirrored (the last
+; byte BuildMirroredFighters writes; 8 bytes short of MaskRam in the original)
+; ($57820-$66E17 in the original); MaskRam follows them (below).
 
 LeftoverMemory:
 ; the code finds a mirrored frame at its frame's address + $F600 (gfxsetup.s)
 FighterFrameTableMirrored		equ	FighterFrameTable+$f600	; $57820
-MIRRORED_END				equ	FighterFrameTableMirrored+$f5e0
+MIRRORED_END				equ	FighterFrameTableMirrored+$f5f8
 
 	iflt	FighterFrameTableMirrored-LeftoverMemory
 	fail	"the mirrored fighter frames would overlap the end of the image"

@@ -13,3 +13,9 @@ def symbols(path=LST):
         if m:
             out[m.group(2)] = int(m.group(1), 16)
     return out
+
+
+if __name__ == '__main__':
+    import sys
+    s = symbols()
+    print(' '.join('0x%x' % s[n] for n in sys.argv[1:]))

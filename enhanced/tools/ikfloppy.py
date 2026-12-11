@@ -10,7 +10,10 @@ tools/floppy.py (written for Unicorn), on ikemu's chip-register hooks instead.
   CIA-A PRA ($BFE001), read: /RDY (bit 5: the motor is on), /TRK0 (bit 4), /WPRO (bit 3),
       /CHNG (bit 2), for the selected drive; the fire buttons as ikemu has them
   DSKLEN ($DFF024): two writes with bit 15 start the DMA: the track's MFM words, from the word
-      after a $4489, to DSKPT ($DFF020); then DSKBLK (bit 1) in INTREQR
+      after a $4489, to DSKPT ($DFF020); then DSKBLK (bit 1) in INTREQR. With bit 14 as well,
+      a write (R-Type's WritingFloppy): the words from DSKPT are decoded, every sector after
+      a $4489 sync checked (no two 1 bits in a row, header and data checksums, sector info)
+      and put into the ADF; writes lists them. Not on a write-protected disk (/WPRO low).
   VHPOSR: ikemu's (the line moves on between the slices of a frame), so the byteloader's
       waits take about as long as on a real machine
 
@@ -66,9 +69,13 @@ def sector_words(track, sector, data):
 
 class DiskAmiga(Amiga):
     """ikemu's Amiga with a drive (unit 0-3) holding adf. Other drives are empty."""
-    def __init__(self, adf, unit=0, random_start=False, seed=1, cpu='68000'):
+    def __init__(self, adf, unit=0, random_start=False, seed=1, cpu='68000', protected=False,
+                 bad_tracks=()):
         super().__init__(b'', cpu=cpu)
-        self.adf, self.unit = adf, unit
+        self.adf, self.unit = bytearray(adf), unit
+        self.protected = protected
+        self.bad_tracks = set(bad_tracks)       # tracks whose data checksums are wrong
+        self.writes = []                        # (track, [sectors]) for each write
         self.cyl, self.side, self.sel, self.motor, self.prb = 0, 0, False, False, 0xFF
         self.random_start, self.rnd = random_start, random.Random(seed)
         self.armed = False
@@ -82,6 +89,9 @@ class DiskAmiga(Amiga):
             for s in range(11):
                 off = (t * 11 + s) * 512
                 w += sector_words(t, s, self.adf[off:off + 512])
+            if t in self.bad_tracks:
+                for k in range(11):                         # spoil each data checksum
+                    w[k * SECTOR_WORDS + 4 + 24] ^= 0x1111
             self.cache[t] = w + [0xAAAA] * GAP_WORDS
         return self.cache[t]
 
@@ -102,6 +112,7 @@ class DiskAmiga(Amiga):
             st = 0x3C
             if self.sel and self.motor: st &= ~0x20
             if self.sel and self.cyl == 0: st &= ~0x10
+            if self.sel and self.protected: st &= ~0x08
             v = (v & 0xC3) | st
         return v
 
@@ -116,6 +127,19 @@ class DiskAmiga(Amiga):
             return                                               # not spinning: no data
         n = v & 0x3FFF
         ptr = (self.reg.get(0x020, 0) << 16 | self.reg.get(0x022, 0)) & 0x1FFFFE
+        if v & 0x4000:                                           # a write
+            if self.protected:
+                return
+            t = self.cyl * 2 + self.side
+            got = self.decode(struct.unpack('>%dH' % n, self.mem.r_block(ptr, n * 2)), t)
+            self.writes.append((t, sorted(got)))
+            for sec, data in got.items():
+                off = (t * 11 + sec) * 512
+                self.adf[off:off + 512] = data
+            self.cache.pop(t, None)
+            self.bad_tracks.discard(t)
+            self.intreq |= 0x0002
+            return
         w = self.track(self.cyl * 2 + self.side)
         s = self.rnd.randrange(11) if self.random_start else 0
         start = s * SECTOR_WORDS + 3                             # after the first $4489
@@ -123,3 +147,32 @@ class DiskAmiga(Amiga):
         self.mem.w_block(ptr, struct.pack(f'>{n}H', *out))
         self.intreq |= 0x0002                                    # DSKBLK
         self.reads += 1
+
+    @staticmethod
+    def decode(words, track):
+        """a written track's MFM words -> {sector: 512 bytes}; asserts it is well formed"""
+        M = 0x55555555
+        longs = lambda i, k: [(words[i + 2 * j] << 16 | words[i + 2 * j + 1]) for j in range(k)]
+        assert all(not (w & (w << 1) & 0xFFFF) for w in words), 'the written MFM has adjacent 1 bits'
+        out, i = {}, 0
+        while i < len(words) - 540:
+            if words[i] == 0x4489 and words[i + 1] == 0x4489:
+                b = i + 2
+                info = longs(b, 2)
+                inf = ((info[0] & M) << 1) | (info[1] & M)
+                fmt, trk, sec, gap = inf >> 24, inf >> 16 & 0xFF, inf >> 8 & 0xFF, inf & 0xFF
+                hck = 0
+                for x in longs(b, 10): hck ^= x & M
+                hc = longs(b + 20, 2)
+                assert ((hc[0] & M) << 1 | (hc[1] & M)) == hck, 'header checksum'
+                dc = longs(b + 24, 2)
+                odd, even = longs(b + 28, 128), longs(b + 28 + 256, 128)
+                dck = 0
+                for x in odd + even: dck ^= x & M
+                assert ((dc[0] & M) << 1 | (dc[1] & M)) == dck, 'data checksum'
+                assert fmt == 0xFF and trk == track and gap == 11 - sec, 'sector info'
+                out[sec] = b''.join(struct.pack('>L', ((o & M) << 1) | (e & M)) for o, e in zip(odd, even))
+                i += 544
+            else:
+                i += 1
+        return out

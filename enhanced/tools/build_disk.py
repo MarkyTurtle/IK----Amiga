@@ -1,14 +1,21 @@
 """Lay out the enhanced disk: a raw 880K disk with no file system.
 
-Usage: build_disk.py <boot.bin> <out.adf> <entry> <file>@<address> [<file>@<address> ...]
+Usage: build_disk.py <boot.bin> <out.adf> <entry> [--drive-var <address>]
+                     <file>@<address> [<file>@<address> ...] [save@<address>]
        (an address is hex, $-prefixed or 0x-prefixed; <entry> likewise)
        build_disk.py --table <adf>      prints a disk's file table
+
+--drive-var: where the bootblock writes the drive booted from (the table's +$0C).
+save@<address>: an entry for the save sector (the first of SAVE_TRACK, left as zeros
+here, so a new disk has no saved table), loaded with flag 1: if it can't be read, the
+memory is cleared and the game boots anyway.
 
 The disk (see src/boot.s):
 
   $000-$3FF   the bootblock (boot.bin), its checksum worked out here
-  $400-$5FF   the file table: 'IKFT', version 1, count, the entry address, then per file
-              its offset on the disk, length, flags (0) and load address
+  $400-$5FF   the file table: 'IKFT', version 1, count, the entry address, where to write
+              the boot drive; then per file its offset on the disk, length, flags and load
+              address
   SAVE_TRACK  one whole track kept free for saving the hall of fame (enhanced/TODO.md):
               track 1 (cylinder 0, the lower head), $1600-$2BFF
   the rest    the files, in the order given, each where the last one ended (a file never
@@ -61,26 +68,32 @@ def num(s):
 def main():
     if sys.argv[1] == '--table':
         ver, entry, files = read_table(open(sys.argv[2], 'rb').read())
-        print(f'IKFT version {ver}, entry ${entry:x}')
+        print(f'IKFT version {ver}, entry ${entry:x}, boot drive to '
+              f'${struct.unpack_from(">L", open(sys.argv[2], "rb").read(), FT_OFFSET + 12)[0]:x}')
         for o, l, f, a in files:
             print(f'  disk ${o:05x}-${o + l - 1:05x}  {l:7d} bytes -> ${a:05x}-${a + l - 1:05x}  flags {f}')
         return
     boot_path, out, entry = sys.argv[1], sys.argv[2], num(sys.argv[3])
+    args, drive_var, save = sys.argv[4:], 0, None
+    if args[:1] == ['--drive-var']:
+        drive_var, args = num(args[1]), args[2:]
     files = []
-    for spec in sys.argv[4:]:
+    for spec in args:
         path, addr = spec.rsplit('@', 1)
+        if path == 'save':
+            save = num(addr); continue
         files.append((path, num(addr), open(path, 'rb').read()))
 
     boot = open(boot_path, 'rb').read()
     if len(boot) != 1024 or boot[:4] != b'DOS\0':
         sys.exit(f'{boot_path}: not a 1,024-byte bootblock starting DOS,0')
-    if len(files) > FT_MAX:
+    if len(files) + (save is not None) > FT_MAX:
         sys.exit(f'{len(files)} files: the table holds {FT_MAX}')
 
     disk = bytearray(DISK)
     disk[:1024] = bootsum(boot)
     table = bytearray(FT_SIZE)
-    struct.pack_into('>4sHHLL', table, 0, b'IKFT', 1, len(files), entry, 0)
+    struct.pack_into('>4sHHLL', table, 0, b'IKFT', 1, len(files) + (save is not None), entry, drive_var)
     pos, placed = FIRST, []
     for i, (path, addr, data) in enumerate(files):
         n = len(data) + (len(data) & 1)              # (an even length: a word at a time)
@@ -104,10 +117,17 @@ def main():
         print(f'  {os.path.basename(path):12s} {n:7d} bytes  disk ${pos:05x}-${pos + n - 1:05x}  '
               f'-> ${addr:05x}-${end - 1:05x}')
         pos += n
+    if save is not None:
+        if save & 1 or save < LOW or (save < BOOT_AREA[1] and save + 512 > BOOT_AREA[0]) or \
+                any(save < e2 and save + 512 > a2 for _, a2, e2 in placed):
+            sys.exit(f'save: ${save:x} is not a free, even address')
+        struct.pack_into('>LLLL', table, 16 + 16 * len(files), SAVE[0], 512, 2, save)
+        print(f'  {"(save)":12s} {512:7d} bytes  disk ${SAVE[0]:05x}-${SAVE[0] + 511:05x}  '
+              f'-> ${save:05x}-${save + 511:05x}  (may fail)')
     disk[FT_OFFSET:FT_OFFSET + FT_SIZE] = table
     open(out, 'wb').write(disk)
     free = DISK - pos
-    print(f'{out}: {len(files)} file(s), entry ${entry:x}, {free} bytes free after the last file, '
+    print(f'{out}: {len(files)} file(s), entry ${entry:x}, boot drive to ${drive_var:x}, {free} bytes free after the last file, '
           f'save track {SAVE_TRACK}; SHA-1 {hashlib.sha1(disk).hexdigest()}')
 
 

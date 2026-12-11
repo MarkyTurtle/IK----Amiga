@@ -121,6 +121,7 @@ GS4_SetRows:
 		clr.w   (BorderShift).w                           ; $0a280
 		jsr     (HofStart).l                              ; $0a284
 		jsr     (EnterName).l                             ; $0a28a
+		jsr     (HofSave).l                               ; ENHANCED: save the table to the disk
 		clr.w   d1                                        ; $0a290
 		move.b  (ThirdPlace).w,d1                         ; $0a292
 		lea.l   (FighterFrame).w,a0                       ; $0a296

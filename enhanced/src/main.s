@@ -71,6 +71,7 @@
 		include	"src/game/sprites.s"		; Sprite routines for the gags and the bonus rounds
 		include	"src/game/gfx_data.s"		; Fixed-frame set-up, erase lists, sprite sheet
 		include	"src/game/protection.s"		; The disk check (never called; see docs/DISASSEMBLY.md)
+		include	"src/game/hofsave.s"		; ENHANCED: the hall of fame kept on the disk
 		include	"src/game/pictures.s"		; Title and arena pictures
 		include	"src/game/sfx_data.s"		; Sound effect tables and samples
 		include	"src/game/fighter_data.s"		; Fighter frame table, shadows and frames

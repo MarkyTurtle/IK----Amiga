@@ -11,8 +11,10 @@ file table with the 4489_byteloader (*The disk*, below).
   length, to any address with the [4489_byteloader](https://github.com/MarkyTurtle/4489_byteloader),
   as the Ghosts'n Goblins and New Zealand Story enhanced disks do. It boots from any drive
   (DF0-DF3, on Kickstart 2.0 and later) and replaces the original's boot block, Rob
-  Northen's loader and the decoy AmigaDOS file system. The game is one file for now. One
-  track is kept free for saving the hall of fame.
+  Northen's loader and the decoy AmigaDOS file system. The game is one file for now.
+- **The hall of fame is saved to the disk.** When a player gets into it, the table is
+  written to track 1 (unless the disk is write-protected), and it is loaded at boot
+  (`src/game/hofsave.s`). A new disk starts with the original table.
 - **The keyboard works on any CPU.** The handshake is timed by a CIA timer (about 106 µs)
   instead of a CPU delay loop that was too short on an A1200 (`ReadKeyboard_Ack`).
 - **A clean start on any CPU.** The restart after F1/F2 no longer relies on a 68000
@@ -42,8 +44,10 @@ python3 enhanced/tools/test_boot.py     # runs the game image on four CPUs and c
 | `src/byteloader.i` | The 4489_byteloader, as published (the same file as in the other enhanced projects) |
 | `build.sh` | Assembles the bootblock and the enhanced game, then `tools/build_disk.py` |
 | `tools/build_disk.py` | Lays out the raw disk: the bootblock with its checksum, the file table, the files; checks the files' memory ranges. `--table <adf>` prints a disk's table |
-| `tools/test_disk.py` | Boots the disk in the emulator from Kickstart's call to the bootblock (a faked exec), booted from DF0, DF1 and DF3, and with the DMA starting at a random sector: every file loaded, the machine as the original's loader left it, only the boot drive used; then the game to its demo bout |
-| `tools/ikfloppy.py` | The floppy drive for `ikemu.py` (the drive lines, disk DMA, DSKBLK), from the other projects' `floppy.py` |
+| `src/game/hofsave.s` | The hall of fame on the disk: `HofLoadSaved`, `HofSave` (R-Type's track writer) and the game's own copy of the byteloader |
+| `tools/test_disk.py` | Boots the disk in the emulator from Kickstart's call to the bootblock (a faked exec), booted from DF0, DF1 and DF3, and with the DMA starting at a random sector: every file loaded, the machine as the original's loader left it, only the boot drive used; then the game to its demo bout. Then the hall of fame on the disk: saving, reloading, write protection, another disk, a bad record, an unreadable track, and a real game saving through `GS4_HallOfFame` |
+| `tools/ikfloppy.py` | The floppy drive for `ikemu.py` (the drive lines, disk DMA reads and writes, DSKBLK), from the other projects' `floppy.py` and R-Type's `WritingFloppy` |
+| `tools/symbols.py` | The enhanced game's symbols from `build/main.lst` (for `build.sh` and the tests) |
 | `tools/test_boot.py` | Runs the image in the study emulator on a 68000, 68010, 68EC020 and 68030: title, demo bout, F1 start, the bout running, the keyboard handshake, the VBR, caches and AGA registers; saves a screenshot of each |
 | `build/main_at_500.bin` | The game assembled at `$500` too, for `original/tools/check_reloc_run.py`, which checks that no address is written as a number (CI runs it, and `check_align.py`) |
 | `tools/fork_source.py` | How `src/` was made (kept for the record; it won't overwrite `src/` without `--force`) |
@@ -64,9 +68,9 @@ A raw 880K disk (11 sectors a track, `$4489` sync) with no file system. Workbenc
 | Disk offset | What |
 |---|---|
 | `$000-$3FF` | the bootblock (`src/boot.s`): `'DOS',0`, its checksum (worked out by `build_disk.py`), then the code and the byteloader |
-| `$400-$5FF` | the file table: `'IKFT'`, version.w (1), count.w, the entry address, 0; then per file its disk offset, length, flags (bit 0: clear the memory instead of loading) and load address, longs |
+| `$400-$5FF` | the file table: `'IKFT'`, version.w (1), count.w, the entry address, where to write the boot drive (the game's `BootDrive`); then per file its disk offset, length, flags (bit 0: clear the memory instead of loading; bit 1: may fail, one try, then cleared) and load address, longs |
 | `$600-$15FF` | free, for small files |
-| `$1600-$2BFF` | track 1, kept free for saving the hall of fame (not yet used) |
+| `$1600-$2BFF` | track 1, for the hall of fame: its first sector holds the saved table (`'IKHF'`, version, saves, checksum, the 306 bytes); zeros on a new disk. The file table loads it to `HofLoaded` as a file that may fail |
 | `$2C00-` | the files in table order: now only the game, `main.bin`, loaded to `$600` |
 
 The bootblock:
@@ -79,7 +83,9 @@ The bootblock:
    game goes) and goes on there;
 4. reads the file table to `$7C000` and loads every file. A load that fails is tried again;
    after 8 failures `COLOR00` turns red while it goes on trying;
-5. leaves the machine as the original's loader did: the colours black, the sprites' data
+5. writes the drive booted from into the game (`BootDrive`), for the hall of fame's
+   saves;
+6. leaves the machine as the original's loader did: the colours black, the sprites' data
    cleared, `INTENA` = INTEN + VERTB with the CPU's mask at 7, the stack at `$80000`; then
    jumps to the entry with `a0` = it.
 

@@ -130,6 +130,7 @@ InitSupervisor_Loop2:
 		blt.b   InitSupervisor_Loop2                      ; $018aa
 		clr.b   (HofScoreLow).w                           ; $018ac
 		move.b  #$1,(HofScoreHigh).w                      ; $018b0
+		jsr     (HofLoadSaved).l                          ; ENHANCED: the table saved on the disk, if there is one
 		move.b  #$1,(SfxEnabled).w                        ; $018b6
 		move.b  #$1,(MusicEnabled).w                      ; $018bc
 Init_WarmStart:
