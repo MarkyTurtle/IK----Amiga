@@ -169,11 +169,11 @@ ScreenSetTable:
 		dc.l	EraseListB		; $06648
 		dc.l	$00070000		; $0664c
 		dc.l	$00078000		; $06650
-		dc.l	$00066e20		; $06654
-		dc.l	$00068e20		; $06658
-		dc.l	$0006ae20		; $0665c
-		dc.l	$0006ce20		; $06660
-		dc.l	$00068e20		; $06664
-		dc.l	$00066e20		; $06668
-		dc.l	$0006ce20		; $0666c
-		dc.l	$0006ae20		; $06670
+		dc.l	MaskRam		; $06654
+		dc.l	MaskRam+$2000 ; $06658
+		dc.l	MaskRam+$4000 ; $0665c
+		dc.l	MaskRam+$6000 ; $06660
+		dc.l	MaskRam+$2000 ; $06664
+		dc.l	MaskRam		; $06668
+		dc.l	MaskRam+$6000 ; $0666c
+		dc.l	MaskRam+$4000 ; $06670

@@ -2825,3 +2825,9 @@ OPERANDS.update({
 # TextRowTable's second offset, $4E20, is also TStep03_Sparkles's address: it is a
 # screen offset, not a pointer, so it stays a number
 DATA_NUMBERS = {0x08340}
+
+# Fixed work RAM after the mirrored fighter frames: four one-plane 8,000-byte masks, $2000
+# apart (DRAWING.md: the hit masks in a bout; TITLE_GFX.md: the outline mask and the echo
+# history in attract mode). Written as MaskRam+offset, so the enhanced game can move it.
+RAMEXPR = [(0x66e20, 0x6ee20, 'MaskRam')]
+EQUS = globals().get('EQUS', {}); EQUS['MaskRam'] = '$66e20\t\t; four 8,000-byte one-plane masks, $2000 apart, to $6EE1F'

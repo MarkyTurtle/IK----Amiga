@@ -396,9 +396,15 @@ real machine to confirm.
 | `$342CA`–`$481F7` | sound-effect tables and 18 samples |
 | `$48220`–`$4A19F` | fighter frame table and shadow frames |
 | `$4A1A0`–`$5780F` | fighter frames |
-| `$57820`– | mirrored fighter frames, built at start-up |
-| about `$57E00` | leftover assembler symbol table from the development machine |
+| `$57810`–`$58DFF` | leftover bytes from the development machine (the end of the image) |
+| `$57820`–`$66DFF` | mirrored fighter frames, built at start-up over the leftover bytes and on (`FighterFrameTable+$F600`) |
+| `$66E20`–`$6EE1F` | `MaskRam`: four one-plane 8,000-byte masks, `$2000` apart. In a bout they are the hit masks (`DRAWING.md`); in attract mode, the outline mask and the echo history (`TITLE_GFX.md`). The source writes every address in it as `MaskRam+offset` (`RAMEXPR` in `main_ann.py`) |
 | `$70000`, `$78000` | the two screen buffers (outside the image) |
+
+A run of `tools/scenario.py` (20,000 frames) leaves only these untouched between the end
+of the image and `$80000`: `$6ED7A`–`$6FFFF` (4,742 bytes), the gaps after the screens
+(`$77D00`–`$77FFF`, `$7FD00`–`$7FFE3`; the stack is above). So the original fills 512K of
+chip RAM: there was 32 bytes between the mirrored frames and `MaskRam`.
 
 ## Code map: what is named
 

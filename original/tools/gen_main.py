@@ -162,7 +162,24 @@ def routine_header(a):
 files = {}                                     # file -> lines
 sec_at = {a: (f, d) for a, f, d in SECTIONS}
 cur = None
-def out_line(x): files[cur].append(x)
+RAMEXPR = ann.get('RAMEXPR', [])     # (lo, hi, name): addresses in RAM outside the image, as name+offset
+_ram_re = re.compile(r'(?<![\w$])\$0*([0-9a-f]{5,6})\b')
+def _ramexpr(x):
+    if not RAMEXPR or x.lstrip().startswith(';'): return x
+    code, sep, com = x.partition(';')
+    def sub(mm):
+        v = int(mm.group(1), 16)
+        for lo, hi, name in RAMEXPR:
+            if lo <= v < hi:
+                e = name if v == lo else f'{name}+${v - lo:x}'
+                return f'({e})' if code[mm.end():mm.end() + 2] in ('.l', '.w') else e
+        return mm.group(0)
+    code2 = _ram_re.sub(sub, code)
+    if code2 == code: return x
+    if sep and len(code2) > len(code):       # keep the comment's column where there's room
+        code2 = code2.rstrip() + ' ' * max(1, len(code) - len(code2.rstrip()))
+    return code2 + sep + com
+def out_line(x): files[cur].append(_ramexpr(x))
 def start_section(a):
     global cur
     f, d = sec_at[a]

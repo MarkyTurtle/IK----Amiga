@@ -34,6 +34,7 @@
 		section	game,code_c
 		org	$600
 
+MaskRam		equ	$66e20		; four 8,000-byte one-plane masks, $2000 apart, to $6EE1F
 		include	"src/game/vars.s"		; Entry jump and game variables
 		include	"src/game/mainloop.s"		; Start, soft restart, exception vectors, main loop
 		include	"src/game/display.s"		; Copper lists, display set-up, VBlank, title VBlank

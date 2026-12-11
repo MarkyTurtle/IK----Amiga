@@ -28,10 +28,10 @@ GS8_Attract:
 		move.l  #$78000,(ScreenBack).w                    ; $024d2
 		move.l  #EraseListA,(EraseList).w                 ; $024da
 		move.l  #EraseListA,(EraseListWrite).w            ; $024e2
-		move.l  #$66e20,(HitMaskFighters).l               ; $024ea
-		move.l  #$6ae20,(HitMaskSprites).l                ; $024f4
-		move.l  #$66e20,(HitMaskFightersNext).l           ; $024fe
-		move.l  #$6ae20,(HitMaskSpritesNext).l            ; $02508
+		move.l  #MaskRam,(HitMaskFighters).l              ; $024ea
+		move.l  #MaskRam+$4000,(HitMaskSprites).l         ; $024f4
+		move.l  #MaskRam,(HitMaskFightersNext).l          ; $024fe
+		move.l  #MaskRam+$4000,(HitMaskSpritesNext).l     ; $02508
 		clr.b   (HumanControlled).w                       ; $02512
 		clr.b   (HumanControlled+1).w                     ; $02516
 		clr.b   (HumanControlled+2).w                     ; $0251a
@@ -51,7 +51,7 @@ GS8_Attract_Loop:
 		move.l  d0,(a1)+                                  ; $02556
 		move.l  d0,(a1)+                                  ; $02558
 		dbra    d7,GS8_Attract_Loop                       ; $0255a
-		lea.l   $68e20.l,a0                               ; $0255e
+		lea.l   (MaskRam+$2000).l,a0                      ; $0255e
 		clr.l   d0                                        ; $02564
 		move.w  #$fa0,d7                                  ; $02566
 GS8_Attract_Loop2:
@@ -105,7 +105,7 @@ AttractFrame:
 		move.l  #EraseListA,(EraseList).w                 ; $025f6
 		move.l  #EraseListA,(EraseListWrite).w            ; $025fe
 		move.w  #$1b7,d1                                  ; $02606
-		lea.l   $67fa0.l,a0                               ; $0260a  clear the 88 outline-mask lines from line 112
+		lea.l   (MaskRam+$1180).l,a0                      ; $0260a  clear the 88 outline-mask lines from line 112
 		clr.l   d0                                        ; $02610
 AttractFrame_Loop:
 		move.l  d0,(a0)+                                  ; $02612
@@ -187,19 +187,19 @@ AttractStartDemo:
 ; lines each, in the hidden screen). docs/TITLE_GFX.md.
 ;-----------------------------------------------------------------------------
 EchoBigSlots:
-		dc.l	$00068e20,$00069140,$00069460,$00069780      ; $026ee
-		dc.l	$00069aa0,$00069dc0,$0006a0e0,$0006a400      ; $026fe
-		dc.l	$0006a720,$0006aa40,$0006ad60,$0006b080      ; $0270e
-		dc.l	$0006b3a0,$0006b6c0,$0006b9e0,$0006bd00      ; $0271e
+		dc.l	MaskRam+$2000,MaskRam+$2320,MaskRam+$2640,MaskRam+$2960 ; $026ee
+		dc.l	MaskRam+$2c80,MaskRam+$2fa0,MaskRam+$32c0,MaskRam+$35e0 ; $026fe
+		dc.l	MaskRam+$3900,MaskRam+$3c20,MaskRam+$3f40,MaskRam+$4260 ; $0270e
+		dc.l	MaskRam+$4580,MaskRam+$48a0,MaskRam+$4bc0,MaskRam+$4ee0 ; $0271e
 
 ;-----------------------------------------------------------------------------
 ; EchoSmallSlots - the 16 small (half-size) echo history slots.
 ;-----------------------------------------------------------------------------
 EchoSmallSlots:
-		dc.l	$0006c020,$0006c0e8,$0006c1b0,$0006c278      ; $0272e
-		dc.l	$0006c340,$0006c408,$0006c4d0,$0006c598      ; $0273e
-		dc.l	$0006c660,$0006c728,$0006c7f0,$0006c8b8      ; $0274e
-		dc.l	$0006c980,$0006ca48,$0006cb10,$0006cbd8      ; $0275e
+		dc.l	MaskRam+$5200,MaskRam+$52c8,MaskRam+$5390,MaskRam+$5458 ; $0272e
+		dc.l	MaskRam+$5520,MaskRam+$55e8,MaskRam+$56b0,MaskRam+$5778 ; $0273e
+		dc.l	MaskRam+$5840,MaskRam+$5908,MaskRam+$59d0,MaskRam+$5a98 ; $0274e
+		dc.l	MaskRam+$5b60,MaskRam+$5c28,MaskRam+$5cf0,MaskRam+$5db8 ; $0275e
 
 ;-----------------------------------------------------------------------------
 ; EchoDelay - for each of the 22 echoes on screen, which history
@@ -323,7 +323,7 @@ MakeBigEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $028c8
 		movea.l a1,a2                                     ; $028cc
 		adda.l  #$f1f4,a2                                 ; $028ce
-		lea.l   $67fa0.l,a0                               ; $028d4
+		lea.l   (MaskRam+$1180).l,a0                      ; $028d4
 		move.w  #$27,d6                                   ; $028da
 MakeBigEcho_Loop:
 		move.w  #$9,d7                                    ; $028de
