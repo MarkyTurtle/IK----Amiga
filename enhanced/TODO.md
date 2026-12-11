@@ -32,7 +32,7 @@ The original loader's limit (708 sectors, 362,496 bytes) has gone with the new d
 limit now is memory, and on a 512K machine it is tight. The game image starts at `$600`;
 the mirrored fighter frames follow it (`$F5F8` bytes from `FighterFrameTable+$F600`); then
 `MaskRam`, four one-plane masks used up to `MaskRam+$7F5B`; then the screens at `$70000`.
-In the original there were 32 bytes between the mirrored frames and `MaskRam`, and
+In the original there were 8 bytes between the mirrored frames and `MaskRam`, and
 `$6ED7C-$6FFFF` (4,740 bytes) after it. A run of `scenario.py` touches nothing else
 there.
 
@@ -45,7 +45,8 @@ there.
   the mirrored frames, and the build stops if the masks would reach `$70000`.
   `check_reloc_run.py` found the echo distances. `test_boot.py` now checks that the
   mirrored frames are untouched by a bout.
-- **So the image can grow by about 4.7 KB** before something has to give: dead code to
+- **So the image can grow by about 3.6 KB more** (4.7 KB before the hall of fame save)
+  before something has to give: dead code to
   remove (below), data moved into files loaded only when needed, or memory beyond 512K.
   Things that help:
 - [x] **The leftover bytes are gone.** `LeftoverMemory` (`$57810`-`$58DFF`, 5,616 bytes)
@@ -142,8 +143,8 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   as running it shows. `test_boot.py` runs a 68030, which uses all 32 address bits (the
   68000 and the A1200's 68EC020 ignore the top 8). It checks that nothing is read or
   written outside RAM and the chip registers, through the attract mode, a demo bout and a
-  game; a 12,000-frame run with joystick play found nothing either. Code that never runs
-  in those (the bonus rounds, pause) isn't covered.
+  game; a 12,000-frame run with joystick play found nothing either. (The 68030 boot test
+  doesn't reach the bonus rounds or pause; the alignment run does, on a 68000.)
 
 - [x] **Alignment, everywhere.** `original/tools/scenario.py` now drives a one-player
   game through both bonus rounds (it holds `BoutsToBonus` at 2), pause mode, a code word,
@@ -193,16 +194,16 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   files. That is only worth it once something needs it, such as loading during the game.
 - [ ] **Loading during the game** would need the byteloader (about 400 bytes) and its
   `$2EC0`-byte chip-RAM MFM buffer kept in the game, because the loader's home is
-  overwritten by the screen at `$78000`. It goes with saving the hall of fame (below).
+  overwritten by the screen at `$78000`. The hall of fame save already keeps a byteloader in
+  the game; the buffer is the problem on 512K.
 - **On a real machine:** the emulator's boot takes 1,414 frames, but its raster moves on
   only between slices of a frame, so the byteloader's waits run about five times too long.
   A real boot should take a few seconds. Worth timing, and trying from DF1 on Kickstart 3.
 
 ## Other ideas
 
-- [ ] **A hard-drive or WHDLoad-style start** (optional, later). The enhanced disk keeps Rob
-  Northen's loader; a separate start from a file could load the same game image and quit
-  back to the OS.
+- [ ] **A hard-drive or WHDLoad-style start** (optional, later). A separate start from a file
+  could load the same game image and quit back to the OS.
 - [x] **The hall of fame is kept on the disk** (`src/game/hofsave.s`).
   - **The record:** the first sector of track 1 (`$1600`), which `build_disk.py` keeps
     free. It holds `'IKHF'`, version 1, a count of saves, a checksum (`HofChecksum`), and
