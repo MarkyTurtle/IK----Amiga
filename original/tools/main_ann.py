@@ -2831,3 +2831,10 @@ DATA_NUMBERS = {0x08340}
 # history in attract mode). Written as MaskRam+offset, so the enhanced game can move it.
 RAMEXPR = [(0x66e20, 0x6ee20, 'MaskRam')]
 EQUS = globals().get('EQUS', {}); EQUS['MaskRam'] = '$66e20\t\t; four 8,000-byte one-plane masks, $2000 apart, to $6EE1F'
+# the mirrored echoes are kept on the hidden screen at $78000, at the same offset from it as
+# each echo slot is from MaskRam+$2000 (TITLE_GFX.md): the distance written as such
+OPERANDS.update({
+    0x0284c: '#$78000-(MaskRam+$2000),a1',
+    0x028ce: '#$78000-(MaskRam+$2000)+$14,a2',
+})
+OPERANDS[0x02912] = '#$78000-(MaskRam+$2000)+$a,a2'

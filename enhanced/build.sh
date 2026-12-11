@@ -9,7 +9,7 @@ set -e
 cd "$(dirname "$0")"
 mkdir -p build
 vasmm68k_mot -quiet -Fbin -no-opt -o build/boot.bin src/boot.s
-vasmm68k_mot -quiet -Fbin -no-opt -o build/main.bin src/main.s
+vasmm68k_mot -quiet -Fbin -no-opt -L build/main.lst -o build/main.bin src/main.s
 python3 -I tools/build_disk.py build/boot.bin build/IK_enhanced.adf 0x600 build/main.bin@0x600
 # the game again at $500, for tools/check_reloc_run.py (CI): every address in the
 # code must be a label, or the enhanced edits will break it as they move things

@@ -14,7 +14,7 @@
 ; rest of what it reads.
 ;
 ; The mirrored frames take $F5E0 bytes from FighterFrameTableMirrored
-; ($57820-$66DFF in the original), and must stay below the screens at $70000.
+; ($57820-$66DFF in the original); MaskRam follows them (below).
 
 LeftoverMemory:
 ; the code finds a mirrored frame at its frame's address + $F600 (gfxsetup.s)
@@ -25,6 +25,15 @@ MIRRORED_END				equ	FighterFrameTableMirrored+$f5e0
 	fail	"the mirrored fighter frames would overlap the end of the image"
 	endif
 
-	ifgt	MIRRORED_END-$70000
-	fail	"the mirrored fighter frames would overlap the screen at $70000"
+; MaskRam, the four one-plane 8,000-byte masks ($2000 apart: the hit masks in a
+; bout, the outline mask and echo history in attract mode), follows the mirrored
+; frames. In the original they were at $66E20, 32 bytes after them, and the
+; image's first enhanced growth ran the mirrored frames into them. The last
+; byte in use is MaskRam+$7F5B ($6ED7B in the original: the fourth mask, then
+; the echo history's tail), and the screens start at $70000. So the image can
+; grow by about 4.7 KB, on a 512K machine, before something has to move.
+MaskRam					equ	(MIRRORED_END+$1f)&~$1f
+
+	ifgt	MaskRam+$7f5c-$70000
+	fail	"the masks after the mirrored fighter frames would reach the screen at $70000"
 	endif

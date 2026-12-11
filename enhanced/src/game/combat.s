@@ -174,10 +174,10 @@ ClearGameVariables_Loop:
 		move.b  #$4,(ScreenToggle).w                      ; $077d8
 		move.l  #$78000,(ScreenBack).w                    ; $077de
 		move.l  #$70000,(ScreenFront).w                   ; $077e6
-		move.l  #$66e20,(HitMaskFightersNext).l           ; $077ee
-		move.l  #$6ae20,(HitMaskSpritesNext).l            ; $077f8
-		move.l  #$68e20,(HitMaskFighters).l               ; $07802
-		move.l  #$6ce20,(HitMaskSprites).l                ; $0780c
+		move.l  #MaskRam,(HitMaskFightersNext).l          ; $077ee
+		move.l  #MaskRam+$4000,(HitMaskSpritesNext).l     ; $077f8
+		move.l  #MaskRam+$2000,(HitMaskFighters).l        ; $07802
+		move.l  #MaskRam+$6000,(HitMaskSprites).l         ; $0780c
 		clr.w   (RecordFighterMask).l                     ; $07816
 		clr.w   (RecordSpriteMask).l                      ; $0781c
 		jsr     (ResetEraseLists).l                       ; $07822

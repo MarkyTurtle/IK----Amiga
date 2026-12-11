@@ -266,7 +266,7 @@ DrawEchoes_Big:
 		lea.l   (EchoMirror).w,a2                         ; $02840
 		tst.b   (a2,d5.w)                                 ; $02844
 		bpl.w   DrawEchoes_Place                          ; $02848
-		adda.l  #$f1e0,a1                                 ; $0284c
+		adda.l  #$78000-(MaskRam+$2000),a1                ; $0284c
 DrawEchoes_Place:
 		lea.l   (EchoScreenPos).w,a2                      ; $02852
 		movea.l (a2,d6.w),a0                              ; $02856
@@ -322,7 +322,7 @@ SetDemoSkill_React:
 MakeBigEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $028c8
 		movea.l a1,a2                                     ; $028cc
-		adda.l  #$f1f4,a2                                 ; $028ce
+		adda.l  #$78000-(MaskRam+$2000)+$14,a2            ; $028ce
 		lea.l   (MaskRam+$1180).l,a0                      ; $028d4
 		move.w  #$27,d6                                   ; $028da
 MakeBigEcho_Loop:
@@ -348,7 +348,7 @@ MakeBigEcho_Loop2:
 MakeSmallEcho:
 		movem.l d0-d7/a0-a6,-(a7)                         ; $0290c
 		movea.l a1,a2                                     ; $02910
-		adda.l  #$f1ea,a2                                 ; $02912
+		adda.l  #$78000-(MaskRam+$2000)+$a,a2             ; $02912
 		move.w  #$13,d7                                   ; $02918
 MakeSmallEcho_Loop:
 		move.w  #$4,d6                                    ; $0291c

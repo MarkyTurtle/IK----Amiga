@@ -10,6 +10,7 @@ For a 68000, a 68010, a 68EC020 (A1200) and a 68030 it runs the image from its e
   - the VBR is put back at 0 on a 68010+ (the test moves it first), and a 68000 skips the
     movec through its illegal-instruction vector; a 68020/030's instruction cache is on
     (the test turns it off first);
+  - the mirrored fighter frames are not written over in a bout (MaskRam follows them);
   - nothing is read or written outside the first 1 MB and the chip registers (on the 68030,
     which uses all 32 address bits, that also shows no pointer keeps flags in its top byte);
   - FMODE, BPLCON3 and BPLCON4 are set to OCS values (the test sets them to junk first);
@@ -27,7 +28,12 @@ from ikemu import Amiga
 import machine68k as m68k
 
 image = open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ENH, 'build', 'main.bin'), 'rb').read()
-N = {v: k for k, v in runpy.run_path(os.path.join(ORIG, 'tools', 'main_ann.py'))['NAMES'].items()}
+if len(sys.argv) > 1:       # another image: the original's names
+    N = {v: k for k, v in runpy.run_path(os.path.join(ORIG, 'tools', 'main_ann.py'))['NAMES'].items()}
+else:                       # the enhanced build: its own symbols (build/main.lst)
+    sys.path.insert(0, HERE)
+    from symbols import symbols
+    N = symbols()
 # the movec d0,vbr in Init (found by its bytes, with the moveq #0,d0 before it)
 MOVEC = 0x600 + image.find(bytes.fromhex('70004e7b0801')) + 2
 assert MOVEC > 0x600
@@ -57,6 +63,10 @@ for cpu in ('68000', '68010', '68EC020', '68030'):
     a.cpu.set_instr_hook_callback(hook)
     seen = {}
     for f in range(3900):
+        if f == 20: a.cpu.set_instr_hook_callback(None)        # (Init is long done)
+        if f == 300 and 'MaskRam' in N:     # the mirrored fighter frames, once built
+            mlo, mhi = N['FighterFrameTableMirrored'], N['MIRRORED_END']
+            mirrored = a.mem.r_block(mlo, mhi - mlo)
         if f == 3400: a.type_keys([F1])
         a.run_frame()
         gs = a.mem.r8(N['GameState'])
@@ -77,6 +87,10 @@ for cpu in ('68000', '68010', '68EC020', '68030'):
         if cpu != '68010':
             check(a.cpu.r_reg(m68k.Register.CACR) & 1 == 1,
                   f"instruction cache on (CACR ${a.cpu.r_reg(m68k.Register.CACR):x}; it was off)")
+    if 'MaskRam' in N:
+        check(a.mem.r_block(mlo, mhi - mlo) == mirrored and N['MaskRam'] >= mhi,
+              f'the mirrored fighter frames (${mlo:x}-${mhi - 1:x}) untouched by the bout, '
+              f'MaskRam after them (${N["MaskRam"]:x})')
     check(not outside, f'no access outside the first 1 MB and the chip registers{" " + str(outside) if outside else ""}'
           + (' (a 68030 sees all 32 address bits: no flags kept in the top byte of a pointer)'
              if cpu == '68030' else ''))

@@ -367,16 +367,16 @@ RecordSpriteMask:
 ;-----------------------------------------------------------------------------
 ; Called from GS5_BonusBalls, GS7_BonusBombs, ResetBout_Clock
 ClearHitMasks:
-		lea.l   $66e20.l,a0                               ; $096e0
+		lea.l   (MaskRam).l,a0                            ; $096e0
 		move.w  #$c7,d7                                   ; $096e6
 		jsr     (ClearMaskBuffer).l                       ; $096ea
-		lea.l   $68e20.l,a0                               ; $096f0
+		lea.l   (MaskRam+$2000).l,a0                      ; $096f0
 		move.w  #$c7,d7                                   ; $096f6
 		jsr     (ClearMaskBuffer).l                       ; $096fa
-		lea.l   $6ae20.l,a0                               ; $09700
+		lea.l   (MaskRam+$4000).l,a0                      ; $09700
 		move.w  #$c7,d7                                   ; $09706
 		jsr     (ClearMaskBuffer).l                       ; $0970a
-		lea.l   $6ce20.l,a0                               ; $09710
+		lea.l   (MaskRam+$6000).l,a0                      ; $09710
 		move.w  #$c7,d7                                   ; $09716
 		jsr     (ClearMaskBuffer).l                       ; $0971a
 		rts                                               ; $09720

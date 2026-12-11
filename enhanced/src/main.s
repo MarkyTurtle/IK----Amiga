@@ -36,6 +36,7 @@
 		section	game,code_c
 		org	$600
 
+; ENHANCED: MaskRam is set in src/game/leftover.s, after the mirrored fighter frames
 		include	"src/game/vars.s"		; Entry jump and game variables
 		include	"src/game/mainloop.s"		; Start, soft restart, exception vectors, main loop
 		include	"src/game/display.s"		; Copper lists, display set-up, VBlank, title VBlank

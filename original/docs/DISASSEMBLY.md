@@ -79,7 +79,12 @@ once code in front of it grows or shrinks. It found:
   `#$343CA` (`SfxSamples`) and two sprite-sheet addresses, now written as labels
   (`OPERANDS`);
 - `TextRowTable`'s `$4E20`, a screen offset that happens to equal `TStep03_Sparkles`'s
-  address, now a number again (`DATA_NUMBERS`).
+  address, now a number again (`DATA_NUMBERS`);
+- with `MaskRam` moving with the image (as the enhanced game's does), the distances from
+  the echo slots to their mirrored copies on the hidden screen (`#$F1E0`, `#$F1EA`,
+  `#$F1F4`), now `$78000-(MaskRam+$2000)`.
+
+When the screens differ, it prints the first and last differing screen bytes.
 
 `RandomWord` reads up to 32 KB either side of `Random`, vectors included, so its numbers
 depend on where everything is. The run gives both builds the same numbers instead.
@@ -398,7 +403,7 @@ real machine to confirm.
 | `$4A1A0`–`$5780F` | fighter frames |
 | `$57810`–`$58DFF` | leftover bytes from the development machine (the end of the image) |
 | `$57820`–`$66DFF` | mirrored fighter frames, built at start-up over the leftover bytes and on (`FighterFrameTable+$F600`) |
-| `$66E20`–`$6EE1F` | `MaskRam`: four one-plane 8,000-byte masks, `$2000` apart. In a bout they are the hit masks (`DRAWING.md`); in attract mode, the outline mask and the echo history (`TITLE_GFX.md`). The source writes every address in it as `MaskRam+offset` (`RAMEXPR` in `main_ann.py`) |
+| `$66E20`–`$6EE1F` | `MaskRam`: four one-plane 8,000-byte masks, `$2000` apart. In a bout they are the hit masks (`DRAWING.md`); in attract mode, the outline mask and the echo history (`TITLE_GFX.md`). The source writes every address in it as `MaskRam+offset` (`RAMEXPR` in `main_ann.py`). The mirrored echoes are kept on the hidden screen at the same distance from it, `$78000-(MaskRam+$2000)` |
 | `$70000`, `$78000` | the two screen buffers (outside the image) |
 
 A run of `tools/scenario.py` (20,000 frames) leaves only these untouched between the end

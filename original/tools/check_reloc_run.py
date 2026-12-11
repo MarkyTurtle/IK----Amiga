@@ -26,6 +26,7 @@ RANDOM_TAIL = bytes.fromhex('02800000ffff4cdf01084e75')   # RandomWord: andi.l #
 
 
 def run(path, load, frames, dump=-1, out=None):
+    # dump >= 0: stop at that frame and return its trace, or (out == 'screens') its screens
     sys.path.insert(0, HERE)
     from ikemu import Amiga
     from scenario import play
@@ -55,7 +56,8 @@ def run(path, load, frames, dump=-1, out=None):
         tr.clear()
         a.run_frame()
         if f == dump:
-            return tr
+            return tr if out != 'screens' else ['%02x' % b for b in
+                a.mem.r_block(0x70000, 0x7d00) + a.mem.r_block(0x78000, 0x7000)]
         h = hashlib.sha1(struct.pack('>%dI' % len(tr), *tr)).hexdigest()[:12]
         scr = a.mem.r_block(0x70000, 0x7d00) + a.mem.r_block(0x78000, 0x7000)   # (the stack is above)
         lines.append(h + ':' + hashlib.sha1(scr).hexdigest()[:12])
@@ -64,12 +66,12 @@ def run(path, load, frames, dump=-1, out=None):
 
 def child():
     path, load, frames, dump, out = sys.argv[2], int(sys.argv[3], 16), int(sys.argv[4]), int(sys.argv[5]), sys.argv[6]
-    r = run(path, load, frames, dump)
-    open(out, 'w').write('\n'.join(('%x' % p) if dump >= 0 else p for p in r))
+    r = run(path, load, frames, dump, 'screens' if out.endswith('.scr') else None)
+    open(out, 'w').write('\n'.join(('%x' % p) if isinstance(p, int) else p for p in r))
 
 
-def both(a, b, frames, dump=-1):
-    outs = ['/tmp/_reloc_a.txt', '/tmp/_reloc_b.txt']
+def both(a, b, frames, dump=-1, screens=False):
+    outs = ['/tmp/_reloc_a' + ('.scr' if screens else '.txt'), '/tmp/_reloc_b' + ('.scr' if screens else '.txt')]
     ps = [subprocess.Popen([sys.executable, __file__, '--child', p, l, str(frames), str(dump), o])
           for p, l, o in ((a, '600', outs[0]), (b, '500', outs[1]))]
     for p in ps:
@@ -83,8 +85,12 @@ def main():
     ha, hb = both(a, b, frames)
     for f, (x, y) in enumerate(zip(ha, hb)):
         if x != y and x.split(':')[0] == y.split(':')[0]:
+            sa, sb = both(a, b, f + 1, f, screens=True)
+            d = [i for i in range(len(sa)) if sa[i] != sb[i]]
+            at = lambda i: 0x70000 + i if i < 0x7d00 else 0x78000 + i - 0x7d00
             sys.exit(f'frame {f}: the same code ran, but the screens differ (data that should '
-                     f'be a label, or a label that should be a number)')
+                     f'be a label, or a label that should be a number): {len(d)} bytes, '
+                     f'from ${at(d[0]):x} to ${at(d[-1]):x}')
         if x != y:
             ta, tb = both(a, b, f + 1, f)
             for i, (p, q) in enumerate(zip(ta, tb)):

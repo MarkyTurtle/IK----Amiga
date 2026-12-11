@@ -29,12 +29,25 @@ Zealand Story projects). Every hand edit is marked `ENHANCED` in a comment. `ori
 ## Room for new code
 
 The original loader's limit (708 sectors, 362,496 bytes) has gone with the new disk. The
-limit now is memory. The game image starts at `$600`, the mirrored fighter frames follow it
-(`$F5E0` bytes from `FighterFrameTable+$F600`), and the screens start at `$70000`.
-`leftover.s` stops the build if the mirrored frames would reach them, which leaves about
-37 KB for growth. New data could also go in a file of its own, in that gap. Things that
-help:
+limit now is memory, and on a 512K machine it is tight. The game image starts at `$600`;
+the mirrored fighter frames follow it (`$F5E0` bytes from `FighterFrameTable+$F600`); then
+`MaskRam`, four one-plane masks used up to `MaskRam+$7F5B`; then the screens at `$70000`.
+In the original there were 32 bytes between the mirrored frames and `MaskRam`, and
+`$6ED7C-$6FFFF` (4,740 bytes) after it. A run of `scenario.py` touches nothing else
+there.
 
+- [x] **`MaskRam` follows the image.** The first enhanced growth (`$4C` bytes) ran the
+  mirrored frames 44 bytes into the masks at `$66E20`. That garbled the tail of the last
+  mirrored frame in every bout, and no test noticed it. The original's source now writes
+  every address in that area as `MaskRam+offset` (`RAMEXPR` in `main_ann.py`). It also
+  writes the distance from the echo slots to their mirrored copies on the hidden screen
+  as `$78000-(MaskRam+$2000)`. In the enhanced source `leftover.s` sets `MaskRam` just after
+  the mirrored frames, and the build stops if the masks would reach `$70000`.
+  `check_reloc_run.py` found the echo distances. `test_boot.py` now checks that the
+  mirrored frames are untouched by a bout.
+- **So the image can grow by about 4.7 KB** before something has to give: dead code to
+  remove (below), data moved into files loaded only when needed, or memory beyond 512K.
+  Things that help:
 - [x] **The leftover bytes are gone.** `LeftoverMemory` (`$57810`-`$58DFF`, 5,616 bytes)
   was junk from the development machine. The mirrored fighter frames are built over it at
   start-up, from `$57820` to `$66DFF`, and nothing reads it. With it zeroed, memory outside
