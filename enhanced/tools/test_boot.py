@@ -10,6 +10,8 @@ For a 68000, a 68010, a 68EC020 (A1200) and a 68030 it runs the image from its e
   - the VBR is put back at 0 on a 68010+ (the test moves it first), and a 68000 skips the
     movec through its illegal-instruction vector; a 68020/030's instruction cache is on
     (the test turns it off first);
+  - nothing is read or written outside the first 1 MB and the chip registers (on the 68030,
+    which uses all 32 address bits, that also shows no pointer keeps flags in its top byte);
   - FMODE, BPLCON3 and BPLCON4 are set to OCS values (the test sets them to junk first);
   - each keyboard handshake waits for CIA-A timer B, loaded with at least 61 E clock
     ticks (86 us, what the keyboard needs);
@@ -39,7 +41,10 @@ def check(ok, what):
 
 for cpu in ('68000', '68010', '68EC020', '68030'):
     print(f'{cpu}:')
-    a = Amiga(image, cpu=cpu); a.start()
+    a = Amiga(image, cpu=cpu)
+    outside = []        # accesses outside the emulator's 1 MB of RAM and the chip registers
+    a.mem.set_invalid_func(lambda mode, width, addr: len(outside) < 5 and outside.append(hex(addr)))
+    a.start()
     if cpu != '68000':
         a.cpu.w_reg(m68k.Register.VBR, 0x00c00000)    # as if something moved it to slow/fast RAM
         if cpu != '68010':
@@ -72,6 +77,9 @@ for cpu in ('68000', '68010', '68EC020', '68030'):
         if cpu != '68010':
             check(a.cpu.r_reg(m68k.Register.CACR) & 1 == 1,
                   f"instruction cache on (CACR ${a.cpu.r_reg(m68k.Register.CACR):x}; it was off)")
+    check(not outside, f'no access outside the first 1 MB and the chip registers{" " + str(outside) if outside else ""}'
+          + (' (a 68030 sees all 32 address bits: no flags kept in the top byte of a pointer)'
+             if cpu == '68030' else ''))
     check((a.reg[0x1fc], a.reg[0x106], a.reg[0x10c]) == (0, 0x0c00, 0x0011),
           'FMODE, BPLCON3 and BPLCON4 set to their OCS values (they were left set)')
     check(a.mem.r8(N['GameState']) == 1 and a.mem.r8(N['RoundClock']) < clock0,
