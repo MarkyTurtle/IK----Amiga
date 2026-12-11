@@ -414,13 +414,8 @@ VBlank_DelayedSfx:
 VBlank_Scenery:
 		jsr     (SceneryTick).l                           ; $01166
 		jsr     (DrawEntryBorder).l                       ; $0116c
-		cmpi.b  #$26,(RoundClock).w                       ; $01172  RoundClock is BCD: the clock shows 26 (5th second of a bout)
-		bne.w   VBlank_AfterCopyCheck                     ; $01178
-		lea.l   (DiskCheckResult-$7d0).w,a0               ; $0117c  DiskCheckResult in disguise: $FFFFFE4A + $7D0 = $61A
-		tst.w   $7d0(a0)                                  ; $01180
-		beq.w   VBlank_AfterCopyCheck                     ; $01184
-		move.w  #$c8,(CodeMsgTimer).w                     ; $01188
-		move.w  #$18,(CodeMsgNumber).w                    ; $0118e
+	; ENHANCED: the copy check's first test (DiskCheckResult, in disguise, at
+	; the clock's 26) removed: nothing ever set DiskCheckResult
 VBlank_AfterCopyCheck:
 		nop                                               ; $01194
 		move.b  (FrameCounter).w,d1                       ; $01196

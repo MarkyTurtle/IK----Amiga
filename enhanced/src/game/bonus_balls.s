@@ -1193,59 +1193,7 @@ ShieldFacing:
 ShieldFrame:
 		dc.b	$18,$23,$22,$3a,$18,$23,$22,$00	; $0c530
 
-;-----------------------------------------------------------------------------
-; PrintHexLong / Word / Byte - unused debug routines: print d0 as
-; hex digits with DrawPanelChar
-;-----------------------------------------------------------------------------
-PrintHexLong:
-		movem.l d0/d2,-(a7)                               ; $0c538
-		swap    d0                                        ; $0c53c
-		jsr     (PrintHexWord).l                          ; $0c53e
-		swap    d0                                        ; $0c544
-		jsr     (PrintHexWord).l                          ; $0c546
-		movem.l (a7)+,d0/d2                               ; $0c54c
-		rts                                               ; $0c550
-
-;-----------------------------------------------------------------------------
-; PrintHexWord - debug: print d0.w as 4 hex digits on the panel at
-; column d1 (no callers left; see PrintHexLong).
-;-----------------------------------------------------------------------------
-; Called from PrintHexLong
-PrintHexWord:
-		movem.l d0/d2,-(a7)                               ; $0c552
-		ror.w   #$8,d0                                    ; $0c556
-		jsr     (PrintHexByte).l                          ; $0c558
-		ror.w   #$8,d0                                    ; $0c55e
-		jsr     (PrintHexByte).l                          ; $0c560
-		movem.l (a7)+,d0/d2                               ; $0c566
-		rts                                               ; $0c56a
-
-;-----------------------------------------------------------------------------
-; PrintHexByte - debug: print d0.b as 2 hex digits on the panel.
-;-----------------------------------------------------------------------------
-; Called from PrintHexWord
-PrintHexByte:
-		movem.l d0/d2,-(a7)                               ; $0c56c
-		move.w  d0,d2                                     ; $0c570
-		lsr.w   #$4,d0                                    ; $0c572
-		andi.w  #$f,d0                                    ; $0c574
-		cmpi.w  #$a,d0                                    ; $0c578
-		blt.w   PrintHexByte_Low                          ; $0c57c
-		addq.w  #$7,d0                                    ; $0c580
-PrintHexByte_Low:
-		jsr     (DrawPanelChar).w                         ; $0c582
-		addq.w  #$1,d1                                    ; $0c586
-		move.w  d2,d0                                     ; $0c588
-		andi.w  #$f,d0                                    ; $0c58a
-		cmpi.w  #$a,d0                                    ; $0c58e
-		blt.w   PrintHexByte_Done                         ; $0c592
-		addq.w  #$7,d0                                    ; $0c596
-PrintHexByte_Done:
-		jsr     (DrawPanelChar).w                         ; $0c598
-		addq.w  #$1,d1                                    ; $0c59c
-		movem.l (a7)+,d0/d2                               ; $0c59e
-		rts                                               ; $0c5a2
-
+; ENHANCED: PrintHexByte removed (never called; see enhanced/TODO.md)
 ;-----------------------------------------------------------------------------
 ; BombIntervalStart - per bombs round: frames between bombs at the start.
 ;-----------------------------------------------------------------------------

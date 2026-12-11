@@ -292,10 +292,8 @@ GS3_NextFighter:
 		move.w  #$1,(MuteFrameSfx).w                      ; $05ea8
 GS3_BoutOver_Loop3:
 		jsr     (FighterControl).l                        ; $05eae
-		lea.l   (DiskCheckResult+$5c8).w,a0               ; $05eb4  DiskCheckResult in disguise: $BE2 - $5C8 = $61A
-		tst.w   -$5c8(a0)                                 ; $05eb8  copy check, second test (see DISASSEMBLY.md): no message,
-		beq.w   GS3_CopyOk                                ; $05ebc  the bout-over screen just never returns
-		move.l  #PauseSpin,(a7)                           ; $05ec0  copy check failed: this state returns into PauseSpin and hangs
+	; ENHANCED: the copy check's second test (DiskCheckResult, in disguise)
+	; removed: nothing ever set DiskCheckResult
 GS3_CopyOk:
 		tst.w   (MuteFrameSfx).w                          ; $05ec6
 		bne.w   GS3_Frame                                 ; $05eca

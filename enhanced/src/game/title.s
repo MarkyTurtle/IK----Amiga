@@ -355,30 +355,7 @@ SparkleRandom:
 		jsr     (RandomWord).l                            ; $02e94
 		rts                                               ; $02e9a
 
-;-----------------------------------------------------------------------------
-; SparkleRandomOld - never called: an older random-number routine,
-; two counters (OldSeed1/2) mixed with bytes of the sound samples
-; and FrameCounter.
-;-----------------------------------------------------------------------------
-SparkleRandomOld:
-		movem.l d3/a0,-(a7)                               ; $02e9c
-		addq.w  #$1,(OldSeed1).w                          ; $02ea0
-		move.w  (OldSeed1).w,d0                           ; $02ea4
-		add.w   d0,(OldSeed2).w                           ; $02ea8
-		add.b   (FrameCounter).w,d0                       ; $02eac
-		mulu.w  (OldSeed2).w,d0                           ; $02eb0
-		move.w  (OldSeed2).w,d3                           ; $02eb4
-		lea.l   (SfxSamples).l,a0                         ; $02eb8
-		move.b  (a0,d0.w),d0                              ; $02ebe
-		move.b  (a0,d3.w),d3                              ; $02ec2
-		eor.w   d3,d0                                     ; $02ec6
-		move.b  (FrameCounter).w,d3                       ; $02ec8
-		eor.b   d3,d0                                     ; $02ecc
-		add.w   (OldSeed1).w,d0                           ; $02ece
-		or.w    (OldSeed2).w,d0                           ; $02ed2
-		movem.l (a7)+,d3/a0                               ; $02ed6
-		rts                                               ; $02eda
-
+; ENHANCED: SparkleRandomOld removed (never called; see enhanced/TODO.md)
 ;-----------------------------------------------------------------------------
 ; SparkleStartsA - start positions and speeds of the sparkles: three sets
 ; (A, B, C), picked in turn by SparkleRound via SparkleStarts.

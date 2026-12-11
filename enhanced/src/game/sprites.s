@@ -303,19 +303,8 @@ DrawSpriteHit:
 		move.w  d1,d7                                     ; $1bdc4
 		andi.w  #$f,d7                                    ; $1bdc6
 		lsr.w   #$1,d1                                    ; $1bdca
-		bra.b   DrawSpriteHit_Clip                        ; $1bdcc
-
-;-----------------------------------------------------------------------------
-; DrawSpriteHitW - never called: DrawSpriteHit with x in 2-pixel
-; units, like DrawSpriteW (DrawSpriteHit takes whole pixels),
-; joining it at DrawSpriteHit_Clip.
-;-----------------------------------------------------------------------------
-DrawSpriteHitW:
-		movem.l d0-d7/a0-a6,-(a7)                         ; $1bdce
-		andi.l  #$ff,d1                                   ; $1bdd2
-		move.w  d1,d7                                     ; $1bdd8
-		andi.w  #$7,d7                                    ; $1bdda
-		add.w   d7,d7                                     ; $1bdde
+	; ENHANCED: DrawSpriteHitW, which sat here, removed (never called; see
+	; enhanced/TODO.md), so this falls into DrawSpriteHit_Clip (was bra.b)
 DrawSpriteHit_Clip:
 		andi.l  #$ff,d2                                   ; $1bde0
 		cmpi.w  #$c8,d2                                   ; $1bde6
@@ -479,78 +468,7 @@ EraseSpriteB_Loop:
 EraseSpriteB_Exit:
 		rts                                               ; $1bfa6
 
-;-----------------------------------------------------------------------------
-; EraseSpriteBW - never called: OR the arena picture back under the
-; plane-0 outline (undoes EraseSpriteB). x in pixels despite the W;
-; y only 0-255. EraseSpriteHit does the same and also tests.
-;-----------------------------------------------------------------------------
-EraseSpriteBW:
-		andi.l  #$1ff,d1                                  ; $1bfa8
-		move.w  d1,d7                                     ; $1bfae
-		andi.w  #$f,d7                                    ; $1bfb0
-		lsr.w   #$1,d1                                    ; $1bfb4
-		andi.l  #$ff,d2                                   ; $1bfb6
-		cmpi.w  #$c8,d2                                   ; $1bfbc
-		bge.w   EraseSpriteBW_Exit                        ; $1bfc0
-		move.w  d2,d3                                     ; $1bfc4
-		add.w   d6,d3                                     ; $1bfc6
-		cmpi.w  #$c9,d3                                   ; $1bfc8
-		blt.w   EraseSpriteBW_Lines                       ; $1bfcc
-		move.w  #$c8,d6                                   ; $1bfd0
-		sub.w   d2,d6                                     ; $1bfd4
-EraseSpriteBW_Lines:
-		subq.w  #$1,d6                                    ; $1bfd6
-		mulu.w  #$a0,d2                                   ; $1bfd8
-		andi.w  #$f8,d1                                   ; $1bfdc
-		move.w  d1,d5                                     ; $1bfe0
-		lsr.w   #$2,d5                                    ; $1bfe2
-		add.w   d5,d2                                     ; $1bfe4
-		andi.w  #$7ffe,d2                                 ; $1bfe6
-		adda.l  d2,a1                                     ; $1bfea
-		suba.l  #$4,a1                                    ; $1bfec
-		move.l  a1,d4                                     ; $1bff2
-		andi.l  #$7ffe,d4                                 ; $1bff4
-		addi.l  #ArenaPicture,d4                          ; $1bffa
-		movea.l d4,a2                                     ; $1c000
-		move.l  (EdgeMaskMid).l,d5                        ; $1c002
-		cmpi.w  #$10,d1                                   ; $1c008
-		bge.w   EraseSpriteBW_RightEdge                   ; $1c00c
-		move.l  (EdgeMaskLeft).l,d5                       ; $1c010
-		cmpi.w  #$8,d1                                    ; $1c016
-		blt.w   EraseSpriteBW_Exit                        ; $1c01a
-		bra.b   EraseSpriteBW_Go                          ; $1c01e
-EraseSpriteBW_RightEdge:
-		cmpi.w  #$a8,d1                                   ; $1c020
-		blt.w   EraseSpriteBW_Go                          ; $1c024
-		move.l  (EdgeMaskRight).l,d5                      ; $1c028
-		cmpi.w  #$b0,d1                                   ; $1c02e
-		bge.w   EraseSpriteBW_Exit                        ; $1c032
-EraseSpriteBW_Go:
-		swap    d5                                        ; $1c036
-EraseSpriteBW_Loop:
-		moveq   #0,d0                                     ; $1c038
-		move.w  (a0),d0                                   ; $1c03a
-		ror.l   d7,d0                                     ; $1c03c
-		and.l   d5,d0                                     ; $1c03e
-		swap    d0                                        ; $1c040
-		move.l  d0,d1                                     ; $1c042
-		and.l   (a2),d1                                   ; $1c044
-		or.l    d1,(a1)                                   ; $1c046
-		move.l  d0,d1                                     ; $1c048
-		and.l   $28(a2),d1                                ; $1c04a
-		or.l    d1,$28(a1)                                ; $1c04e
-		move.l  d0,d1                                     ; $1c052
-		and.l   $50(a2),d1                                ; $1c054
-		or.l    d1,$50(a1)                                ; $1c058
-		and.l   $78(a2),d0                                ; $1c05c
-		or.l    d0,$78(a1)                                ; $1c060
-		lea.l   $a0(a2),a2                                ; $1c064
-		lea.l   $a0(a1),a1                                ; $1c068
-		lea.l   $a0(a0),a0                                ; $1c06c
-		dbra    d6,EraseSpriteBW_Loop                     ; $1c070
-EraseSpriteBW_Exit:
-		rts                                               ; $1c074
-
+; ENHANCED: EraseSpriteBW removed (never called; see enhanced/TODO.md)
 ;-----------------------------------------------------------------------------
 ; EraseSpriteHit - for the black-hole sprites (EraseSpriteB): OR the
 ; arena picture back under the plane-0 outline at x (pixels), y,

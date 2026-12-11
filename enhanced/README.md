@@ -21,6 +21,7 @@ file table with the 4489_byteloader (*The disk*, below).
   interrupt frame. The vector base is put back at 0, and on a 68020/030 the instruction
   cache is cleared and the data cache turned off. The AGA display registers are set to
   OCS values.
+- **Dead code is gone.** The copy-protection code and checks (none of which could fire) and a dozen unused routines are removed: 1,132 bytes.
 - **The leftover bytes are gone.** The image no longer carries the 5,616 bytes left over
   from the development machine. They were overwritten at start-up anyway, and the space is
   now free for new code.

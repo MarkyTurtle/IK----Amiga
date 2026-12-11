@@ -45,8 +45,8 @@ there.
   the mirrored frames, and the build stops if the masks would reach `$70000`.
   `check_reloc_run.py` found the echo distances. `test_boot.py` now checks that the
   mirrored frames are untouched by a bout.
-- **So the image can grow by about 3.6 KB more** (4.7 KB before the hall of fame save)
-  before something has to give: dead code to
+- **So the image can grow by about 4.6 KB more** (after the hall of fame save and the
+  dead code's removal) before something has to give: dead code to
   remove (below), data moved into files loaded only when needed, or memory beyond 512K.
   Things that help:
 - [x] **The leftover bytes are gone.** `LeftoverMemory` (`$57810`-`$58DFF`, 5,616 bytes)
@@ -58,12 +58,18 @@ there.
   the screen at `$70000`.
   `FighterFrameTableMirrored` is now `FighterFrameTable+$F600`, because that is how the code
   finds a mirrored frame (`BuildMirroredFighters`).
-- **Dead code and data can go:**
-  - `DiskCheck` and its helpers (`$2475C`-`$248C9`, 366 bytes) and `BumCopyTrap`;
+- [x] **Dead code removed** (1,132 bytes), each marked `ENHANCED: ... removed`:
+  - the copy protection: `DiskCheck`, its interrupt and drive helpers (`protection.s`), the
+    two disguised tests of `DiskCheckResult` (the VBlank's at the clock's 26, and
+    `GS3_BoutOver`'s), and the BUM COPY trap in `ShowCodeMessage` (its loop labels are now
+    `ShowCodeMessage_Line` / `_Exit`). The message text and `DiskCheckResult` stay;
   - `FixFrameTable`, `DrawOneEchoUnused`, `ShowFighterMask` / `ShowSpriteMask` /
-    `CopyMaskToScreen`, `PrintHexWord` / `PrintHexByte`, `SparkleRandomOld`,
-    `DrawSpriteHitW`, `EraseSpriteBW`, `Unused1981A`;
-  - the German text and tables (about 1.9 KB), if the German option is dropped.
+    `CopyMaskToScreen`, `PrintHexLong` / `Word` / `Byte`, `SparkleRandomOld`,
+    `DrawSpriteHitW` (`DrawSpriteHit` now falls into `_Clip` instead of a `bra`),
+    `EraseSpriteBW`, `Unused1981A`.
+  That leaves about 4.6 KB of room.
+- [ ] **The German text and tables** (about 1.9 KB) could go too, if the German option
+  (typing GERM / UK) is given up. Not done: it is a feature.
 - **Moving code is safe now.** The first enhanced edit (12 bytes in `ReadKeyboard`)
   stopped the demo from starting. Some addresses were written as numbers in the code
   (`#$48220`, `FighterFrameTable`), and they didn't move with the labels. The table
@@ -244,9 +250,6 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   `BuildMirroredFighters` writing 24 bytes past where `leftover.s` thought they ended,
   over the record. `MIRRORED_END` is fixed, and in the original the frames end 8 bytes
   short of `MaskRam` (`$66E17`).
-- [ ] **Remove the copy-protection remnants:** the two disguised tests of
-  `DiskCheckResult` (VBlank and `GS3_BoutOver`), `BumCopyTrap` and `DiskCheck`. They can
-  never fire, and removing them frees room for new code (see above).
 - [ ] **A random number generator that doesn't depend on the layout:** keep `RandomWord`'s
   mix, but read from a fixed table (copied out of the original image) rather than the code
   around `Random`. Its numbers would then stay the same as code moves.

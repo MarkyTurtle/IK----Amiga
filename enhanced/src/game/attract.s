@@ -278,22 +278,7 @@ DrawEchoes_Place:
 		dbra    d7,DrawEchoes_Loop                        ; $02864
 		rts                                               ; $02868
 
-;-----------------------------------------------------------------------------
-; DrawOneEchoUnused - never called: one big echo, 3 frames behind, at
-; $70002 (an early version of DrawEchoes).
-;-----------------------------------------------------------------------------
-DrawOneEchoUnused:
-		move.w  (EchoFrame).w,d0                          ; $0286a
-		addq.w  #$3,d0                                    ; $0286e
-		andi.w  #$f,d0                                    ; $02870
-		asl.w   #$2,d0                                    ; $02874
-		lea.l   (EchoBigSlots).w,a0                       ; $02876
-		movea.l (a0,d0.w),a1                              ; $0287a
-		lea.l   $70002.l,a0                               ; $0287e
-		move.w  #$27,d4                                   ; $02884
-		jsr     (CopyEchoBlock).l                         ; $02888
-		rts                                               ; $0288e
-
+; ENHANCED: DrawOneEchoUnused removed (never called; see enhanced/TODO.md)
 ;-----------------------------------------------------------------------------
 ; SetDemoSkill - demo fighters at Difficulty 5; target mode and
 ; reaction skill chosen from FrameCounter bits

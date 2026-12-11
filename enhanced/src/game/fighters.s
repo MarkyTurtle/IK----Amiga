@@ -401,56 +401,7 @@ ClearMaskBuffer_Loop:
 		dbra    d7,ClearMaskBuffer_Loop                   ; $09738
 		rts                                               ; $0973c
 
-;-----------------------------------------------------------------------------
-; ShowFighterMask - unused debug: if RecordFighterMask is set, show 80
-; lines of the fighters' collision mask on the screen at $78A00.
-;-----------------------------------------------------------------------------
-ShowFighterMask:
-		tst.w   (RecordFighterMask).l                     ; $0973e
-		beq.w   ShowFighterMask_Exit                      ; $09744
-		movea.l (HitMaskFighters).l,a0                    ; $09748
-		lea.l   $1180(a0),a0                              ; $0974e
-		move.w  #$4f,d7                                   ; $09752
-		lea.l   $78a00.l,a1                               ; $09756
-		jsr     (CopyMaskToScreen).l                      ; $0975c
-ShowFighterMask_Exit:
-		rts                                               ; $09762
-
-;-----------------------------------------------------------------------------
-; ShowSpriteMask - unused debug: the same for the sprite mask (the
-; shield, the foot mark), at $70A00.
-;-----------------------------------------------------------------------------
-ShowSpriteMask:
-		tst.w   (RecordSpriteMask).l                      ; $09764
-		beq.w   ShowSpriteMask_Exit                       ; $0976a
-		movea.l (HitMaskSprites).l,a0                     ; $0976e
-		lea.l   $1180(a0),a0                              ; $09774
-		lea.l   $70a00.l,a1                               ; $09778
-		move.w  #$4f,d7                                   ; $0977e
-		jsr     (CopyMaskToScreen).l                      ; $09782
-ShowSpriteMask_Exit:
-		rts                                               ; $09788
-
-;-----------------------------------------------------------------------------
-; CopyMaskToScreen - copy d7+1 lines of a one-plane mask to the screen at
-; a1, in all four planes (debug display, used by the unused
-; ShowFighterMask/ShowSpriteMask).
-;-----------------------------------------------------------------------------
-; Called from ShowFighterMask, ShowSpriteMask
-CopyMaskToScreen:
-		move.w  #$13,d6                                   ; $0978a
-CopyMaskToScreen_Loop:
-		move.w  (a0)+,d0                                  ; $0978e
-		move.w  d0,(a1)                                   ; $09790
-		move.w  d0,$28(a1)                                ; $09792
-		move.w  d0,$50(a1)                                ; $09796
-		move.w  d0,$78(a1)                                ; $0979a
-		lea.l   $2(a1),a1                                 ; $0979e
-		dbra    d6,CopyMaskToScreen_Loop                  ; $097a2
-		lea.l   $78(a1),a1                                ; $097a6
-		dbra    d7,CopyMaskToScreen                       ; $097aa
-		rts                                               ; $097ae
-
+; ENHANCED: CopyMaskToScreen removed (never called; see enhanced/TODO.md)
 ;-----------------------------------------------------------------------------
 ; NextMove - the current move has finished: start RequestedMove if
 ; there is one; otherwise count IdleCounter. Idle too long (or T

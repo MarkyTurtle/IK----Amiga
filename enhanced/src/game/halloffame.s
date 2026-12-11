@@ -399,7 +399,7 @@ DrawCharBoth:
 ; CharBase on the back screen in CharColour, with a dark outline
 ; (masked by TextPlaneMask). DrawCharBoth writes both screens.
 ;-----------------------------------------------------------------------------
-; Called from BumCopyTrap, DrawHofHeader, DrawHofTable, PrintBCD, PrintBeltName
+; Called from ShowCodeMessage, DrawHofHeader, DrawHofTable, PrintBCD, PrintBeltName
 DrawCharAt:
 		movem.l d0-d7/a0-a3,-(a7)                         ; $0a5e8
 		movea.l (ScreenBack).w,a0                         ; $0a5ec
@@ -642,9 +642,9 @@ ReadEntryJoystick:
 		rts                                               ; $0a8e2
 
 ;-----------------------------------------------------------------------------
-; PrintBeltNameAt - PrintBeltName with registers saved (BumCopyTrap).
+; PrintBeltNameAt - PrintBeltName with registers saved (ShowCodeMessage).
 ;-----------------------------------------------------------------------------
-; Called from BumCopyTrap
+; Called from ShowCodeMessage
 PrintBeltNameAt:
 		movem.l d0-d4/a0-a2,-(a7)                         ; $0a8e4
 		bra.w   PrintBeltName_Go                          ; $0a8e8

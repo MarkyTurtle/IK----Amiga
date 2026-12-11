@@ -1,7 +1,7 @@
 ; ENHANCED BUILD - edited by hand. Forked from original/src by
 ; enhanced/tools/fork_source.py; the original stays in original/src.
 ;=============================================================================
-; State 1: the fight; code messages and the BUM COPY trap
+; State 1: the fight; code messages (ENHANCED: the BUM COPY trap removed)
 ; $01e4a-  (enhanced copy: edit this file)
 ;=============================================================================
 
@@ -88,24 +88,9 @@ ShowCodeMessage:
 		lea.l   (CodeMsgColours).l,a0                     ; $01f24
 		move.b  (a0,d0.w),(CharColour).w                  ; $01f2a
 		lsl.w   #$2,d0                                    ; $01f30
-		cmpi.w  #$60,d0                                   ; $01f32
-		bne.w   ShowCodeMessage_Text                      ; $01f36
-		move.w  (CodeMsgTimer).w,d6                       ; $01f3a
-		cmpi.w  #$32,d6                                   ; $01f3e
-		bgt.w   ShowCodeMessage_Text                      ; $01f42
+	; ENHANCED: the BUM COPY trap removed (message 24 with 50 frames left wrote
+	; over memory; only the copy check, now gone, could ask for message 24)
 
-;-----------------------------------------------------------------------------
-; BumCopyTrap - code message 24 ("BUM COPY.....", set by the VBlank
-; when DiskCheckResult is non-zero). Once the message has 50 frames
-; left, it writes the longword $60 forward through memory from
-; CodeMsgColours ($2484), over the game's code and data, using the
-; longword at $1366 as its counter (MusicTick's rts and the next
-; instruction: about 1.3 billion). The game is destroyed and crashes.
-;-----------------------------------------------------------------------------
-BumCopyTrap:
-		move.l  d0,(a0)+                                  ; $01f46
-		subq.l  #$1,(MusicTick_Exit).w                    ; $01f48
-		bne.b   BumCopyTrap                               ; $01f4c
 ShowCodeMessage_Text:
 		lea.l   (CodeMessages).l,a0                       ; $01f4e
 		tst.w   (Language).w                              ; $01f54
@@ -116,12 +101,12 @@ ShowCodeMessage_Pick:
 		bne.w   ShowCodeMessage_Start                     ; $01f66
 		clr.w   (CodeMsgTimer).w                          ; $01f6a
 		clr.w   (CodeMsgNumber).w                         ; $01f6e
-		bra.w   BumCopyTrap_Exit                          ; $01f72
+		bra.w   ShowCodeMessage_Exit                          ; $01f72
 ShowCodeMessage_Start:
 		movea.l d0,a0                                     ; $01f76
 		move.w  #$258,(CharBase).w                        ; $01f78
 		move.w  #$a0,(TextLineBytes).w                    ; $01f7e
-BumCopyTrap_Loop:
+ShowCodeMessage_Line:
 		move.w  (CharBase).w,(CodeMsgLine).w              ; $01f84
 		clr.w   d2                                        ; $01f8a
 ShowCodeMessage_Char:
@@ -132,10 +117,10 @@ ShowCodeMessage_Char:
 		move.w  (CodeMsgLine).w,d1                        ; $01f98
 		addi.w  #$28,d1                                   ; $01f9c
 		move.w  d1,(CharBase).w                           ; $01fa0
-		bra.b   BumCopyTrap_Loop                          ; $01fa4
+		bra.b   ShowCodeMessage_Line                          ; $01fa4
 ShowCodeMessage_End:
 		cmpi.w  #$9b,d0                                   ; $01fa6
-		beq.w   BumCopyTrap_Exit                          ; $01faa
+		beq.w   ShowCodeMessage_Exit                          ; $01faa
 		cmpi.w  #$14,d0                                   ; $01fae
 		bgt.w   ShowCodeMessage_Belt                      ; $01fb2
 		add.w   d0,d2                                     ; $01fb6
@@ -166,7 +151,7 @@ ShowCodeMessage_Letter:
 ShowCodeMessage_Advance:
 		addq.w  #$1,d2                                    ; $02008
 		bra.b   ShowCodeMessage_Char                      ; $0200a
-BumCopyTrap_Exit:
+ShowCodeMessage_Exit:
 		rts                                               ; $0200c
 
 ;-----------------------------------------------------------------------------
