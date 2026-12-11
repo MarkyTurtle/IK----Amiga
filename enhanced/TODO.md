@@ -121,8 +121,12 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   `FMODE` = 0, `BPLCON3` = `$0C00`, `BPLCON4` = `$0011`. A boot from the boot block leaves
   them like that already; something run before (a launcher) might not. OCS and ECS ignore
   them. `test_boot.py` sets them to junk first and checks.
-- [ ] **32-bit clean pointers.** Check that no table keeps flags in the top byte of an
-  address. The A1200's 68EC020 ignores those bits, but a 68030 or later doesn't.
+- [x] **32-bit clean pointers.** No table keeps flags in the top byte of an address, as far
+  as running it shows. `test_boot.py` runs a 68030, which uses all 32 address bits (the
+  68000 and the A1200's 68EC020 ignore the top 8). It checks that nothing is read or
+  written outside RAM and the chip registers, through the attract mode, a demo bout and a
+  game; a 12,000-frame run with joystick play found nothing either. Code that never runs
+  in those (the bonus rounds, pause) isn't covered.
 
 - [ ] **Alignment, everywhere.** (Now in CI for the enhanced build, 8,000 frames.) `original/tools/check_align.py` found no odd word or longword
   access in 12,000 frames, but it didn't reach the bombs round or pause mode, and it can't
