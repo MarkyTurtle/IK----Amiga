@@ -7,6 +7,8 @@ For a 68000 and a 68EC020 (A1200) it runs the image from its entry and checks th
   - the demo bout starts by itself (GameState 1, no human player);
   - F1 starts a one-player game (HumanControlled set) and the bout runs (the round clock
     counts down);
+  - the VBR is put back at 0 on a 68020 (the test moves it first), and a 68000 skips the
+    movec through its illegal-instruction vector;
   - each keyboard handshake waits for CIA-A timer B, loaded with at least 61 E clock
     ticks (86 us, what the keyboard needs);
 and saves a screenshot of each run in enhanced/build/. Exit status 1 if a check fails.
@@ -18,9 +20,12 @@ ENH = os.path.dirname(HERE)
 ORIG = os.path.join(os.path.dirname(ENH), 'original')
 sys.path.insert(0, os.path.join(ORIG, 'tools'))
 from ikemu import Amiga
+import machine68k as m68k
 
 image = open(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ENH, 'build', 'main.bin'), 'rb').read()
 N = {v: k for k, v in runpy.run_path(os.path.join(ORIG, 'tools', 'main_ann.py'))['NAMES'].items()}
+# the movec d0,vbr in Init (found by its bytes, with the moveq #0,d0 before it)
+MOVEC = 0x600 + image.find(bytes.fromhex('70004e7b0801')) + 2
 F1 = 0x50                                   # Amiga raw key code of F1
 
 failed = 0
@@ -32,6 +37,13 @@ def check(ok, what):
 for cpu in ('68000', '68EC020'):
     print(f'{cpu}:')
     a = Amiga(image, cpu=cpu); a.start()
+    if cpu != '68000':
+        a.cpu.w_reg(m68k.Register.VBR, 0x00c00000)    # as if something moved it to slow/fast RAM
+    after = []          # the next instruction after the movec: movec+4, or the vector
+    def hook(pc, last=[0]):
+        if last[0] == MOVEC and len(after) < 1: after.append(pc)
+        last[0] = pc
+    a.cpu.set_instr_hook_callback(hook)
     seen = {}
     for f in range(3900):
         if f == 3400: a.type_keys([F1])
@@ -45,6 +57,12 @@ for cpu in ('68000', '68EC020'):
     check(8 in seen, f'title sequence (state 8 from frame {seen.get(8)})')
     check(demo, 'the demo bout runs by itself (state 1, no human player)')
     check(a.mem.r8(N['HumanControlled']) == 1, 'F1 starts a one-player game')
+    if cpu == '68000':
+        check(bool(after) and after[0] != MOVEC + 4,
+              'the movec to VBR is skipped through the illegal-instruction vector')
+    else:
+        check(a.cpu.r_reg(m68k.Register.VBR) == 0 and after == [MOVEC + 4],
+              'VBR set back to 0 (it was $C00000)')
     check(a.mem.r8(N['GameState']) == 1 and a.mem.r8(N['RoundClock']) < clock0,
           f"the bout runs (clock {clock0:x} -> {a.mem.r8(N['RoundClock']):x}, BCD)")
     # the keyboard handshake: KDAT held low until CIA-A timer B (one-shot) runs out

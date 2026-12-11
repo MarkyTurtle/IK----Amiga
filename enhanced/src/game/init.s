@@ -28,6 +28,17 @@ DefaultHof:
 ;-----------------------------------------------------------------------------
 Init:
 		nop                                               ; $017a0
+	; ENHANCED: put the vector base back at 0 on a 68010 or later, so the vectors
+	; the game writes at $0-$FF (the trap #0 below, then all the others) are the
+	; ones the CPU uses. Something before the game may have moved the VBR to fast
+	; RAM. The boot block's SuperState() means we are in supervisor mode here.
+	; movec is illegal on a 68000, whose vectors are always at 0: the
+	; illegal-instruction vector skips it there (InstallExceptionVectors then
+	; points that vector at SoftRestart like the rest).
+		move.l  #ZeroVBR_Illegal,($10).w
+		moveq   #0,d0
+		dc.w    $4e7b,$0801                               ; movec d0,vbr (68010+)
+ZeroVBR_Done:
 		clr.l   -(a7)                                     ; $017a2
 		move.w  #$20,-(a7)                                ; $017a4
 		movea.l #$500,a0                                  ; $017a8

@@ -62,6 +62,11 @@ InstallExceptionVectors_Loop:
 		rts                                               ; $00b30
 		dc.b	$4e,$71,$4e,$75,$4e,$75	; $00b32  nop, rts, rts: never reached
 
+; ENHANCED: a 68000 lands here from the movec above (68000 frame: SR, then PC)
+ZeroVBR_Illegal:
+		move.l  #ZeroVBR_Done,$2(a7)
+		rte
+
 ;-----------------------------------------------------------------------------
 ; MainLoop - foreground dispatcher on GameState ($678)
 ;   1 GS1_Fight        a fight between the three karateka

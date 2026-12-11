@@ -99,10 +99,17 @@ See "Running on an A1200" in `original/docs/DISASSEMBLY.md` for why each of thes
   have it pop a longer frame of junk. In the emulator F1 still started the game with junk
   at `$500`, because Musashi's 68EC020 lands on `SoftRestart` either way. So
   `test_boot.py` only shows that the new restart works; it can't show the old one fail.
-- [ ] **Vectors through the VBR.** On a 68010 or later, read the VBR (`movec vbr,d0` in
-  supervisor mode, after reading the CPU type from `AttnFlags` while the OS is still up) and install the game's interrupt
-  and exception vectors relative to it, not at `$0`. That matters on machines where
-  something has moved the VBR into fast RAM.
+- [x] **The vector base at 0.** The game writes its vectors at `$0`-`$FF`, starting with
+  `trap #0` at `$80` in `Init`. On a 68010 or later the CPU reads them from the VBR, so if
+  something before the game had moved it to fast RAM, the very first `trap` would go
+  astray. `Init` now sets the VBR back to 0 first (`src/game/init.s`). We are in
+  supervisor mode there, from the boot block's `SuperState()`. `movec` is illegal on a
+  68000, so the illegal-instruction vector (`$10`, briefly `ZeroVBR_Illegal`) skips it
+  there; a 68000's vectors are always at 0 anyway. This needs no CPU check.
+  `test_boot.py` moves the VBR to `$C00000` before starting a 68EC020, and checks it ends
+  up at 0 and that the 68000 takes the skip. Putting it back rather than writing the
+  vectors at the VBR keeps everything else as it is. Nothing in this game needs the vectors
+  in fast RAM.
 - [ ] **AGA registers to their OCS values** at start-up: `FMODE` (`$1FC`) = 0,
   `BPLCON3` = `$0C00`, `BPLCON4` = `$0011`. A boot-block start leaves them like that
   already, but a start from a launcher or another program might not.
